@@ -137,20 +137,27 @@ def construire(p):
     xc = (x_plan0 + x_fond_niche) / 2
     y_ev = W - k["evier_dist_mur"] - k["evier_longueur"]
     ex0, ex1, ey0, ey1 = xc - k["evier_largeur"] / 2, xc + k["evier_largeur"] / 2, y_ev, y_ev + k["evier_longueur"]
-    decoupe = rect(ex0, ey0, ex1, ey1)
+    # Évier inox à encastrer (photos) : table de 47 × 43,5, cuve aux angles arrondis, rebord arrière de ~9 cm pour le mitigeur
+    def arrondi(xa, ya, xb, yb, r, n=6):
+        pts = []
+        for cxx, cyy, a0 in ((xb - r, yb - r, 0), (xa + r, yb - r, 90), (xa + r, ya + r, 180), (xb - r, ya + r, 270)):
+            pts += [(cxx + r * math.cos(math.radians(a0 + 90 * i / n)), cyy + r * math.sin(math.radians(a0 + 90 * i / n))) for i in range(n + 1)]
+        return pts
+    cuve_ev = arrondi(ex0 + 2.5, ey0 + 3.5, ex1 - 9.5, ey1 - 3.5, 6)
+    decoupe = arrondi(ex0 + 1.9, ey0 + 2.9, ex1 - 8.9, ey1 - 2.9, 6.6)
     z_bac = k["evier_fond"]  # sol → fond de la cuve
     objet("Meuble sous évier", rect(x_plan0 + 2, ym_cuis + 0.3, x_fond_niche, W), 0, z_bac - 1, "#f2f0ea")
     objet("Meuble sous évier (partie haute)", rect(x_plan0 + 2, ym_cuis + 0.3, x_fond_niche, W), z_bac - 1, z_sous, "#f2f0ea", trous=[decoupe])
     objet("Joint entre réfrigérateur et meuble", rect(x_plan0 + 2.4, ym_cuis - 0.3, x_fond_niche, ym_cuis + 0.3), 0, z_sous, "#b9b6ae")
     objet("Plan de travail", rect(x_plan0, y_niche, x_fond_niche, W), z_sous, z_plan, "#ecebe6", trous=[decoupe])
     inox, ep = "#aeb5bb", 0.6
-    objet("Évier (fond de cuve)", decoupe, z_bac, z_bac + ep, "#9aa1a7")
-    for nom_, r_ in (("avant", rect(ex0, ey0, ex0 + ep, ey1)), ("arrière", rect(ex1 - ep, ey0, ex1, ey1)),
-                     ("côté placard", rect(ex0, ey0, ex1, ey0 + ep)), ("côté mur", rect(ex0, ey1 - ep, ex1, ey1))):
-        objet(f"Évier (paroi {nom_})", r_, z_bac, z_plan, inox)
-    objet("Évier (rebord, découpe 47 × 43,5)", rect(ex0 - 1.5, ey0 - 1.5, ex1 + 1.5, ey1 + 1.5), z_plan, z_plan + 0.3, inox, trous=[decoupe])
-    objet("Bonde évier", disque(xc, (ey0 + ey1) / 2, 4.5), z_bac + ep, z_bac + ep + 0.3, "#5f666c")
-    objet("Siphon évier (23 cm)", disque(xc, (ey0 + ey1) / 2, 4), z_bac - k["evier_siphon"], z_bac, "#8f9499")
+    objet("Évier (table inox 47 × 43,5)", rect(ex0, ey0, ex1, ey1), z_plan, z_plan + 0.35, inox, trous=[cuve_ev])
+    objet("Évier (parois de cuve)", decoupe, z_bac, z_plan, inox, trous=[cuve_ev])
+    objet("Évier (fond de cuve)", decoupe, z_bac - ep, z_bac, "#9aa1a7")
+    objet("Évier (trop-plein)", rect(ex1 - 9.56, (ey0 + ey1) / 2 - 2.2, ex1 - 9.5, (ey0 + ey1) / 2 + 2.2), z_plan - 6.5, z_plan - 3.5, "#3c4044")
+    objet("Bonde évier (anneau)", disque((ex0 + ex1 - 7) / 2, (ey0 + ey1) / 2, 4.2, 24), z_bac, z_bac + 0.3, "#b9bfc4")
+    objet("Bonde évier (bouchon)", disque((ex0 + ex1 - 7) / 2, (ey0 + ey1) / 2, 2.6, 20), z_bac + 0.3, z_bac + 0.8, "#1c1c1e")
+    objet("Siphon évier (23 cm)", disque((ex0 + ex1 - 7) / 2, (ey0 + ey1) / 2, 4), z_bac - ep - k["evier_siphon"], z_bac - ep, "#8f9499")
     y_pq = y_niche + k["plaque_dist_cloison"] + k["plaque_largeur"]
     px0, px1 = xc - k["plaque_profondeur"] / 2, xc + k["plaque_profondeur"] / 2    # px0 = bord avant, côté pièce
     py0, py1 = y_pq - k["plaque_largeur"], y_pq
@@ -168,23 +175,23 @@ def construire(p):
     objet("Faïence (fond)", rect(x_fond_niche - 0.9, y_niche, x_fond_niche, W), z_plan, z_fa, "#f4f4f1", tex="carrelage")
     objet("Faïence (retour côté placard, 61)", rect(x_fond_niche - k["faience_retour_droit"], y_niche, x_fond_niche, y_niche + 0.9), z_plan, z_fa, "#f4f4f1", tex="carrelage")
     objet("Faïence (retour côté mur, 59,5)", rect(x_fond_niche - k["faience_retour_gauche"], W - 0.9, x_fond_niche, W), z_plan, z_fa, "#f4f4f1", tex="carrelage")
-    # Mitigeur de l'évier : corps au fond côté plaque, long bec horizontal au-dessus de la cuve, levier sur le côté (d'après ta capture)
-    rx, ry = x_fond_niche - 4, ey0 + 5
-    forme("Robinet évier (corps)", "cylindre", (rx, ry, z_plan + 4.5), 2.4, "#d5d8da", l=9)
-    forme("Robinet évier (tête)", "sphere", (rx, ry, z_plan + 9), 2.4, "#d5d8da")
-    vx, vy = xc + 4 - rx, (ey0 + ey1) / 2 - ry
-    nv = math.hypot(vx, vy)
-    bec = (vx / nv, vy / nv, 0.12)
-    forme("Robinet évier (bec)", "cylindre", (rx + bec[0] * 10.5, ry + bec[1] * 10.5, z_plan + 8.6 + bec[2] * 10.5), 1.15, "#d5d8da", axe=bec, l=21)
-    forme("Robinet évier (mousseur)", "cylindre", (rx + bec[0] * 20.5, ry + bec[1] * 20.5, z_plan + 8.6 + bec[2] * 20.5 - 1.6), 1.3, "#d5d8da", l=3.2)
-    forme("Robinet évier (levier)", "cylindre", (rx, ry - 4.2, z_plan + 11.6), 0.65, "#d5d8da", axe=(0, -0.82, 0.57), l=9)
+    # Mitigeur de l'évier (photos) : posé sur le rebord arrière, côté plaque ; bec court qui remonte vers la gauche, levier sur le dessus
+    rx, ry = ex1 - 4.6, ey0 + 15
+    forme("Robinet évier (embase)", "cylindre", (rx, ry, z_plan + 0.9), 2.9, "#d5d8da", l=1.2)
+    forme("Robinet évier (corps)", "cylindre", (rx, ry, z_plan + 5.3), 2.3, "#d5d8da", l=10)
+    forme("Robinet évier (tête)", "cylindre", (rx, ry, z_plan + 10.9), 2.5, "#d5d8da", l=1.4, r2=1.9)
+    bec = (-0.28, 0.88, 0.38)
+    forme("Robinet évier (bec)", "cylindre", (rx + bec[0] * 8.5, ry + bec[1] * 8.5, z_plan + 3.2 + bec[2] * 8.5), 1.3, "#d5d8da", axe=bec, l=15, r2=1.1)
+    forme("Robinet évier (mousseur)", "cylindre", (rx + bec[0] * 15.6, ry + bec[1] * 15.6, z_plan + 3.2 + bec[2] * 15.6 - 0.9), 1.45, "#d5d8da", l=2.8)
+    lev = (-0.26, 0.84, 0.48)
+    forme("Robinet évier (levier)", "cylindre", (rx + lev[0] * 4.2, ry + lev[1] * 4.2, z_plan + 11.8 + lev[2] * 4.2), 1.0, "#d5d8da", axe=lev, l=8.5, r2=0.7)
     z_et = z_plan + k["faience_hauteur"] + k["etagere_vide"]
     objet("Étagère haute", rect(x_fond_niche - k["etagere_profondeur"], y_niche, x_fond_niche, W), z_et, z_et + k["etagere_hauteur"], "#f2f0ea")
     x_et0 = x_fond_niche - k["etagere_profondeur"]
     objet("Meuble haut (jonction des deux portes)", rect(x_et0 - 0.3, ym_cuis - 0.3, x_et0, ym_cuis + 0.3), z_et + 1, z_et + k["etagere_hauteur"] - 1, "#9c9a94")
-    for nom_, y_, z_, x_ in (("meuble haut, porte gauche", ym_cuis + 5, z_et + 6, x_et0), ("meuble haut, porte droite", ym_cuis - 5, z_et + 6, x_et0),
-                             ("meuble sous évier", ym_cuis + 7, 62, x_plan0 + 2)):
-        objet(f"Bouton ({nom_})", rect(x_ - 2.2, y_ - 1.3, x_, y_ + 1.3), z_ - 1.3, z_ + 1.3, "#1c1c1e")
+    for nom_, y_, z_, x_, coul_ in (("meuble haut, porte gauche", ym_cuis + 5, z_et + 6, x_et0, "#1c1c1e"), ("meuble haut, porte droite", ym_cuis - 5, z_et + 6, x_et0, "#1c1c1e"),
+                                    ("meuble sous évier", ym_cuis + 7, 62, x_plan0 + 2, "#3b2a20")):
+        forme(f"Bouton rond ({nom_})", "cylindre", (x_ - 1.1, y_, z_), 2.0, coul_, axe=(1, 0, 0), l=2.2, r2=1.5)
     z_haut = z_et + k["etagere_hauteur"]
     objet("Panneau orange (fond)", rect(x_fond_niche - 0.8, y_niche, x_fond_niche, W), z_haut, H, "#de7f0e")
     objet("Panneau orange (côté placard)", rect(L, y_niche, x_fond_niche, y_niche + 0.8), z_haut, H, "#de7f0e")
