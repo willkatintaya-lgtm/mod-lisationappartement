@@ -31,7 +31,7 @@ python3 modele/rendu_blender.py
 
 ## Visite à pied avec l'éclairage de Blender
 
-Dans la page, le bouton « Visite à pied » charge `sorties/visite/` : la géométrie exportée de Blender (`visite.glb`) et trois images de lumière cuite (`lm_murs.jpg`, `lm_sols.jpg`, `lm_equipements.jpg`).
+Dans la page, le bouton « Visite à pied » charge `sorties/visite/` : la géométrie exportée de Blender (`visite.json`, un glTF en un seul fichier ; `visite.glb` en est la version binaire) et trois images de lumière cuite (`lm_murs.jpg`, `lm_sols.jpg`, `lm_equipements.jpg`).
 
 ```bash
 pip install bpy pillow numpy scipy

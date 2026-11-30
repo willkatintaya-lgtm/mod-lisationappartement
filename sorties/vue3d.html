@@ -685,7 +685,7 @@ function pasVisite(dt) {
   if (porteVisee) { const verbe = porteVisee.cible ? "Fermer" : "Ouvrir"; $("ouvrir-porte").textContent = verbe; $("aide-porte").textContent = `${verbe} : ${porteVisee.o.nom.toLowerCase()} (touche E ou clic)`; }
 }
 // Éclairage réaliste : la lumière calculée par Blender est enregistrée dans des images (visite/lm_*.jpg)
-// plaquées sur la géométrie exportée (visite/visite.glb). Chargé à la première visite ; sans lui, l'affichage simple reste.
+// plaquées sur la géométrie exportée (visite/visite.json, un glTF en un seul fichier). Chargé à la première visite ; sans lui, l'affichage simple reste.
 let gCuit = null, cuitEtat = "non";
 function montrerCuit() {
   const actif = interieur && !!gCuit;
@@ -697,7 +697,7 @@ function chargerVisite() {
   cuitEtat = "charge";
   const images = new THREE.TextureLoader(), lumieres = {};
   const lumiere = nom => lumieres[nom] || (lumieres[nom] = Object.assign(images.load("visite/lm_" + nom + ".jpg"), { flipY: false, encoding: THREE.sRGBEncoding }));
-  new THREE.GLTFLoader().load("visite/visite.glb", g => {
+  new THREE.GLTFLoader().load("visite/visite.json", g => {
     g.scene.traverse(o => {
       if (!o.isMesh) return;
       const groupe = /cuit_(murs|sols|equipements)/.exec(o.name + " " + (o.parent ? o.parent.name : "")), a = o.material;

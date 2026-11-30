@@ -511,6 +511,19 @@ def lisser(px, masque, sigma):
     return sortie[proche[0], proche[1]]
 
 
+def glb_vers_json(glb, sortie):
+    """Réécrit un .glb en glTF d'un seul fichier JSON (données en base64) : c'est la forme que la page publiée peut servir."""
+    import base64
+    import struct
+    brut = Path(glb).read_bytes()
+    lg_json = struct.unpack_from("<I", brut, 12)[0]
+    doc = json.loads(brut[20:20 + lg_json])
+    lg_bin = struct.unpack_from("<I", brut, 20 + lg_json)[0]
+    binaire = brut[28 + lg_json:28 + lg_json + lg_bin]
+    doc["buffers"][0]["uri"] = "data:application/octet-stream;base64," + base64.b64encode(binaire).decode()
+    Path(sortie).write_text(json.dumps(doc, separators=(",", ":")))
+
+
 def cuire(tailles, echantillons):
     """Éclairage cuit : la lumière de Cycles est enregistrée dans des images plaquées sur les murs, les sols et les équipements.
 
@@ -600,6 +613,7 @@ def cuire(tailles, echantillons):
         if ob.type == "MESH" and (ob.name.startswith("cuit_") or ob.get("cat") == "vitre" or ob.active_material.name == "lampe allumée"):
             ob.select_set(True)
     bpy.ops.export_scene.gltf(filepath=str(sortie / "visite.glb"), export_format="GLB", use_selection=True, export_apply=True)
+    glb_vers_json(sortie / "visite.glb", sortie / "visite.json")
     print("exposition k =", round(k, 3), flush=True)
 
 
