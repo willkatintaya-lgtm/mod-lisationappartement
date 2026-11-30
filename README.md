@@ -14,6 +14,19 @@ Objectif : un modèle précis de l'appartement pour préparer des travaux.
   - `plan_2d.pdf` / `.png` / `.svg` : plan coté.
   - `vue3d.html` : vue 3D pour navigateur.
 
+## Rendus photoréalistes (Blender)
+
+`modele/rendu_blender.py` reconstruit la scène dans Blender à partir de `sorties/scene.json` et calcule des vues avec le moteur Cycles : matériaux physiques, lumière du jour par la fenêtre, lampes, reflets.
+
+```bash
+pip install bpy pillow numpy
+python3 modele/rendu_blender.py
+```
+
+- `sorties/rendus/*.png` : les images.
+- `sorties/appartement.blend` : la scène complète, à ouvrir dans Blender pour s'y promener ou la modifier.
+- Ajouter `--essai` pour un rendu rapide en petite taille, ou des noms de vues (`kitchenette`, `fenetre`, `salle_de_bain`, `evier`, `entree`).
+
 ## Modifier le modèle
 
 1. Changer une valeur dans `modele/parametres.yaml`.
@@ -22,6 +35,7 @@ Objectif : un modèle précis de l'appartement pour préparer des travaux.
 ```bash
 pip install ifcopenshell matplotlib pyyaml
 python3 modele/generer.py
+python3 modele/rendu_blender.py   # pour refaire aussi les rendus
 ```
 
 Les trois sorties sont régénérées.

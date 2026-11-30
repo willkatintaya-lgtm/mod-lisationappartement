@@ -157,6 +157,9 @@ def construire(p):
     objet("Étagère haute", rect(x_fond_niche - k["etagere_profondeur"], y_niche, x_fond_niche, W), z_et, z_et + k["etagere_hauteur"], "#f2f0ea")
     x_et0 = x_fond_niche - k["etagere_profondeur"]
     objet("Meuble haut (jonction des deux portes)", rect(x_et0 - 0.3, ym_cuis - 0.3, x_et0, ym_cuis + 0.3), z_et + 1, z_et + k["etagere_hauteur"] - 1, "#9c9a94")
+    for nom_, y_, z_, x_ in (("meuble haut, porte gauche", ym_cuis + 5, z_et + 6, x_et0), ("meuble haut, porte droite", ym_cuis - 5, z_et + 6, x_et0),
+                             ("meuble sous évier", ym_cuis + 7, 62, x_plan0 + 2)):
+        objet(f"Bouton ({nom_})", rect(x_ - 2.2, y_ - 1.3, x_, y_ + 1.3), z_ - 1.3, z_ + 1.3, "#1c1c1e")
     z_haut = z_et + k["etagere_hauteur"]
     objet("Panneau orange (fond)", rect(x_fond_niche - 0.8, y_niche, x_fond_niche, W), z_haut, H, "#de7f0e")
     objet("Panneau orange (côté placard)", rect(L, y_niche, x_fond_niche, y_niche + 0.8), z_haut, H, "#de7f0e")
@@ -388,7 +391,8 @@ def menuiseries(m):
                 out.append({"nom": f"{o['nom']} (menuiserie, {nom})", "poly": quad(m, qa, qb, mid - 3.5, mid + 3.5), "z0": za, "z1": zb, "couleur": "#f4f4f2", "cat": "menuiserie"})
         else:
             couleur = "#de7f0e" if o["nom"] == "Porte pièce principale" else "#efe6d2"
-            out.append({"nom": o["nom"], "poly": quad(m, a, b, mid - 2, mid + 2), "z0": 0, "z1": o["h"], "couleur": couleur, "cat": "porte"})
+            out.append({"nom": o["nom"], "poly": quad(m, a, b, mid - 2, mid + 2), "z0": 0, "z1": o["h"], "couleur": couleur, "cat": "porte",
+                        "charniere": o.get("charniere"), "type": o["type"]})
     return out
 
 
@@ -561,6 +565,7 @@ def vue_3d(geo, table):
         solides.append({"nom": pc["nom"], "poly": pc["poly"], "z0": 0, "z1": 0.5, "couleur": pc["couleur"], "cat": "sol", "tex": pc.get("tex")})
     data = {"H": geo["H"], "cotes3d": geo["cotes3d"], "emprise": geo["emprise"], "solides": solides, "parametres": table, "controles": geo["controles"],
             "pieces": [{"nom": pc["nom"], "aire": pc["aire"], "label": pc["label"], "poly": pc["poly"]} for pc in geo["pieces"]]}
+    (SORTIES / "scene.json").write_text(json.dumps(data, ensure_ascii=False))  # lu par rendu_blender.py
     modele = (ICI / "vue3d_modele.html").read_text()
     (SORTIES / "vue3d.html").write_text(modele.replace("/*__DONNEES__*/null", json.dumps(data, ensure_ascii=False)))
 

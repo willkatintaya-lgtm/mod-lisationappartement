@@ -1,0 +1,426 @@
+#!/usr/bin/env python3
+"""Rendu photoréaliste de l'appartement avec Blender (moteur Cycles).
+
+Lit sorties/scene.json (écrit par generer.py), reconstruit la scène dans Blender avec des matériaux
+physiques, la lumière du jour par la fenêtre et les lampes, puis calcule les vues.
+
+Installation : pip install bpy pillow numpy
+Usage : python3 modele/rendu_blender.py [--essai] [nom_de_vue ...]
+"""
+import json
+import math
+import random
+import sys
+import time
+from pathlib import Path
+
+import bpy  # doit être importé avant bmesh et mathutils, qu'il fournit
+import bmesh
+import numpy as np
+from mathutils import Vector
+from mathutils.geometry import tessellate_polygon
+from PIL import Image, ImageDraw
+
+RACINE = Path(__file__).parent.parent
+SORTIES = RACINE / "sorties" / "rendus"
+TEX = SORTIES / "textures"
+D = json.loads((RACINE / "sorties" / "scene.json").read_text())
+H = D["H"]
+ESSAI = "--essai" in sys.argv
+CHOIX = [a for a in sys.argv[1:] if not a.startswith("--")]
+
+
+def lin(hexa):
+    """Couleur hexadécimale sRGB → RVB linéaire (ce qu'attend Blender)."""
+    c = [int(hexa[i:i + 2], 16) / 255 for i in (1, 3, 5)]
+    return tuple(v / 12.92 if v <= 0.04045 else ((v + 0.055) / 1.055) ** 2.4 for v in c) + (1.0,)
+
+
+# ---------------------------------------------------------------- textures dessinées
+def textures():
+    TEX.mkdir(parents=True, exist_ok=True)
+    rnd = random.Random(4)
+    n = 512
+
+    def taches(im, nb, couleurs, r0, r1, alpha):
+        calque = Image.new("RGBA", (n, n), (0, 0, 0, 0))
+        d = ImageDraw.Draw(calque)
+        for _ in range(nb):
+            x, y, r = rnd.random() * n, rnd.random() * n, r0 + rnd.random() * (r1 - r0)
+            c = rnd.choice(couleurs) + (int(alpha[0] + rnd.random() * (alpha[1] - alpha[0])),)
+            for dx in (-n, 0, n):          # dessiné aussi sur les bords opposés : la texture se répète sans raccord
+                for dy in (-n, 0, n):
+                    d.ellipse((x + dx - r, y + dy - r * 0.7, x + dx + r, y + dy + r * 0.7), fill=c)
+        return Image.alpha_composite(im, calque)
+
+    lino = Image.new("RGBA", (n, n), (181, 170, 147, 255))
+    lino = taches(lino, 500, [(255, 250, 235), (95, 80, 55)], 5, 26, (5, 14))
+    lino = taches(lino, 9000, [(255, 255, 250), (70, 60, 45)], 0.5, 1.4, (12, 34))
+    lino.convert("RGB").save(TEX / "lino.png")
+    granit = Image.new("RGBA", (n, n), (150, 149, 145, 255))
+    granit = taches(granit, 5200, [(40, 40, 44), (240, 240, 236), (112, 104, 96), (188, 186, 180)], 0.7, 2.6, (150, 230))
+    granit.convert("RGB").save(TEX / "granite.png")
+    car = Image.new("RGB", (256, 256), (243, 243, 240))
+    ImageDraw.Draw(car).rectangle((0, 0, 255, 255), outline=(176, 176, 170), width=4)
+    car.save(TEX / "carrelage.png")
+
+
+# ---------------------------------------------------------------- matériaux
+MATS = {}
+
+
+def principe(nom, couleur, rugosite=0.5, metal=0.0, vernis=0.0):
+    if nom in MATS:
+        return MATS[nom]
+    m = bpy.data.materials.new(nom)
+    m.use_nodes = True
+    b = m.node_tree.nodes["Principled BSDF"]
+    b.inputs["Base Color"].default_value = lin(couleur) if isinstance(couleur, str) else couleur
+    b.inputs["Roughness"].default_value = rugosite
+    b.inputs["Metallic"].default_value = metal
+    if vernis and "Coat Weight" in b.inputs:
+        b.inputs["Coat Weight"].default_value = vernis
+        b.inputs["Coat Roughness"].default_value = 0.05
+    MATS[nom] = m
+    return m
+
+
+def texture(nom, fichier, taille_m, rugosite, axes="xy"):
+    """Matériau à texture image, plaquée selon les coordonnées réelles (en mètres) : pas de dépliage UV à faire."""
+    if nom in MATS:
+        return MATS[nom]
+    m = principe(nom, "#ffffff", rugosite)
+    nt = m.node_tree
+    coord = nt.nodes.new("ShaderNodeTexCoord")
+    sep = nt.nodes.new("ShaderNodeSeparateXYZ")
+    comb = nt.nodes.new("ShaderNodeCombineXYZ")
+    img = nt.nodes.new("ShaderNodeTexImage")
+    img.image = bpy.data.images.load(str(TEX / fichier))
+    nt.links.new(coord.outputs["Object"], sep.inputs[0])
+    for i, axe in enumerate(axes):
+        mult = nt.nodes.new("ShaderNodeMath")
+        mult.operation = "MULTIPLY"
+        mult.inputs[1].default_value = 1 / taille_m
+        nt.links.new(sep.outputs["xyz".index(axe)], mult.inputs[0])
+        nt.links.new(mult.outputs[0], comb.inputs[i])
+    nt.links.new(comb.outputs[0], img.inputs["Vector"])
+    nt.links.new(img.outputs["Color"], nt.nodes["Principled BSDF"].inputs["Base Color"])
+    return m
+
+
+def verre():
+    """Vitrage : du verre pour la caméra, transparent pour les ombres, sinon la lumière du jour n'entre pas."""
+    if "verre" in MATS:
+        return MATS["verre"]
+    m = bpy.data.materials.new("verre")
+    m.use_nodes = True
+    nt = m.node_tree
+    nt.nodes.clear()
+    sortie = nt.nodes.new("ShaderNodeOutputMaterial")
+    melange = nt.nodes.new("ShaderNodeMixShader")
+    v = nt.nodes.new("ShaderNodeBsdfGlass")
+    v.inputs["Roughness"].default_value = 0.0
+    v.inputs["IOR"].default_value = 1.05
+    t = nt.nodes.new("ShaderNodeBsdfTransparent")
+    chemin = nt.nodes.new("ShaderNodeLightPath")
+    nt.links.new(chemin.outputs["Is Shadow Ray"], melange.inputs[0])
+    nt.links.new(v.outputs[0], melange.inputs[1])
+    nt.links.new(t.outputs[0], melange.inputs[2])
+    nt.links.new(melange.outputs[0], sortie.inputs["Surface"])
+    MATS["verre"] = m
+    return m
+
+
+def lumineux(nom, couleur, force):
+    m = bpy.data.materials.new(nom)
+    m.use_nodes = True
+    nt = m.node_tree
+    nt.nodes.clear()
+    sortie = nt.nodes.new("ShaderNodeOutputMaterial")
+    e = nt.nodes.new("ShaderNodeEmission")
+    e.inputs["Color"].default_value = lin(couleur)
+    e.inputs["Strength"].default_value = force
+    nt.links.new(e.outputs[0], sortie.inputs["Surface"])
+    return m
+
+
+def materiau(o):
+    n, cat, tex = o["nom"], o["cat"], o.get("tex")
+    if cat == "vitre":
+        return verre()
+    if tex == "granite":
+        return texture("sol gris moucheté", "granite.png", 0.5, 0.42)
+    if tex == "lino":
+        return texture("lino beige", "lino.png", 1.0, 0.38)
+    if tex == "carrelage":
+        return texture("faïence fond", "carrelage.png", 0.15, 0.12, "yz") if "fond" in n else texture("faïence côté", "carrelage.png", 0.15, 0.12, "xz")
+    if n.startswith("Miroir"):
+        return principe("miroir", "#f2f4f4", 0.02, 1.0)
+    if n.startswith("Applique"):
+        return MATS.setdefault("applique", lumineux("applique", "#ffe9bf", 6))
+    if "trou" in n or n.startswith("Bouton"):
+        return principe("noir", "#161618", 0.35)
+    if n.startswith(("Évier", "Robinet", "Bonde", "Siphon")):
+        return principe("inox", "#c9cdd0", 0.28, 1.0)
+    if n.startswith(("Vasque", "WC")):
+        return principe("céramique", "#fafaf7", 0.06, 0.0, 0.6)
+    if n.startswith("Plaque"):
+        return principe("plaque noire", "#101012", 0.12)
+    if n.startswith("Foyer"):
+        return principe("fonte", "#2e2e31", 0.6)
+    if n.startswith(("Meuble lavabo", "Plan de travail")):
+        return principe("stratifié blanc", "#f3f2ed", 0.28)
+    if cat == "mur":
+        return principe("peinture " + o["couleur"], o["couleur"], 0.85)
+    if cat == "porte":
+        return principe("porte " + o["couleur"], o["couleur"], 0.38)
+    if cat == "menuiserie" or n.startswith(("Coffre", "Radiateur")):
+        return principe("laqué blanc", "#f5f5f2", 0.3)
+    return principe("mat " + o["couleur"], o["couleur"], 0.5)
+
+
+# ---------------------------------------------------------------- géométrie
+def objet(nom, bm, mat, lisse=False, biseau=0.0):
+    me = bpy.data.meshes.new(nom)
+    bm.to_mesh(me)
+    bm.free()
+    if lisse:
+        me.polygons.foreach_set("use_smooth", [True] * len(me.polygons))
+    ob = bpy.data.objects.new(nom, me)
+    bpy.context.scene.collection.objects.link(ob)
+    ob.data.materials.append(mat)
+    if biseau:
+        b = ob.modifiers.new("Arêtes adoucies", "BEVEL")
+        b.width, b.segments, b.limit_method, b.angle_limit = biseau, 2, "ANGLE", math.radians(40)
+    return ob
+
+
+def prisme(nom, poly, z0, z1, mat, trous=(), biseau=0.0):
+    """Polygone (en cm, avec trous éventuels) extrudé entre z0 et z1."""
+    boucles = [poly] + list(trous)
+    bm = bmesh.new()
+    bas = [[bm.verts.new((x / 100, y / 100, z0 / 100)) for x, y in b] for b in boucles]
+    haut = [[bm.verts.new((x / 100, y / 100, z1 / 100)) for x, y in b] for b in boucles]
+    pb, ph = [v for b in bas for v in b], [v for b in haut for v in b]
+    for a, b, c in tessellate_polygon([[Vector((x, y, 0)) for x, y in bo] for bo in boucles]):
+        for liste in (pb, ph):
+            try:
+                bm.faces.new((liste[a], liste[b], liste[c]))
+            except ValueError:
+                pass
+    for lb, lh in zip(bas, haut):
+        k = len(lb)
+        for i in range(k):
+            try:
+                bm.faces.new((lb[i], lb[(i + 1) % k], lh[(i + 1) % k], lh[i]))
+            except ValueError:
+                pass
+    bmesh.ops.dissolve_limit(bm, angle_limit=0.002, verts=bm.verts, edges=bm.edges)
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    return objet(nom, bm, mat, biseau=biseau)
+
+
+def coque(o, mat):
+    """Cuve de la vasque : demi-coque elliptique."""
+    c, prof = o["cuve"], (o["z1"] - o["z0"]) / 100
+    bm = bmesh.new()
+    anneaux = []
+    for j in range(13):
+        phi = math.pi / 2 * j / 13
+        anneaux.append([bm.verts.new(((c["cx"] + c["ra"] * math.cos(phi) * math.cos(t)) / 100,
+                                      (c["cy"] + c["rb"] * math.cos(phi) * math.sin(t)) / 100,
+                                      o["z1"] / 100 - prof * math.sin(phi))) for t in (2 * math.pi * i / 48 for i in range(48))])
+    fond = bm.verts.new((c["cx"] / 100, c["cy"] / 100, o["z0"] / 100))
+    for a, b in zip(anneaux, anneaux[1:]):
+        for i in range(48):
+            bm.faces.new((a[i], a[(i + 1) % 48], b[(i + 1) % 48], b[i]))
+    for i in range(48):
+        bm.faces.new((anneaux[-1][i], anneaux[-1][(i + 1) % 48], fond))
+    return objet(o["nom"], bm, mat, lisse=True)
+
+
+def rect_oriente(p, u, n, lu, ln):
+    """Rectangle centré en p, de longueur lu selon u et ln selon n."""
+    return [(p[0] + u[0] * a + n[0] * b, p[1] + u[1] * a + n[1] * b) for a, b in ((-lu / 2, -ln / 2), (lu / 2, -ln / 2), (lu / 2, ln / 2), (-lu / 2, ln / 2))]
+
+
+def poignees(o):
+    q = o["poly"]
+    a = ((q[0][0] + q[3][0]) / 2, (q[0][1] + q[3][1]) / 2)
+    b = ((q[1][0] + q[2][0]) / 2, (q[1][1] + q[2][1]) / 2)
+    libre, charn = (b, a) if o["charniere"] == "debut" else (a, b)
+    lg = math.hypot(charn[0] - libre[0], charn[1] - libre[1])
+    u = ((charn[0] - libre[0]) / lg, (charn[1] - libre[1]) / lg)
+    n = (-u[1], u[0])
+    ep = math.hypot(q[3][0] - q[0][0], q[3][1] - q[0][1])
+    alu = principe("aluminium", "#c4c6c8", 0.35, 1.0)
+    for s in (-1, 1):
+        base = (libre[0] + u[0] * 7, libre[1] + u[1] * 7)
+        dec = lambda d: (base[0] + n[0] * s * d, base[1] + n[1] * s * d)
+        prisme("Plaque de poignée", rect_oriente(dec(ep / 2 + 0.3), u, n, 4, 0.6), 96, 114, alu)
+        prisme("Tige de poignée", rect_oriente(dec(ep / 2 + 2.3), u, n, 1.8, 4), 104.1, 105.9, alu)
+        centre = (dec(ep / 2 + 4.6)[0] + u[0] * 5, dec(ep / 2 + 4.6)[1] + u[1] * 5)
+        prisme("Béquille", rect_oriente(centre, u, n, 12, 1.8), 104.1, 105.9, alu, biseau=0.004)
+
+
+def plinthes(piece, portes):
+    """Plinthe blanche le long des murs d'une pièce, interrompue devant les portes."""
+    poly = piece["poly"]
+    aire = sum(x0 * y1 - x1 * y0 for (x0, y0), (x1, y1) in zip(poly, poly[1:] + poly[:1]))
+    blanc = principe("laqué blanc", "#f5f5f2", 0.3)
+    axes = []
+    for o in portes:
+        q = o["poly"]
+        axes.append((((q[0][0] + q[3][0]) / 2, (q[0][1] + q[3][1]) / 2), ((q[1][0] + q[2][0]) / 2, (q[1][1] + q[2][1]) / 2)))
+
+    def devant_porte(p):
+        for a, b in axes:
+            lg2 = (b[0] - a[0]) ** 2 + (b[1] - a[1]) ** 2
+            t = ((p[0] - a[0]) * (b[0] - a[0]) + (p[1] - a[1]) * (b[1] - a[1])) / lg2
+            if -0.02 <= t <= 1.02 and math.hypot(p[0] - a[0] - t * (b[0] - a[0]), p[1] - a[1] - t * (b[1] - a[1])) < 14:
+                return True
+        return False
+
+    for (x0, y0), (x1, y1) in zip(poly, poly[1:] + poly[:1]):
+        lg = math.hypot(x1 - x0, y1 - y0)
+        if lg < 3:
+            continue
+        u = ((x1 - x0) / lg, (y1 - y0) / lg)
+        n = (-u[1], u[0]) if aire > 0 else (u[1], -u[0])     # vers l'intérieur de la pièce
+        debut, s = None, 0.0
+        while s <= lg + 2:
+            libre = s <= lg and not devant_porte((x0 + u[0] * s, y0 + u[1] * s))
+            if libre and debut is None:
+                debut = s
+            if not libre and debut is not None:
+                fin = min(s - 2, lg)
+                if fin - debut > 4:
+                    m = (x0 + u[0] * (debut + fin) / 2 + n[0] * 0.6, y0 + u[1] * (debut + fin) / 2 + n[1] * 0.6)
+                    prisme("Plinthe", rect_oriente(m, u, n, fin - debut, 1.2), 0, 7, blanc)
+                debut = None
+            s += 2
+
+
+def lampe(nom, pos, watts, couleur="#ffd9a8", rayon=0.04):
+    la = bpy.data.lights.new(nom, "POINT")
+    la.energy, la.color, la.shadow_soft_size = watts, lin(couleur)[:3], rayon
+    ob = bpy.data.objects.new(nom, la)
+    ob.location = (pos[0] / 100, pos[1] / 100, pos[2] / 100)
+    bpy.context.scene.collection.objects.link(ob)
+
+
+def construire():
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    textures()
+    portes = [o for o in D["solides"] if o["cat"] == "porte"]
+    for o in D["solides"]:
+        if o["cat"] == "debattement":
+            continue
+        mat = materiau(o)
+        if o["cat"] == "cuve":
+            coque(o, mat)
+            continue
+        mince = min(o["z1"] - o["z0"], *(max(c) - min(c) for c in zip(*o["poly"]))) < 2.5
+        biseau = 0.003 if o["cat"] in ("mobilier", "porte", "menuiserie") and not mince and not o.get("tex") else 0.0
+        prisme(o["nom"], o["poly"], o["z0"], o["z1"], mat, o.get("trous") or (), biseau)
+    for o in portes:
+        if o.get("charniere"):
+            poignees(o)
+    for p in D["pieces"]:
+        if p["nom"] in ("Pièce principale", "Entrée"):
+            plinthes(p, portes)
+    x0, y0, x1, y1 = D["emprise"]
+    prisme("Plafond", [(x0, y0), (x1, y0), (x1, y1), (x0, y1)], H, H + 20, principe("plafond", "#f6f4ee", 0.9))
+    # Dehors : un sol et une façade en face, pour que la fenêtre ne donne pas sur le vide
+    prisme("Sol extérieur", [(-3000, -3000), (x0 - 1, -3000), (x0 - 1, 3000), (-3000, 3000)], -320, -300, principe("dehors sol", "#6f7a5c", 0.9))
+    prisme("Façade d'en face", [(-1500, -1500), (-1460, -1500), (-1460, 1500), (-1500, 1500)], -300, 900, principe("dehors façade", "#d8d2c4", 0.8))
+
+    # Lumière du jour : ciel clair et soleil bas entrant par la fenêtre (elle regarde vers les x négatifs)
+    monde = bpy.data.worlds.new("Ciel")
+    monde.use_nodes = True
+    fond = monde.node_tree.nodes["Background"]
+    fond.inputs["Color"].default_value = lin("#cfe0f5")
+    fond.inputs["Strength"].default_value = 1.6
+    bpy.context.scene.world = monde
+    soleil = bpy.data.lights.new("Soleil", "SUN")
+    soleil.energy, soleil.angle, soleil.color = 2.2, math.radians(3), lin("#fff1dc")[:3]
+    os_ = bpy.data.objects.new("Soleil", soleil)
+    os_.rotation_euler = Vector((0.80, 0.22, -0.56)).to_track_quat("-Z", "Y").to_euler()
+    bpy.context.scene.collection.objects.link(os_)
+    # Lampes allumées, comme sur la vidéo
+    for p in D["pieces"]:
+        x, y = p["label"]
+        if p["nom"] == "Pièce principale":
+            for dx, dy in ((-9, 0), (5, 8), (5, -8)):
+                lampe("Plafonnier", (190 + dx, 142 + dy, H - 16), 7)
+        elif p["nom"] == "Entrée":
+            lampe("Suspension entrée", (x, y, H - 45), 14)
+        elif p["nom"] == "Salle de bain":
+            lampe("Plafonnier SDB", (x - 20, y - 15, H - 10), 10, "#ffe6c4")
+    for o in D["solides"]:
+        if o["nom"].startswith("Applique"):
+            xs, ys = zip(*o["poly"])
+            lampe("Applique miroir", (sum(xs) / 4, min(ys) - 6, o["z0"] - 4), 6, "#ffe9bf")
+
+
+# ---------------------------------------------------------------- vues et rendu
+VUES = {  # nom : (position de l'œil, point regardé), en cm
+    "kitchenette": ((62, 150, 165), (430, 172, 112)),
+    "fenetre": ((335, 62, 165), (0, 190, 122)),
+    "salle_de_bain": ((522, 148, 160), (606, 266, 96)),
+    "evier": ((300, 205, 175), (410, 240, 95)),
+    "entree": ((372, 44, 160), (640, 62, 108)),
+}
+
+
+def camera(nom):
+    oeil, cible = VUES[nom]
+    cam = bpy.data.cameras.new(nom)
+    cam.lens, cam.sensor_width, cam.clip_start = 17, 36, 0.03
+    ob = bpy.data.objects.new("Caméra " + nom, cam)
+    ob.location = Vector(oeil) / 100
+    ob.rotation_euler = (Vector(cible) - Vector(oeil)).to_track_quat("-Z", "Y").to_euler()
+    bpy.context.scene.collection.objects.link(ob)
+    return ob
+
+
+def rendre(nom, largeur, hauteur, echantillons, chemin):
+    sc = bpy.context.scene
+    sc.render.resolution_x, sc.render.resolution_y, sc.render.resolution_percentage = largeur, hauteur, 100
+    sc.cycles.samples = echantillons
+    sc.render.filepath = str(chemin)
+    bpy.ops.render.render(write_still=True)
+
+
+def main():
+    construire()
+    sc = bpy.context.scene
+    sc.render.engine = "CYCLES"
+    sc.cycles.device = "CPU"
+    sc.cycles.use_denoising = True
+    sc.cycles.max_bounces, sc.cycles.diffuse_bounces, sc.cycles.glossy_bounces = 8, 5, 4
+    sc.cycles.sample_clamp_indirect = 8
+    sc.cycles.use_adaptive_sampling, sc.cycles.adaptive_threshold = True, 0.03
+    sc.render.image_settings.file_format = "PNG"
+    try:
+        sc.view_settings.look = "AgX - Medium High Contrast"
+    except TypeError:
+        pass
+    SORTIES.mkdir(parents=True, exist_ok=True)
+    for nom in CHOIX or ["kitchenette", "fenetre", "salle_de_bain"]:
+        sc.camera = camera(nom)
+        # Exposition automatique : un petit rendu d'essai, puis on vise une image ni brûlée ni bouchée
+        sc.view_settings.exposure = 0
+        for _ in range(2):
+            rendre(nom, 150, 200, 24, SORTIES / "_essai.png")
+            moy = np.asarray(Image.open(SORTIES / "_essai.png").convert("L"), dtype=float).mean() / 255
+            sc.view_settings.exposure += max(-3, min(3, math.log2(0.52 / max(moy, 0.02)) * 0.85))
+        t = time.time()
+        rendre(nom, *((300, 400, 32) if ESSAI else (810, 1080, 128)), SORTIES / f"{nom}.png")
+        print(f"{nom} : exposition {sc.view_settings.exposure:+.2f}, rendu en {time.time() - t:.0f} s", flush=True)
+    (SORTIES / "_essai.png").unlink(missing_ok=True)
+    bpy.ops.wm.save_as_mainfile(filepath=str(RACINE / "sorties" / "appartement.blend"))
+
+
+if __name__ == "__main__":
+    main()
