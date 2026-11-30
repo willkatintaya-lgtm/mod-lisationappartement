@@ -24,7 +24,9 @@ python3 modele/rendu_blender.py
 ```
 
 - `sorties/rendus/*.png` : les images.
-- `sorties/appartement.blend` : la scène complète, à ouvrir dans Blender pour s'y promener ou la modifier.
+- `sorties/appartement.blend` : la scène complète, à ouvrir dans Blender pour s'y promener ou la modifier. Le plafond et le décor extérieur sont dans une collection masquée, utilisée seulement pour les rendus.
+- `sorties/appartement.glb` : l'appartement seul, ouvert par le dessus, pour les visionneuses 3D en ligne (format glTF). Couleurs unies, sans les textures.
+- `python3 modele/rendu_blender.py --export` refait ces deux fichiers sans recalculer les images.
 - Ajouter `--essai` pour un rendu rapide en petite taille, ou des noms de vues (`kitchenette`, `fenetre`, `salle_de_bain`, `evier`, `entree`).
 
 ## Modifier le modèle

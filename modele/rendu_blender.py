@@ -27,6 +27,7 @@ TEX = SORTIES / "textures"
 D = json.loads((RACINE / "sorties" / "scene.json").read_text())
 H = D["H"]
 ESSAI = "--essai" in sys.argv
+EXPORT_SEUL = "--export" in sys.argv   # ne refait que les fichiers 3D (.blend et .glb), sans calculer d'image
 CHOIX = [a for a in sys.argv[1:] if not a.startswith("--")]
 
 
@@ -421,8 +422,63 @@ def rendre(nom, largeur, hauteur, echantillons, chemin):
     bpy.ops.render.render(write_still=True)
 
 
+DECOR = ("Plafond", "Sol extérieur", "Façade d'en face")
+
+
+def ranger_decor():
+    """Plafond et décor extérieur dans une collection à part, masquée à l'écran mais présente dans les rendus."""
+    col = bpy.data.collections.new("Décor des rendus (plafond, extérieur)")
+    bpy.context.scene.collection.children.link(col)
+    for ob in list(bpy.context.scene.collection.objects):
+        if ob.name in DECOR:
+            bpy.context.scene.collection.objects.unlink(ob)
+            col.objects.link(ob)
+    col.hide_viewport = True
+
+
+def exporter_glb():
+    """Fichier .glb pour les visionneuses en ligne : l'appartement seul, ouvert par le dessus."""
+    for m in bpy.data.materials:           # les textures plaquées sans dépliage ne s'exportent pas : on passe en couleur unie
+        if m.use_nodes and any(n.type == "TEX_IMAGE" for n in m.node_tree.nodes):
+            base = m.node_tree.nodes["Principled BSDF"].inputs["Base Color"]
+            for lien in list(base.links):
+                m.node_tree.links.remove(lien)
+            base.default_value = lin({"lino beige": "#b5aa93", "sol gris moucheté": "#969591"}.get(m.name, "#f1f1ee"))
+    for m in bpy.data.materials:           # beaucoup de visionneuses n'ont pas d'environnement à refléter : métaux adoucis, vitrage simplifié
+        if not m.use_nodes:
+            continue
+        if m.name == "verre":
+            m.node_tree.nodes.clear()
+            sortie = m.node_tree.nodes.new("ShaderNodeOutputMaterial")
+            b = m.node_tree.nodes.new("ShaderNodeBsdfPrincipled")
+            b.inputs["Base Color"].default_value = lin("#bcd9ea")
+            b.inputs["Alpha"].default_value = 0.35
+            b.inputs["Roughness"].default_value = 0.1
+            m.node_tree.links.new(b.outputs[0], sortie.inputs["Surface"])
+            for attr, val in (("surface_render_method", "BLENDED"), ("blend_method", "BLEND")):
+                try:
+                    setattr(m, attr, val)
+                except (AttributeError, TypeError):
+                    pass
+        elif "Principled BSDF" in m.node_tree.nodes:
+            b = m.node_tree.nodes["Principled BSDF"]
+            if b.inputs["Metallic"].default_value > 0.3:
+                b.inputs["Metallic"].default_value = 0.3
+                b.inputs["Roughness"].default_value = max(0.35, b.inputs["Roughness"].default_value)
+    bpy.ops.object.select_all(action="DESELECT")
+    for ob in bpy.context.scene.objects:
+        if ob.type == "MESH" and ob.name not in DECOR:
+            ob.select_set(True)
+    bpy.ops.export_scene.gltf(filepath=str(RACINE / "sorties" / "appartement.glb"), export_format="GLB", use_selection=True, export_apply=True)
+
+
 def main():
     construire()
+    ranger_decor()
+    if EXPORT_SEUL:
+        bpy.ops.wm.save_as_mainfile(filepath=str(RACINE / "sorties" / "appartement.blend"))
+        exporter_glb()
+        return
     sc = bpy.context.scene
     sc.render.engine = "CYCLES"
     sc.cycles.device = "CPU"
@@ -449,6 +505,7 @@ def main():
         print(f"{nom} : exposition {sc.view_settings.exposure:+.2f}, rendu en {time.time() - t:.0f} s", flush=True)
     (SORTIES / "_essai.png").unlink(missing_ok=True)
     bpy.ops.wm.save_as_mainfile(filepath=str(RACINE / "sorties" / "appartement.blend"))
+    exporter_glb()
 
 
 if __name__ == "__main__":
