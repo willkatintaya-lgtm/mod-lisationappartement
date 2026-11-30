@@ -51,6 +51,14 @@
   label.ligne output { font-family: var(--mono); color: var(--encre); min-width: 6ch; }
   input[type="range"] { width: 110px; accent-color: var(--cote); }
   input[type="checkbox"] { accent-color: var(--cote); }
+  [hidden] { display: none !important; }
+  /* Habillage de la visite à pied, posé sur l'image 3D : couleurs fixes, lisibles sur la scène dans les deux thèmes */
+  .vue { position: relative; }
+  #viseur { position: absolute; left: 50%; top: 50%; width: 6px; height: 6px; margin: -3px; border-radius: 50%; background: #ffffff; box-shadow: 0 0 0 1.5px rgba(0, 0, 0, .55); pointer-events: none; }
+  #aide-porte { position: absolute; left: 50%; top: calc(50% + 22px); transform: translateX(-50%); background: rgba(20, 24, 28, .84); color: #ffffff; padding: 5px 11px; border-radius: 4px; font-size: 13px; pointer-events: none; white-space: nowrap; }
+  #manette { position: absolute; left: 10px; bottom: 10px; display: grid; grid-template-columns: repeat(3, 42px); gap: 4px; }
+  #manette button, #ouvrir-porte { height: 42px; padding: 0; background: rgba(20, 24, 28, .62); color: #ffffff; border-color: rgba(255, 255, 255, .35); font-size: 15px; touch-action: none; user-select: none; }
+  #ouvrir-porte { position: absolute; right: 10px; bottom: 10px; padding: 0 16px; font-size: 13px; }
   #scene { width: 100%; height: clamp(340px, 66vh, 680px); display: block; background: var(--scene); touch-action: none; }
   .pied { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 16px; padding: 8px 12px; border-top: 1px solid var(--trait); font-size: 13px; color: var(--encre-2); }
   .pied b { color: var(--encre); font-weight: 500; }
@@ -104,7 +112,7 @@
         <div class="groupe" role="group" aria-label="Point de vue">
           <button id="vue-3d" aria-pressed="true">Vue 3D</button>
           <button id="vue-dessus" aria-pressed="false">Vue de dessus</button>
-          <button id="vue-interieure" aria-pressed="false">Vue intérieure</button>
+          <button id="vue-interieure" aria-pressed="false">Visite à pied</button>
         </div>
         <button id="mesurer" aria-pressed="false">Mesurer</button>
         <button id="cotes" aria-pressed="false">Toutes mes mesures</button>
@@ -112,7 +120,20 @@
         <label class="ligne" for="equipements"><input type="checkbox" id="equipements" checked> Équipements</label>
         <label class="ligne" for="etiquettes"><input type="checkbox" id="etiquettes" checked> Noms</label>
       </div>
-      <canvas id="scene"></canvas>
+      <div class="vue">
+        <canvas id="scene"></canvas>
+        <div id="viseur" hidden></div>
+        <div id="aide-porte" hidden></div>
+        <div id="manette" hidden>
+          <button data-touche="ArrowLeft" aria-label="Tourner à gauche">↶</button>
+          <button data-touche="ArrowUp" aria-label="Avancer">▲</button>
+          <button data-touche="ArrowRight" aria-label="Tourner à droite">↷</button>
+          <button data-touche="KeyA" aria-label="Pas à gauche">◀</button>
+          <button data-touche="ArrowDown" aria-label="Reculer">▼</button>
+          <button data-touche="KeyD" aria-label="Pas à droite">▶</button>
+        </div>
+        <button id="ouvrir-porte" hidden>Ouvrir</button>
+      </div>
       <div class="pied">
         <span id="selection">Clique sur un élément pour l'identifier, ou attrape un meuble pour le déplacer.</span>
         <span>Glisser : tourner · Molette ou pincer : zoomer · Clic droit ou deux doigts : déplacer la vue</span>
@@ -368,11 +389,41 @@ function prisme(poly, z0, z1, trous) {
   const g = new THREE.ExtrudeGeometry(forme, { depth: (z1 - z0) / 100, bevelEnabled: false, curveSegments: 1 });
   g.rotateX(-Math.PI / 2); g.translate(0, z0 / 100, 0); return g;
 }
+// Portes battantes : chacune tourne autour de ses charnières, du côté de son débattement
+const gPortes = new THREE.Group(); scene.add(gPortes);
+const PORTES = D.solides.filter(o => o.cat === "porte" && o.charniere).map(o => {
+  const d = D.solides.find(x => x.cat === "debattement" && x.nom === "Débattement — " + o.nom);
+  const h = d.poly[0], fin = d.poly[d.poly.length - 1];
+  let delta = Math.atan2(fin[1] - h[1], fin[0] - h[0]) - Math.atan2(d.poly[1][1] - h[1], d.poly[1][0] - h[0]);
+  while (delta > Math.PI) delta -= 2 * Math.PI; while (delta < -Math.PI) delta += 2 * Math.PI;
+  return { o, h, delta, angle: 0, cible: 0, ferme: o.poly.map(q => [...q]), pivot: null };
+});
+function tourner(poly, h, a) { const c = Math.cos(a), si = Math.sin(a); return poly.map(([x, y]) => [h[0] + (x - h[0]) * c - (y - h[1]) * si, h[1] + (x - h[0]) * si + (y - h[1]) * c]); }
+function construirePortes() {
+  const coupe = +$("coupe").value;
+  while (gPortes.children.length) { const g = gPortes.children.pop(); g.children.forEach(m => m.geometry.dispose()); }
+  for (const p of PORTES) {
+    const pivot = new THREE.Group(); pivot.position.copy(V(p.h[0], p.h[1], 0)); pivot.rotation.y = p.angle;
+    const m = new THREE.Mesh(prisme(p.ferme.map(([x, y]) => [x - p.h[0], y - p.h[1]]), p.o.z0, Math.min(p.o.z1, coupe)), materiau(p.o));
+    m.userData = { nom: p.o.nom, porte: p }; m.castShadow = m.receiveShadow = true; pivot.add(m); gPortes.add(pivot); p.pivot = pivot;
+  }
+}
+function basculerPorte(p) { p.cible = p.cible ? 0 : p.delta * 0.96; }
+function animerPortes(dt) {
+  for (const p of PORTES) {
+    if (p.angle === p.cible) continue;
+    const pas = 2.6 * dt, ecart = p.cible - p.angle;
+    p.angle = Math.abs(ecart) <= pas ? p.cible : p.angle + Math.sign(ecart) * pas;
+    if (p.pivot) p.pivot.rotation.y = p.angle;
+    if (p.angle === p.cible) { p.o.poly = tourner(p.ferme, p.h, p.angle); dessinerMeubles(); }   // la porte ouverte devient l'obstacle
+  }
+}
 function construireFixe() {
   const coupe = +$("coupe").value, avecEquip = $("equipements").checked;
   vider(gFixe);
   for (const o of D.solides) {
     const sol = o.cat === "sol" || o.cat === "dalle" || o.cat === "debattement";
+    if (o.cat === "porte" && o.charniere) continue;   // porte battante : voir construirePortes
     if (!sol && o.z0 >= coupe) continue;
     if (o.cat === "mobilier" && !avecEquip) continue;
     const z1 = sol ? o.z1 : Math.min(o.z1, coupe);
@@ -396,6 +447,7 @@ function construireFixe() {
     maille.userData.nom = o.nom; maille.receiveShadow = o.cat !== "debattement"; maille.castShadow = !sol && o.cat !== "vitre"; gFixe.add(maille);
     if (o.cat === "mur") { const c = new THREE.Mesh(prisme(o.poly, z1, z1 + 0.4), matChape); c.userData.nom = o.nom; gFixe.add(c); }
   }
+  construirePortes();
 }
 
 // Étiquettes : un petit panneau de texte toujours face à la caméra
@@ -598,31 +650,82 @@ function cadrer() {
 const gPlafond = new THREE.Group(); gPlafond.visible = false; scene.add(gPlafond);
 for (const p of D.pieces) { const m = new THREE.Mesh(prisme(p.poly, D.H, D.H + 1), new THREE.MeshBasicMaterial({ color: 0xf1eee7 })); m.userData.nom = "Plafond"; gPlafond.add(m); }
 let interieur = false, coupeAvant = 140;
+// Visite à pied : on marche au clavier, on regarde à la souris, les murs et les meubles arrêtent le marcheur
+const visite = { x: 0, y: 0, cap: Math.PI, tete: 0, touches: {}, verrou: false, glisse: null };
+const CORPS = 17, OEIL = 160;
+let porteVisee = null;
+const borner = (v, a, b) => Math.min(b, Math.max(a, v));
+function corps(x, y) { const pts = []; for (let i = 0; i < 10; i++) pts.push([x + CORPS * Math.cos(i * Math.PI / 5), y + CORPS * Math.sin(i * Math.PI / 5)]); return pts; }
+function avancer(dx, dy) {
+  const n = Math.max(1, Math.ceil(Math.hypot(dx, dy) / 5));
+  for (let i = 0; i < n; i++) {
+    visite.x += dx / n; visite.y += dy / n;
+    for (let tour = 0; tour < 4; tour++) {
+      const P = corps(visite.x, visite.y); let c = null;
+      for (const o of OBSTACLES) if (o.z1 > 8 && o.z0 < 172 && (c = chevauche(P, o.poly))) break;
+      if (!c) for (const m of meubles) if (!tapis(m) && m.z < 172 && m.z + m.h > 8 && (c = chevauche(P, polyMeuble(m)))) break;
+      if (!c) break;
+      visite.x += c.nx * c.prof; visite.y += c.ny * c.prof;
+    }
+  }
+  visite.x = borner(visite.x, D.emprise[0] - 80, D.emprise[2] + 80); visite.y = borner(visite.y, D.emprise[1] - 80, D.emprise[3] + 80);
+}
+function pasVisite(dt) {
+  const t = visite.touches, v = 150 * dt * (t.ShiftLeft || t.ShiftRight ? 1.8 : 1);
+  if (t.ArrowLeft) visite.cap += 1.9 * dt;
+  if (t.ArrowRight) visite.cap -= 1.9 * dt;
+  const av = (t.KeyW || t.ArrowUp ? 1 : 0) - (t.KeyS || t.ArrowDown ? 1 : 0), lat = (t.KeyD ? 1 : 0) - (t.KeyA ? 1 : 0);
+  if (av || lat) { const c = Math.cos(visite.cap), si = Math.sin(visite.cap), k = v / Math.hypot(av, lat); avancer((c * av + si * lat) * k, (si * av - c * lat) * k); }
+  camera.position.copy(V(visite.x, visite.y, OEIL)); camera.rotation.set(visite.tete, visite.cap - Math.PI / 2, 0, "YXZ");
+  rayon.setFromCamera(new THREE.Vector2(0, 0), camera);
+  const vu = rayon.intersectObjects(gPortes.children, true)[0];
+  porteVisee = vu && vu.distance < 2.3 ? vu.object.userData.porte : null;
+  $("aide-porte").hidden = $("ouvrir-porte").hidden = !porteVisee;
+  if (porteVisee) { const verbe = porteVisee.cible ? "Fermer" : "Ouvrir"; $("ouvrir-porte").textContent = verbe; $("aide-porte").textContent = `${verbe} : ${porteVisee.o.nom.toLowerCase()} (touche E ou clic)`; }
+}
+function regarderDepuis(x, y, versX, versY) { visite.x = x; visite.y = y; visite.cap = Math.atan2(versY - y, versX - x); visite.tete = 0; }
 function quitterInterieur() {
   if (!interieur) return; interieur = false;
-  gPlafond.visible = false; persp.fov = 40; persp.updateProjectionMatrix();
-  controle.maxPolarAngle = Math.PI / 2 - 0.02; controle.enableZoom = true; controle.rotateSpeed = 1; controle.minDistance = 0;
+  gPlafond.visible = false; persp.fov = 40; persp.updateProjectionMatrix(); controle.enabled = true; visite.touches = {};
+  if (document.pointerLockElement === toile) document.exitPointerLock();
+  for (const id of ["viseur", "manette", "aide-porte", "ouvrir-porte"]) $(id).hidden = true;
   $("coupe").value = coupeAvant; $("coupe").disabled = false; $("coupe-val").textContent = coupeAvant + " cm"; construireFixe();
   gNoms.visible = $("etiquettes").checked && !gCotes.visible;
 }
-function regarderDepuis(x, y, versX, versY) {  // en cm, à hauteur d'yeux
-  const oeil = V(x, y, 160), vers = V(versX, versY, 150), dir = vers.sub(oeil).normalize();
-  camera.position.copy(oeil); controle.target.copy(oeil).addScaledVector(dir, 0.05); controle.update();
-}
 function vueInterieure() {
-  if (!interieur) { coupeAvant = +$("coupe").value; }
-  interieur = true; camera = persp; controle.object = camera; controle.enableRotate = true; persp.up.set(0, 1, 0);
-  controle.mouseButtons.LEFT = THREE.MOUSE.ROTATE; controle.touches.ONE = THREE.TOUCH.ROTATE;
-  persp.fov = 72; persp.updateProjectionMatrix();
-  controle.maxPolarAngle = Math.PI * 0.93; controle.enableZoom = false; controle.rotateSpeed = -0.55; controle.minDistance = 0;
+  if (!interieur) coupeAvant = +$("coupe").value;
+  interieur = true; camera = persp; controle.enabled = false; persp.up.set(0, 1, 0);
+  persp.fov = 68; persp.updateProjectionMatrix();
   $("coupe").value = D.H; $("coupe").disabled = true; $("coupe-val").textContent = D.H + " cm"; construireFixe();
   gPlafond.visible = true; gNoms.visible = false;
-  regarderDepuis(40, 40, 400, 230);
-  $("selection").textContent = "Vue intérieure : glisse pour regarder autour, clique sur le sol pour t'y déplacer.";
+  if (selection) selectionner(null);
+  const entree = D.pieces.find(p => p.nom === "Entrée");   // on arrive par l'entrée, face à la porte de la pièce principale
+  regarderDepuis(entree.label[0] + 45, entree.label[1] + 5, entree.label[0] - 200, entree.label[1] + 5);
+  $("viseur").hidden = $("manette").hidden = false;
+  $("selection").textContent = "Visite à pied : clique dans l'image pour tourner la tête à la souris. ZQSD ou flèches pour marcher, E pour ouvrir une porte, Échap pour libérer la souris.";
 }
+addEventListener("keydown", e => {
+  if (!interieur || /INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)) return;
+  if (e.code === "KeyE" && !e.repeat && porteVisee) basculerPorte(porteVisee);
+  visite.touches[e.code] = true;
+  if (e.code.startsWith("Arrow") || e.code === "Space") e.preventDefault();
+});
+addEventListener("keyup", e => { visite.touches[e.code] = false; });
+addEventListener("blur", () => { visite.touches = {}; });
+document.addEventListener("pointerlockchange", () => { visite.verrou = document.pointerLockElement === toile; });
+document.addEventListener("mousemove", e => {
+  if (!interieur || !visite.verrou) return;
+  visite.cap -= e.movementX * 0.0024; visite.tete = borner(visite.tete - e.movementY * 0.0024, -1.25, 1.25);
+});
+for (const b of document.querySelectorAll("#manette button")) {
+  const code = b.dataset.touche;
+  b.addEventListener("pointerdown", e => { visite.touches[code] = true; b.setPointerCapture(e.pointerId); e.preventDefault(); });
+  for (const fin of ["pointerup", "pointercancel", "lostpointercapture"]) b.addEventListener(fin, () => { visite.touches[code] = false; });
+}
+$("ouvrir-porte").onclick = () => { if (porteVisee) basculerPorte(porteVisee); };
 function vue3d() {
   quitterInterieur();
-  camera = persp; controle.object = camera; controle.enableRotate = true; persp.up.set(0, 1, 0);
+  camera = persp; controle.enabled = true; controle.object = camera; controle.enableRotate = true; persp.up.set(0, 1, 0);
   controle.mouseButtons.LEFT = THREE.MOUSE.ROTATE; controle.touches.ONE = THREE.TOUCH.ROTATE;
   const recul = toile.clientWidth < 600 ? 13 : 8.5;
   camera.position.set(centre.x - recul * 0.12, recul * 0.92, centre.z + recul * 0.5);
@@ -672,6 +775,11 @@ $("mesurer").onclick = () => {
 };
 toile.addEventListener("pointerdown", e => {
   if (e.button !== 0) return;
+  if (interieur) {   // visite : souris capturée → un clic ouvre la porte visée ; sinon on glisse pour tourner la tête
+    visite.glisse = { x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, tactile: e.pointerType !== "mouse" };
+    if (visite.verrou) { if (porteVisee) basculerPorte(porteVisee); } else toile.setPointerCapture(e.pointerId);
+    return;
+  }
   viser(e); geste = { type: "clic", x: e.clientX, y: e.clientY };
   if (mesure.actif) return;
   const touche = rayon.intersectObjects(gMeubles.children.filter(o => o.isMesh))[0];
@@ -682,11 +790,26 @@ toile.addEventListener("pointerdown", e => {
   controle.enabled = false; toile.setPointerCapture(e.pointerId);
 }, { capture: true });
 toile.addEventListener("pointermove", e => {
+  if (interieur) {
+    const g = visite.glisse; if (!g || visite.verrou) return;
+    visite.cap += (e.clientX - g.x) * 0.005; visite.tete = borner(visite.tete + (e.clientY - g.y) * 0.005, -1.25, 1.25);
+    g.x = e.clientX; g.y = e.clientY; return;
+  }
   if (!geste || geste.type !== "glisser") return;
   viser(e); const p = pointSol(), m = parId(geste.id); if (!p || !m) return;
   deplacerVers(m, Math.round(p[0] + geste.dx), Math.round(p[1] + geste.dy)); dessinerMeubles();
 });
 toile.addEventListener("pointerup", e => {
+  if (interieur) {
+    const v = visite.glisse; visite.glisse = null;
+    if (!v || visite.verrou || Math.hypot(e.clientX - v.x0, e.clientY - v.y0) > 6) return;
+    viser(e);   // clic sans glisser : une porte sous le pointeur s'ouvre ; sinon la souris est capturée, ou au doigt on marche vers le point touché
+    const tp = rayon.intersectObjects(gPortes.children, true)[0];
+    if (tp && tp.distance < 2.6) { basculerPorte(tp.object.userData.porte); return; }
+    if (!v.tactile) { try { const r = toile.requestPointerLock(); if (r && r.catch) r.catch(() => {}); } catch (err) {} return; }
+    const p = pointSol(); if (p && D.pieces.some(q => dedans(p, q.poly))) avancer(p[0] - visite.x, p[1] - visite.y);
+    return;
+  }
   const g = geste; geste = null; if (!g) return;
   if (g.type === "glisser") { controle.enabled = true; sauver(); return; }
   if (Math.hypot(e.clientX - g.x, e.clientY - g.y) > 5) return;
@@ -698,15 +821,11 @@ toile.addEventListener("pointerup", e => {
     if (mesure.points.length === 2) $("selection").textContent = `Distance : ${fr(Math.hypot(mesure.points[1][0] - mesure.points[0][0], mesure.points[1][1] - mesure.points[0][1]))} cm.`;
     return;
   }
-  if (interieur) {  // clic sur le sol : on s'y déplace en gardant la direction du regard
-    const p = pointSol();
-    if (p && D.pieces.some(q => dedans(p, q.poly))) {
-      const dir = controle.target.clone().sub(camera.position).normalize(), oeil = V(p[0], p[1], 160);
-      camera.position.copy(oeil); controle.target.copy(oeil).addScaledVector(dir, 0.05); controle.update();
-    }
-    return;
-  }
+  const tp = rayon.intersectObjects(gPortes.children, true)[0];
   const touche = rayon.intersectObjects(gFixe.children)[0];
+  if (tp && (!touche || tp.distance <= touche.distance)) {   // clic sur une porte : elle s'ouvre ou se ferme
+    basculerPorte(tp.object.userData.porte); $("selection").textContent = "Sélection : " + tp.object.userData.nom + ". Clique dessus pour l'ouvrir ou la fermer."; return;
+  }
   if (selection) selectionner(null);
   $("selection").textContent = touche ? "Sélection : " + touche.object.userData.nom : "Clique sur un élément pour l'identifier, ou attrape un meuble pour le déplacer.";
 });
@@ -718,7 +837,14 @@ new ResizeObserver(cadrer).observe(toile);
 matchMedia("(prefers-color-scheme: dark)").addEventListener("change", couleurFond);
 new MutationObserver(couleurFond).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
 if (document.fonts && document.fonts.ready) document.fonts.ready.then(nommerPieces);
-(function boucle() { requestAnimationFrame(boucle); controle.update(); rendu.render(scene, camera); })();
+let dernier = performance.now();
+(function boucle(t) {
+  requestAnimationFrame(boucle);
+  const maintenant = t || performance.now(), dt = Math.min(0.05, (maintenant - dernier) / 1000); dernier = maintenant;
+  animerPortes(dt);
+  if (interieur) pasVisite(dt); else controle.update();
+  rendu.render(scene, camera);
+})();
 (async () => {
   try { base = window.claude && window.claude.use ? await window.claude.use("db") : null; } catch (e) { base = null; }
   if (base) charger();
