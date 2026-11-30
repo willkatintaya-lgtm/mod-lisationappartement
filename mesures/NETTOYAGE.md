@@ -15,30 +15,48 @@ Données propres : [`mesures.yaml`](mesures.yaml). Sources brutes : [`brut/`](br
 | « 50 cm en haut / en bas… entrée douche » | douche, pas fenêtre | rangé sous FENÊTRE par erreur |
 | « Encastrement du lavabo » (section cuisine) | découpe de l'**évier** | rangé avec la plaque de cuisson |
 
+## Relecture du croquis (image redressée et zoomée)
+
+Erreurs de ma première lecture, corrigées dans `mesures.yaml` :
+
+| Première lecture | Lecture corrigée |
+|---|---|
+| « 84 » près du placard | **118** : largeur de la niche de la kitchenette (écrit de côté) |
+| placard « 47 » | **67** : longueur du placard |
+| « mur porte », épaisseur de mur 30 | **« même porte »** : la porte SDB est celle du mur de l'entrée, largeur **70** |
+| cuisine absente du croquis | c'est la niche 118 × 60 dans l'angle de la pièce principale |
+| « 36 » et « 40 » non identifiés en SDB | murets de la douche : 36 (épaisseur 7) et 40 |
+
+Cotes relues et confirmées : 375, 283, 284, 250, 100, 21,5, 86, 40, 89, 30, 98, 153, 80, 70, 85/90, 50, 60, 31.
+
 ## Vérifications croisées
 
-- ✅ **Chambre** : 283 / 284 de large, la pièce est d'équerre à 1 cm près.
-- ✅ **Niche cuisine** : 118,5 à l'avant comme au fond, donc d'équerre.
-- ✅ **Étagère cuisine 120,3 contre niche 118,5** : la différence correspond à l'épaisseur de la faïence (~0,9 cm par côté).
+- ✅ **Kitchenette** : croquis 118 × 60, dictée 118,5 × 59 à 61.
+- ✅ **Placard 67** = niche 60 + cloison.
+- ✅ **Porte SDB** : 86 côté entrée, 85/90 côté SDB.
+- ✅ **Largeur SDB** : 89 + ~21 + 98 = 208 au fond, 86 + 70 + 50 = 206 côté entrée.
+- ✅ **Meuble lavabo** (99 à 101) : tient dans les 98 entre le muret et le mur de droite.
+- ✅ **Largeur totale** : SDB 153 + cloison ~10 + entrée ~121 = 284, la largeur de la pièce principale.
+- ✅ **Pièce principale** : 283 / 284 de large, d'équerre à 1 cm près.
+- ✅ **Étagère cuisine 120,3 contre niche 118,5** : épaisseur de la faïence (~0,9 cm par côté).
 - ✅ **Meuble SDB** : 79,5 − 56 = 23,5, cohérent avec le plateau de 23.
-- ✅ **Vasque** : 32 + 56 + 13 = 101 = longueur du plateau. Les mesures se recoupent et la vasque est décentrée.
-- ✅ **Vasque, cordes A-B / G-H (32,5 / 31) et C-D / E-F (41,9 / 41)** : profil quasi symétrique, max 44,4.
-- ➕ **Hauteur sous plafond déduite** : ≈ 267 cm.
+- ✅ **Vasque** : 32 + 56 + 13 = 101 = longueur du plateau. La vasque est décentrée.
+- ➕ **Hauteur sous plafond déduite** : ≈ 267 cm (chaîne de 5 mesures dans la kitchenette).
+- ⚠️ **Mur de la porte d'entrée** : ~13 cm de biais d'après les cotes (263 en haut, 250 en bas).
+- ⚠️ **Hauteur SDB** : 157 côté douche/WC contre ~174 côté droit, ~17 cm d'écart.
 - ⚠️ **Meuble SDB** : 101 côté mur contre 99 à l'avant.
+- ⚠️ **Entrée de douche 50** : ne colle pas avec la position des deux murets sur le croquis (~70).
 - ❌ **Fenêtre** : « petite vitre 129 » ne tient pas dans une largeur totale de 128,5.
 
 ## Questions ouvertes
 
-### Bloquant pour le plan
-1. **Cuisine** : elle n'apparaît pas sur le croquis. Dans quelle pièce est-elle ? Y a-t-il un séjour ou d'autres pièces non dessinées ?
-2. **Comment les pièces s'assemblent** : quel mur de la SDB touche l'entrée ? Le 30 « mur porte » est-il l'épaisseur du mur ?
-3. **Hauteur sous plafond** : à mesurer directement (estimation ≈ 267).
-4. **Portes** : largeur de la porte de la chambre, de la porte SDB et de l'ouverture côté droit de l'entrée.
-5. **Fenêtre** : largeur de la 2ᵉ vitre (129 impossible), dans quelle pièce elle est, à quelle distance de l'angle, et sa hauteur d'allège.
-
-### Détails
-6. Placard de la chambre : que représentent 60, 47, 31 et 84 ?
-7. SDB : 85 ou 90 ? Que sont le 70, le 80, le 36 et le 40 du mur du haut et de droite ? Où se trouve le meuble lavabo ?
+1. **Hauteur sous plafond** : une mesure directe dans la pièce principale (estimation 267).
+2. **Le 31** près du placard : profondeur du placard, ou pan de mur entre l'angle de l'entrée et le placard ? Le placard s'ouvre de quel côté ?
+3. **Mur de la porte d'entrée** : il est vraiment en biais ?
+4. **Porte de la pièce principale** : largeur.
+5. **Fenêtre** : largeur de la 2ᵉ vitre (129 impossible), distance depuis l'angle, hauteur d'allège.
+6. **SDB** : hauteur totale du mur côté douche/WC, et le « 7 » au bout du muret de 36, c'est bien son épaisseur ?
+7. **Épaisseur des cloisons** : une mesure dans l'embrasure d'une porte suffit.
 8. Cuisine : le 76 (robinet sous l'évier → sol ?) et le 23 (hauteur de la canalisation depuis le sol ?).
-9. Vasque : de quel côté est la marge de 32 ? Est-ce que tu la gardes ? Si oui, le profil de cuvette sert, sinon on l'ignore.
+9. Vasque : de quel côté est la marge de 32 ? Est-ce que tu la gardes ?
 10. Radiateurs : dimensions et position.

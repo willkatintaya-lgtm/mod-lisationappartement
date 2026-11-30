@@ -31,55 +31,101 @@ general:
 # ---------------------------------------------------------------------
 pieces:
 
-  chambre:
-    longueur:              {valeur: 375, source: croquis, statut: ok}
+  # Relecture complète du croquis le 30/11 (image redressée et zoomée).
+  # Plusieurs cotes étaient écrites à l'envers ou de côté sur la feuille.
+
+  piece_principale:
+    note: "Notée « Chambre » sur le croquis. La kitchenette est encastrée dans l'angle, côté entrée."
+    longueur:              {valeur: 375, source: croquis, statut: ok,
+                            note: "Du mur de la fenêtre au mur de la porte."}
     largeur_cote_fenetre:  {valeur: 283, source: croquis, statut: ok}
     largeur_cote_porte:    {valeur: 284, source: croquis, statut: ok,
                             note: "1 cm d'écart avec le côté fenêtre : pièce quasi d'équerre"}
     fenetre:
       mur: petit côté du fond (opposé à la porte)
       statut: a_confirmer
-      note: "Position exacte le long du mur à préciser (distance depuis l'angle)."
+      note: "Dessinée sans cote : distance depuis l'angle et hauteur d'allège à mesurer."
     radiateur:
-      mur: grand côté, près de la fenêtre
+      mur: grand côté opposé à la kitchenette, près de l'angle de la fenêtre
       statut: a_confirmer
-      note: "Dimensions et position non mesurées."
+      note: "Dessiné sans cote."
     porte:
-      mur: côté entrée, dans l'angle
+      mur: côté entrée, dans l'angle opposé à la kitchenette
+      ouverture: vers l'entrée
       statut: a_confirmer
-      note: "Largeur non mesurée."
+      note: "Largeur non notée. Le pan de mur qui la porte ferait ~90 d'après les autres cotes."
+    niche_kitchenette:
+      largeur:    {valeur: 118, source: croquis, statut: ok,
+                   note: "Écrit de côté sur le croquis (lu « 84 » par erreur au premier passage). Recoupe la dictée : 118,5 ✓"}
+      profondeur: {valeur: 60, source: croquis, statut: ok,
+                   note: "Recoupe la dictée : plan de travail 59, faïence 59,5 à 61 ✓"}
     placard:
-      cotes_lues: [60, 47, 31, 84]
-      source: croquis
+      longueur: {valeur: 67, source: croquis, statut: ok,
+                 note: "Lu « 47 » par erreur au premier passage. Cohérent avec la niche : 60 + cloison ≈ 67 ✓"}
+      cote_31:  {valeur: 31, source: croquis, statut: a_confirmer,
+                 note: "Flèche verticale côté entrée, le long du mur du placard : profondeur du placard, ou pan de mur entre l'angle de l'entrée et le placard ?"}
       statut: a_confirmer
-      note: >
-        Hypothèse : placard de 60 de long × 47 de profondeur, à côté de la porte.
-        Le 31 et le 84 (ou 48 ?) restent à expliquer.
+      note: "Placé entre la kitchenette et la porte. Côté d'ouverture (pièce principale ou entrée) à préciser."
 
   entree:
-    mur_gauche_porte_chambre_a_porte_entree: {valeur: 250, source: croquis, statut: ok}
+    mur_bas_porte_piece_a_porte_entree: {valeur: 250, source: croquis, statut: ok}
+    mur_cote_sdb:
+      segments: [86, "porte SDB 70", 40]
+      total: 196
+      source: croquis
+      statut: ok
+      note: "86 depuis le mur de la kitchenette, porte de 70, puis 40 jusqu'à l'angle de la porte d'entrée."
     porte_entree:
       largeur:           {valeur: 100, source: croquis, statut: ok}
-      retour_mur_angle:  {valeur: 21.5, source: croquis, statut: ok}
-    mur_droit:
-      segments: [86, "ouverture", 40]
-      source: croquis
+      retour_mur_angle:  {valeur: 21.5, source: croquis, statut: ok, note: "Entre la porte et l'angle côté SDB."}
+      longueur_mur:      {valeur: 121.5, source: deduit, statut: ok}
+      ouverture: vers l'intérieur
+      mur_en_biais:
+        statut: a_confirmer
+        note: >
+          Le mur est dessiné en biais. Les cotes vont dans ce sens : en haut
+          67 + 196 = 263, en bas 250, soit ~13 cm de décalage sur 121,5 de long.
+    profondeur:
+      valeur: 121
+      source: deduit
       statut: a_confirmer
-      note: "Largeur de l'ouverture (porte SDB ?) non notée."
-    epaisseur_mur_entree_sdb:
-      valeur: 30
-      source: croquis
-      statut: a_confirmer
-      note: "Annotation « mur porte » sur le croquis : épaisseur du mur au niveau de la porte SDB ?"
+      note: "Vérif : SDB 153 + cloison ~10 + entrée ~121 = 284 = largeur de la pièce principale ✓"
 
   salle_de_bain:
     croquis:
-      mur_cote_entree:  {segments: ["85 ou 90", "porte", 50], statut: a_confirmer,
-                         note: "Radiateur dans l'angle bas."}
-      mur_haut:         {segments: [70, 80], statut: a_confirmer,
-                         note: "70 = WC ? 80 = douche ?"}
-      mur_droit:        {segments: [89, "pan coupé 30", "40 / 36 ?", 98], statut: a_confirmer}
-      mur_bas:          {valeur: 153, statut: a_confirmer}
+      note: >
+        Dessinée à part. « même porte » (lu « mur porte » au premier passage)
+        signifie que la porte de la SDB est celle du mur de l'entrée.
+        Il n'y a donc pas de cote d'épaisseur de mur à 30.
+      mur_cote_entree:
+        segments: ["85 à 90", "porte 70", "radiateur 50"]
+        source: croquis
+        statut: ok
+        note: "Le 85/90 recoupe le 86 mesuré côté entrée ✓. Radiateur de 50 de large dans l'angle. La porte s'ouvre vers la SDB."
+      mur_cote_kitchenette:
+        segments: ["douche 80", "muret 7", "WC 70"]
+        total: 157
+        source: croquis
+        statut: a_confirmer
+      mur_du_fond:
+        segments: [89, "pan coupé 30", 98]
+        source: croquis
+        statut: ok
+        note: "89 = largeur de la douche. 98 = du muret de 40 jusqu'au mur de droite : c'est l'emplacement du meuble lavabo (99 à 101 dans la dictée ✓)."
+      mur_droit: {valeur: 153, source: croquis, statut: ok}
+      douche:
+        largeur:    {valeur: 89, source: croquis, statut: ok}
+        profondeur: {valeur: 80, source: croquis, statut: ok}
+        muret_bas:  {longueur: 36, epaisseur: 7, source: croquis, statut: a_confirmer,
+                     note: "Le « 7 » en bout de muret est lu comme son épaisseur."}
+        muret_cote: {longueur: 40, source: croquis, statut: ok, note: "Part du mur du fond, au pied du pan coupé."}
+      fermeture:
+        statut: incoherent
+        note: >
+          Largeur : 89 + ~21 (pan coupé à 45°) + 98 = 208, contre 86 + 70 + 50 = 206
+          côté entrée ✓. Hauteur : 157 côté kitchenette contre 153 + ~21 = 174 côté
+          droit, soit ~17 cm d'écart. À lever avec une mesure de la hauteur
+          totale côté douche/WC et l'angle réel du pan coupé.
     douche:
       ouverture_rideau:
         valeur: 50
@@ -144,8 +190,8 @@ pieces:
 
   cuisine:
     emplacement:
-      statut: a_confirmer
-      note: "Absente du croquis : dans quelle pièce / où se trouve-t-elle ?"
+      statut: ok
+      note: "Kitchenette encastrée dans la pièce principale, dans l'angle côté entrée (niche 118 × 60 du croquis)."
     niche:
       note: "Cuisine dans une niche : murs à gauche, à droite et au fond, faïencés."
       largeur_au_fond:     {valeur: 118.5, source: dictee, statut: ok}
@@ -185,7 +231,7 @@ pieces:
         note: "Évoqué dans la dictée, pas mesuré."
 
   fenetre_a_attribuer:
-    note: "Probablement la fenêtre de la chambre (seule fenêtre du croquis)."
+    note: "Probablement la fenêtre de la pièce principale (seule fenêtre du croquis)."
     statut: a_confirmer
     largeur_hors_tout:     {valeur: 128.5, source: dictee, note: "dernière arête droite → dernière arête gauche"}
     profil_dormant:
