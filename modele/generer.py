@@ -124,9 +124,9 @@ def construire(p):
     objet("Meuble bas cuisine", rect(x_plan0 + 2, y_niche, x_fond_niche, W), 0, z_sous, "#d9d4c8")
     objet("Plan de travail", rect(x_plan0, y_niche, x_fond_niche, W), z_sous, z_plan, "#6f5a45")
     xc = (x_plan0 + x_fond_niche) / 2
-    y_ev = y_niche + k["evier_dist_cloison"]
+    y_ev = W - k["evier_dist_mur"] - k["evier_longueur"]
     objet("Évier", rect(xc - k["evier_largeur"] / 2, y_ev, xc + k["evier_largeur"] / 2, y_ev + k["evier_longueur"]), z_plan, z_plan + 0.6, "#b8bec4")
-    y_pq = W - k["plaque_dist_mur"]
+    y_pq = y_niche + k["plaque_dist_cloison"] + k["plaque_largeur"]
     objet("Plaque de cuisson", rect(xc - k["plaque_profondeur"] / 2, y_pq - k["plaque_largeur"], xc + k["plaque_profondeur"] / 2, y_pq), z_plan, z_plan + 0.6, "#26262a")
     z_fa = z_plan + k["faience_hauteur"]
     objet("Faïence (fond)", rect(x_fond_niche - 0.9, y_niche, x_fond_niche, W), z_plan, z_fa, "#eef0ee")
@@ -184,7 +184,114 @@ def construire(p):
         {"quoi": "Espace libre entre la porte de la SDB et le radiateur", "modele": round(x_sdb - sb["radiateur_largeur"] - x_porte_sdb1, 1), "mesure": None},
         {"quoi": "Biais du mur de la porte d'entrée (haut − bas)", "modele": round(x_ent_haut1 - x_ent_bas1, 1), "mesure": None},
     ]
-    return {"H": H, "murs": murs, "pieces": pieces, "objets": objets, "cotes": cotes, "controles": controles,
+    # Toutes les mesures relevées (croquis + dictée), placées là où elles ont été prises.
+    # Les valeurs affichées sont celles de mesures/mesures.yaml, même quand le modèle a dû s'en écarter.
+    cotes3d = []
+
+    def cote(a, b, texte, origine="mesure"):
+        cotes3d.append({"a": a, "b": b, "t": texte, "o": origine})
+
+    def hz(x1, y1, x2, y2, z, texte, origine="mesure"):
+        cote((x1, y1, z), (x2, y2, z), texte, origine)
+
+    def vt(x, y, z1, z2, texte, origine="mesure"):
+        cote((x, y, z1), (x, y, z2), texte, origine)
+
+    S = 6  # hauteur des cotes au sol
+    # Pièce principale
+    hz(0, 70, L, 70, S, "375")
+    hz(35, 0, 35, W, S, "283")
+    hz(L - 30, 0, L - 30, W, S, "284")
+    vt(4, 4, 0, H, "260")
+    # Fenêtre
+    yf0, za, hf, cf = pp["fenetre_dist_angle"], pp["fenetre_allege"], pp["fenetre_hauteur"], pp["fenetre_cadre"]
+    yf1 = yf0 + pp["fenetre_largeur"]
+    hz(1, yf0, 1, yf1, za - 6, "128,5")
+    y_ = yf0
+    for ep in ("2", "7", "7"):
+        hz(1, y_, 1, y_ + float(ep), za + hf + 4, ep)
+        y_ += float(ep)
+    y_mt = yf0 + cf + pp["fenetre_vitre_1"]
+    hz(1, yf0 + cf, 1, y_mt, za + 55, "61,2")
+    hz(1, y_mt, 1, y_mt + pp["fenetre_montant"], za + 75, "12,5")
+    hz(1, y_mt + pp["fenetre_montant"], 1, yf1 - cf, za + 55, "22,8", "deduit")
+    vt(1, yf0 + cf + 30, za + cf, za + hf - cf, "128")
+    vt(1, yf1 - cf - 11, za + cf, za + hf - cf, "129")
+    hz(1, yf0 + cf - 8.3, 1, yf0 + cf, za + hf + 12, "volet 8,3")
+    hz(1, yf1 - cf, 1, yf1 - cf + 8, za + hf + 12, "volet 8")
+    # Kitchenette
+    ym = (y_niche + W) / 2
+    hz(L - 4, y_niche, L - 4, W, S, "118,5")
+    hz(L, W - 5, x_fond_niche, W - 5, z_plan + 1, "60")
+    hz(x_plan0, ym, x_fond_niche, ym, z_plan + 1, "59")
+    vt(x_plan0 - 1, y_niche + 4, 0, z_plan, "89,5")
+    vt(x_plan0 - 1, W - 4, z_sous, z_plan, "2,9")
+    vt(x_fond_niche - 2, ym, z_plan, z_fa, "60,5")
+    hz(x_fond_niche - k["faience_retour_droit"], y_niche + 2, x_fond_niche, y_niche + 2, z_plan + 30, "61")
+    hz(x_fond_niche - k["faience_retour_gauche"], W - 2, x_fond_niche, W - 2, z_plan + 30, "59,5")
+    x_et = x_fond_niche - k["etagere_profondeur"]
+    vt(x_et - 1, ym + 20, z_fa, z_et, "1")
+    vt(x_et - 1, ym, z_et, z_et + k["etagere_hauteur"], "60,5")
+    hz(x_et - 1, y_niche, x_et - 1, W, z_et + k["etagere_hauteur"] + 3, "120,3")
+    vt(x_et - 1, ym - 20, z_et + k["etagere_hauteur"], H, f"56 dicté (modèle {H - z_et - k['etagere_hauteur']:g})".replace(".", ","))
+    hz(xc, y_ev, xc, y_ev + k["evier_longueur"], z_plan + 2, "47")
+    hz(xc - k["evier_largeur"] / 2, y_ev + 6, xc + k["evier_largeur"] / 2, y_ev + 6, z_plan + 2, "43,5")
+    hz(xc, y_pq - k["plaque_largeur"], xc, y_pq, z_plan + 2, "28,8")
+    hz(xc - k["plaque_profondeur"] / 2, y_pq - 6, xc + k["plaque_profondeur"] / 2, y_pq - 6, z_plan + 2, "51")
+    vt(x_fond_niche - 7, y_ev + k["evier_longueur"] / 2, 0, 76, "76 ?")
+    vt(x_fond_niche - 14, y_ev + k["evier_longueur"] / 2, 0, 23, "23 ?")
+    # Placard et entrée
+    hz(L, y_plac - 4, x_k, y_plac - 4, S, "67")
+    hz(x_k + 3, y_plac, x_k + 3, y_ent, S, "31")
+    hz(x_ent_bas0, 5, x_ent_bas1, 5, S, "250")
+    hz(x_k, y_ent - 4, x_porte_sdb0, y_ent - 4, S, "86")
+    hz(x_porte_sdb0, y_ent - 4, x_porte_sdb1, y_ent - 4, S, "70")
+    hz(x_porte_sdb1, y_ent - 4, x_ent_haut1, y_ent - 4, S, "40")
+    ux, uy = (x_ent_bas1 - x_ent_haut1) / lg_entree, -y_ent / lg_entree
+    retour = en["porte_entree_retour"]
+    hz(x_ent_haut1 - 4, y_ent, x_ent_haut1 - 4 + ux * retour, y_ent + uy * retour, S, "21,5")
+    hz(x_ent_haut1 - 4 + ux * retour, y_ent + uy * retour, x_ent_bas1 - 4, 0, S, "100")
+    vt(x_porte_sdb0 + 2, y_ent - 1, 0, HP, "215")
+    # Salle de bain
+    hz(x_k, W - 4, x_douche, W - 4, S, "89")
+    hz(x_k + 4, y_douche, x_k + 4, W, S, "80")
+    hz(x_k, y_douche - 11, x_k + sb["muret_bas_longueur"], y_douche - 11, S, "36")
+    hz(x_k + sb["muret_bas_longueur"] + 2, y_douche - sb["muret_epaisseur"], x_k + sb["muret_bas_longueur"] + 2, y_douche, S, "7")
+    hz(x_k + 4, y_sdb, x_k + 4, y_douche - sb["muret_epaisseur"], S, "70")
+    hz(x_douche - 2, W - 3, x_muret - 2, W - diag - 3, S, "30")
+    hz(x_muret - 3, W, x_muret - 3, W - sb["muret_cote_longueur"], S, "40")
+    hz(x_lav, y_meu - 7, x_sdb, y_meu - 7, S, "98")
+    hz(x_sdb - 4, y_sdb, x_sdb - 4, W, S, f"153 (modèle {sdb_prof:g})")
+    hz(x_k, y_sdb + 4, x_porte_sdb0, y_sdb + 4, S, "85/90")
+    hz(x_sdb - sb["radiateur_largeur"], y_sdb + 10, x_sdb, y_sdb + 10, S, "50")
+    ouv = math.hypot(x_muret + 3.5 - x_k - sb["muret_bas_longueur"], W - sb["muret_cote_longueur"] - y_douche + 3.5)
+    hz(x_k + sb["muret_bas_longueur"], y_douche - 3.5, x_muret + 3.5, W - sb["muret_cote_longueur"], S + 4, f"50 dicté (modèle {ouv:.0f})")
+    # Meuble lavabo et vasque
+    zt = z_meu + 2
+    hz(x_lav, W - 2, x_sdb, W - 2, zt, "101")
+    hz(x_lav, y_meu + 1, x_sdb, y_meu + 1, zt, "99")
+    hz(x_sdb - 3, y_meu, x_sdb - 3, W, zt, "55")
+    vt(x_lav + 3, y_meu - 1, 0, sb["meuble_dessous"], "56")
+    vt(x_lav + 14, y_meu - 1, 0, z_meu, "79,5")
+    vt(x_sdb - 3, y_meu - 1, sb["meuble_dessous"], z_meu, "23")
+    vt(cx, cy, 0, sb["evacuation_base"], "64,3")
+    vt(cx + 7, cy, sb["evacuation_base"] - sb["evacuation_hauteur"], sb["evacuation_base"], "20")
+    ra, rb = sb["vasque_longueur"] / 2, sb["vasque_largeur"] / 2
+    hz(cx - ra, cy + 2, cx + ra, cy + 2, zt, "56")
+    hz(cx + 2, cy - rb, cx + 2, cy + rb, zt, "44,4")
+    hz(x_lav, cy - 4, cx - ra, cy - 4, zt, "32")
+    hz(cx + ra, cy - 4, cx + ra + 13, cy - 4, zt, "13")
+    hz(cx - r_b, cy - 1, cx + r_b, cy - 1, zt + 1, "Ø 6,3")
+    hz(cx - 1.9, cy + 5, cx + 1.9, cy + 5, zt + 1, "trou 3,8")
+    for dx, lettres, val in ((-19.4, "A-B", "32,5"), (-10, "C-D", "41,9"), (10, "E-F", "41"), (19.4, "G-H", "31")):
+        demi = rb * math.sqrt(1 - (dx / ra) ** 2)
+        hz(cx + dx, cy - demi, cx + dx, cy + demi, zt, f"{lettres} {val}")
+    profil = {1: "26,5", 2: "25,7", 3: "25", 4: "24", 5: "24,3", 6: "25,3", 7: "26", 8: "27", 9: "28", 10: "29", 12: "28,7", 13: "28,3"}
+    for i, val in profil.items():  # repères 1 à 13, sur le bord avant de la vasque ; position angulaire approximative
+        ang = math.radians(195 + (i - 1) * 15)
+        hz(cx + ra * math.cos(ang), cy + rb * math.sin(ang), cx + r_b * math.cos(ang), cy + r_b * math.sin(ang), zt + 0.5, f"{i}: {val}")
+
+    return {"H": H, "cotes3d": cotes3d, "murs": murs, "pieces": pieces, "objets": objets, "cotes": cotes, "controles": controles,
             "emprise": (-E, -E, x_sdb + E, W + E)}
 
 
@@ -411,7 +518,7 @@ def vue_3d(geo, table):
     solides += geo["objets"]
     for pc in geo["pieces"]:
         solides.append({"nom": pc["nom"], "poly": pc["poly"], "z0": 0, "z1": 0.5, "couleur": pc["couleur"], "cat": "sol"})
-    data = {"H": geo["H"], "emprise": geo["emprise"], "solides": solides, "parametres": table, "controles": geo["controles"],
+    data = {"H": geo["H"], "cotes3d": geo["cotes3d"], "emprise": geo["emprise"], "solides": solides, "parametres": table, "controles": geo["controles"],
             "pieces": [{"nom": pc["nom"], "aire": pc["aire"], "label": pc["label"], "poly": pc["poly"]} for pc in geo["pieces"]]}
     modele = (ICI / "vue3d_modele.html").read_text()
     (SORTIES / "vue3d.html").write_text(modele.replace("/*__DONNEES__*/null", json.dumps(data, ensure_ascii=False)))

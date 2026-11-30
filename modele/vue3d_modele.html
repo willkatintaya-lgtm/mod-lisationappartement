@@ -104,6 +104,7 @@
           <button id="vue-dessus" aria-pressed="false">Vue de dessus</button>
         </div>
         <button id="mesurer" aria-pressed="false">Mesurer</button>
+        <button id="cotes" aria-pressed="false">Toutes mes mesures</button>
         <label class="ligne" for="coupe">Coupe des murs <input type="range" id="coupe" min="20" max="260" step="5" value="140"> <output id="coupe-val">140 cm</output></label>
         <label class="ligne" for="equipements"><input type="checkbox" id="equipements" checked> Équipements</label>
         <label class="ligne" for="etiquettes"><input type="checkbox" id="etiquettes" checked> Noms</label>
@@ -363,6 +364,41 @@ function nommerPieces() {
   }
 }
 
+// =================================================================== toutes les mesures relevées
+const gCotes = new THREE.Group(); gCotes.visible = false; scene.add(gCotes);
+(function construireCotes() {
+  const couleurs = { mesure: "#a8402c", deduit: "#2f6f55" };
+  const traits = { mesure: new THREE.LineBasicMaterial({ color: 0xa8402c, depthTest: false }), deduit: new THREE.LineBasicMaterial({ color: 0x2f6f55, depthTest: false }) };
+  const sommets = { mesure: [], deduit: [] };
+  for (const c of D.cotes3d) {
+    const a = V(...c.a), b = V(...c.b), lg = a.distanceTo(b) * 100, o = traits[c.o] ? c.o : "mesure";
+    sommets[o].push(a, b);
+    // petits repères aux deux bouts, perpendiculaires au trait
+    const dir = b.clone().sub(a).normalize(), haut = Math.abs(dir.y) > 0.9 ? new THREE.Vector3(1, 0, 0) : new THREE.Vector3(0, 1, 0);
+    const n = new THREE.Vector3().crossVectors(dir, haut).normalize().multiplyScalar(Math.min(0.03, lg / 100 * 0.2));
+    for (const p of [a, b]) sommets[o].push(p.clone().add(n), p.clone().sub(n));
+    // étiquette : sa taille suit la longueur de la cote, on zoome pour lire les petites
+    const largeur = lg < 15 ? 0.11 : lg < 45 ? 0.17 : lg < 130 ? 0.27 : 0.42;
+    const cv = document.createElement("canvas"); cv.width = 512; cv.height = 128;
+    const g = cv.getContext("2d"); let police = 84;
+    do { g.font = `500 ${police}px 'IBM Plex Mono', ui-monospace, monospace`; police -= 4; } while (g.measureText(c.t).width > 490 && police > 20);
+    g.textAlign = "center"; g.textBaseline = "middle"; g.lineJoin = "round"; g.lineWidth = 14; g.strokeStyle = "rgba(255,255,255,.92)";
+    g.strokeText(c.t, 256, 66); g.fillStyle = couleurs[o]; g.fillText(c.t, 256, 66);
+    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(cv), depthTest: false, transparent: true }));
+    sp.scale.set(largeur, largeur / 4, 1); sp.renderOrder = 12;
+    sp.position.copy(a).add(b).multiplyScalar(0.5); sp.position.y += largeur * 0.1;
+    gCotes.add(sp);
+  }
+  for (const o of ["mesure", "deduit"]) {
+    const l = new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(sommets[o]), traits[o]); l.renderOrder = 11; gCotes.add(l);
+  }
+})();
+$("cotes").onclick = () => {
+  gCotes.visible = !gCotes.visible; $("cotes").setAttribute("aria-pressed", String(gCotes.visible));
+  gNoms.visible = !gCotes.visible && $("etiquettes").checked;
+  $("selection").textContent = gCotes.visible ? `${D.cotes3d.length} mesures affichées, en cm. Zoome pour lire les petites. En vert : valeur déduite.` : "Clique sur un élément pour l'identifier, ou attrape un meuble pour le déplacer.";
+};
+
 // =================================================================== meubles
 const CATALOGUE = [
   ["Lit 140 × 190", 140, 190, 45, "#8fa3b8"], ["Lit 160 × 200", 160, 200, 45, "#8fa3b8"], ["Lit 90 × 190", 90, 190, 45, "#8fa3b8"],
@@ -516,7 +552,7 @@ basculer(["vue-3d", "vue-dessus"], i => (i ? vueDessus() : vue3d()));
 function couleurFond() { scene.background = new THREE.Color(getComputedStyle(document.documentElement).getPropertyValue("--scene").trim()); }
 $("coupe").oninput = e => { $("coupe-val").textContent = e.target.value + " cm"; construireFixe(); };
 $("equipements").onchange = construireFixe;
-$("etiquettes").onchange = e => { gNoms.visible = e.target.checked; };
+$("etiquettes").onchange = e => { gNoms.visible = e.target.checked && !gCotes.visible; };
 
 // =================================================================== souris et doigts
 const rayon = new THREE.Raycaster(), planSol = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);

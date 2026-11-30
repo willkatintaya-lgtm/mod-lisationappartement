@@ -46,10 +46,10 @@ kitchenette:
   etagere_profondeur:   [35, proxy, ""]
   evier_longueur:       [47, mesure, "Découpe"]
   evier_largeur:        [43.5, mesure, "Découpe"]
-  evier_dist_cloison:   [8, proxy, "Évier placé côté placard"]
+  evier_dist_mur:       [8, proxy, "Évier à gauche quand on fait face à la kitchenette (côté mur extérieur) ; distance au mur non mesurée"]
   plaque_profondeur:    [51, mesure, "Découpe ; domino posé dans le sens de la profondeur"]
   plaque_largeur:       [28.8, mesure, "Découpe"]
-  plaque_dist_mur:      [20, proxy, "Plaque placée côté mur du fond de l'appartement"]
+  plaque_dist_cloison:  [20, proxy, "Plaque à droite (côté placard), position confirmée ; distance à la cloison non mesurée"]
 
 placard:
   mur_avant_placard:    [31, mesure, "Bout de mur entre l'angle de l'entrée et le placard"]
