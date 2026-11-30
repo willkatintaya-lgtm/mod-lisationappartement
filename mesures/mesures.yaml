@@ -20,13 +20,18 @@ meta:
 
 general:
   hauteur_sous_plafond:
-    valeur: 267
-    source: deduit
-    statut: a_confirmer
+    valeur: 260
+    source: mesure
+    statut: ok
     note: >
-      Déduite de la cuisine : 89,5 (sol → dessus du plan) + 60,5 (faïence)
-      + 1 (vide) + 60,5 (étagère) + ~55,5 (étagère → plafond) ≈ 267.
-      Une mesure directe sol → plafond serait plus sûre.
+      Re-mesurée directement le 30/11. L'addition des cotes de la kitchenette
+      donnait ~267 : l'écart de 7 cm se retrouve entre le dessus de l'étagère
+      haute et le plafond (48,5 dans le modèle, « 56 » dans la dictée).
+  hauteur_portes:
+    valeur: 215
+    source: mesure
+    statut: a_confirmer
+    note: "« 210 ou 220 », moyenne retenue."
 
 # ---------------------------------------------------------------------
 pieces:
@@ -62,8 +67,8 @@ pieces:
     placard:
       longueur: {valeur: 67, source: croquis, statut: ok,
                  note: "Lu « 47 » par erreur au premier passage. Cohérent avec la niche : 60 + cloison ≈ 67 ✓"}
-      cote_31:  {valeur: 31, source: croquis, statut: a_confirmer,
-                 note: "Flèche verticale côté entrée, le long du mur du placard : profondeur du placard, ou pan de mur entre l'angle de l'entrée et le placard ?"}
+      cote_31:  {valeur: 31, source: croquis, statut: ok,
+                 note: "Confirmé : bout de mur entre l'angle de l'entrée et le début du placard. La profondeur du placard n'a pas été mesurée."}
       statut: a_confirmer
       note: "Placé entre la kitchenette et la porte. Côté d'ouverture (pièce principale ou entrée) à préciser."
 
@@ -81,7 +86,8 @@ pieces:
       longueur_mur:      {valeur: 121.5, source: deduit, statut: ok}
       ouverture: vers l'intérieur
       mur_en_biais:
-        statut: a_confirmer
+        statut: ok
+        confirmation: "Oui, un tout petit peu en biais."
         note: >
           Le mur est dessiné en biais. Les cotes vont dans ce sens : en haut
           67 + 196 = 263, en bas 250, soit ~13 cm de décalage sur 121,5 de long.

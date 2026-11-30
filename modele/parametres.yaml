@@ -1,0 +1,79 @@
+# =====================================================================
+# PARAMÈTRES DU MODÈLE — toutes les cotes utilisées pour générer la 3D
+# =====================================================================
+# Unité : cm. Format : nom: [valeur, origine, commentaire]
+# origine :
+#   mesure = mesuré par toi (croquis ou dictée)
+#   deduit = calculé à partir de mesures
+#   proxy  = valeur réaliste choisie faute de mesure — à corriger si besoin
+# Après modification : python3 modele/generer.py
+# =====================================================================
+
+general:
+  hauteur_plafond:      [260, mesure, "Re-mesurée directement"]
+  hauteur_portes:       [215, mesure, "« 210 ou 220 », moyenne retenue"]
+  ep_cloison:           [7, proxy, "Cloison standard 7 cm ; cohérent avec placard 67 = niche 60 + 7 et muret de douche 7"]
+  ep_mur_exterieur:     [20, proxy, "Murs porteurs / mitoyens"]
+
+piece_principale:
+  longueur:             [375, mesure, "Mur fenêtre → mur de la porte"]
+  largeur:              [284, mesure, "283 côté fenêtre, 284 côté porte"]
+  porte_largeur:        [73, proxy, "Porte intérieure standard"]
+  porte_dist_angle:     [5, proxy, "Distance entre l'angle et la porte"]
+  fenetre_largeur:      [128.5, mesure, "Hors tout"]
+  fenetre_hauteur:      [160, deduit, "Vitre 128 + 2 × 16 de menuiserie"]
+  fenetre_allege:       [80, proxy, "Hauteur du bas de la fenêtre"]
+  fenetre_dist_angle:   [77.75, proxy, "Fenêtre centrée sur le mur"]
+  radiateur_largeur:    [80, proxy, ""]
+  radiateur_hauteur:    [60, proxy, ""]
+  radiateur_dist_angle: [20, proxy, "Depuis l'angle de la fenêtre"]
+
+kitchenette:
+  niche_largeur:        [118.5, mesure, "Croquis 118, dictée 118,5"]
+  niche_profondeur:     [60, mesure, "Croquis 60 ; faïence 59,5 à 61"]
+  plan_profondeur:      [59, mesure, ""]
+  plan_hauteur:         [89.5, mesure, "Sol → dessus du plan"]
+  plan_epaisseur:       [2.9, mesure, ""]
+  faience_hauteur:      [60.5, mesure, ""]
+  etagere_vide:         [1, mesure, ""]
+  etagere_hauteur:      [60.5, mesure, ""]
+  etagere_profondeur:   [35, proxy, ""]
+  evier_longueur:       [47, mesure, "Découpe"]
+  evier_largeur:        [43.5, mesure, "Découpe"]
+  evier_dist_cloison:   [8, proxy, "Évier placé côté placard"]
+  plaque_profondeur:    [51, mesure, "Découpe ; domino posé dans le sens de la profondeur"]
+  plaque_largeur:       [28.8, mesure, "Découpe"]
+  plaque_dist_mur:      [20, proxy, "Plaque placée côté mur du fond de l'appartement"]
+
+placard:
+  mur_avant_placard:    [31, mesure, "Bout de mur entre l'angle de l'entrée et le placard"]
+  longueur:             [67, mesure, "Hors tout, cloison comprise"]
+
+entree:
+  longueur_bas:         [250, mesure, "Mur de la porte de la pièce → mur de la porte d'entrée"]
+  mur_sdb_avant_porte:  [86, mesure, ""]
+  mur_sdb_apres_porte:  [40, mesure, ""]
+  porte_entree_largeur: [100, mesure, ""]
+  porte_entree_retour:  [21.5, mesure, "Mur entre la porte et l'angle côté SDB"]
+
+salle_de_bain:
+  porte_largeur:        [70, mesure, ""]
+  douche_largeur:       [89, mesure, ""]
+  douche_profondeur:    [80, mesure, ""]
+  muret_bas_longueur:   [36, mesure, ""]
+  muret_epaisseur:      [7, mesure, "Lu « 7 » au bout du muret"]
+  zone_wc:              [70, mesure, ""]
+  pan_coupe:            [30, mesure, "Modélisé à 45°"]
+  muret_cote_longueur:  [40, mesure, ""]
+  mur_lavabo:           [98, mesure, "Du muret jusqu'au mur de droite"]
+  mur_droit:            [153, mesure, "Le modèle donne 157 (80 + 7 + 70) : 4 cm d'écart non résolu"]
+  radiateur_largeur:    [50, mesure, ""]
+  radiateur_hauteur:    [120, proxy, "Type sèche-serviettes"]
+  meuble_profondeur:    [55, mesure, "Approximatif"]
+  meuble_dessous:       [56, mesure, "Sol → dessous du plateau"]
+  meuble_dessus:        [79.5, mesure, "Sol → dessus du plateau"]
+  vasque_longueur:      [56, mesure, ""]
+  vasque_largeur:       [44.4, mesure, ""]
+  vasque_marge_muret:   [32, mesure, "Côté retenu par hypothèse : marge de 32 côté muret"]
+  wc_longueur:          [63, proxy, ""]
+  wc_largeur:           [37, proxy, ""]

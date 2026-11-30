@@ -1,0 +1,397 @@
+#!/usr/bin/env python3
+"""Génère le plan 2D, la maquette IFC et la vue 3D web à partir de parametres.yaml.
+
+Usage : python3 modele/generer.py
+Repère : x vers la droite (mur de la fenêtre en x=0), y vers le haut du croquis, z vertical. Unité : cm.
+"""
+import json
+import math
+from pathlib import Path
+
+import yaml
+
+ICI = Path(__file__).parent
+SORTIES = ICI.parent / "sorties"
+
+
+# ---------------------------------------------------------------- paramètres
+def charger():
+    brut = yaml.safe_load((ICI / "parametres.yaml").read_text())
+    vals, table = {}, []
+    for section, items in brut.items():
+        vals[section] = {}
+        for nom, (v, origine, note) in items.items():
+            vals[section][nom] = v
+            table.append({"section": section, "nom": nom, "valeur": v, "origine": origine, "note": note})
+    return vals, table
+
+
+# ---------------------------------------------------------------- géométrie
+def rect(x0, y0, x1, y1):
+    return [(x0, y0), (x1, y0), (x1, y1), (x0, y1)]
+
+
+def aire(poly):
+    s = 0
+    for (x0, y0), (x1, y1) in zip(poly, poly[1:] + poly[:1]):
+        s += x0 * y1 - x1 * y0
+    return abs(s) / 2 / 1e4  # m²
+
+
+def construire(p):
+    g, pp, k, pl, en, sb = (p[s] for s in ("general", "piece_principale", "kitchenette", "placard", "entree", "salle_de_bain"))
+    H, HP, C, E = g["hauteur_plafond"], g["hauteur_portes"], g["ep_cloison"], g["ep_mur_exterieur"]
+    L, W = pp["longueur"], pp["largeur"]
+
+    # Lignes de référence
+    x_fond_niche = L + k["niche_profondeur"]            # fond de la kitchenette
+    x_k = x_fond_niche + C                              # face côté SDB / entrée
+    y_niche = W - k["niche_largeur"]                    # bas de la niche
+    sdb_prof = sb["douche_profondeur"] + sb["muret_epaisseur"] + sb["zone_wc"]
+    y_sdb = W - sdb_prof                                # mur SDB côté entrée (face SDB)
+    y_ent = y_sdb - C                                   # même mur, face entrée
+    diag = sb["pan_coupe"] / math.sqrt(2)
+    x_douche = x_k + sb["douche_largeur"]
+    x_muret = x_douche + diag                           # face gauche du muret côté lavabo
+    x_lav = x_muret + sb["muret_epaisseur"]
+    x_sdb = x_lav + sb["mur_lavabo"]                    # mur droit de la SDB
+    x_ent_bas0 = L + C
+    x_ent_bas1 = x_ent_bas0 + en["longueur_bas"]
+    x_porte_sdb0 = x_k + en["mur_sdb_avant_porte"]
+    x_porte_sdb1 = x_porte_sdb0 + sb["porte_largeur"]
+    x_ent_haut1 = x_porte_sdb1 + en["mur_sdb_apres_porte"]
+    y_plac = y_ent - pl["mur_avant_placard"]            # façade du placard
+    y_douche = W - sb["douche_profondeur"]
+
+    murs = []
+
+    def mur(nom, p1, p2, ep, ouvertures=(), h=H):
+        """Mur dont le corps est à GAUCHE du sens p1 → p2."""
+        murs.append({"nom": nom, "p1": p1, "p2": p2, "ep": ep, "h": h, "ouv": list(ouvertures)})
+
+    lg_entree = math.hypot(x_ent_haut1 - x_ent_bas1, y_ent)
+    mur("Mur fenêtre", (0, -E), (0, W + E), E, [dict(
+        type="fenetre", nom="Fenêtre", pos=E + pp["fenetre_dist_angle"], larg=pp["fenetre_largeur"],
+        allege=pp["fenetre_allege"], h=pp["fenetre_hauteur"])])
+    mur("Mur long (radiateur)", (x_ent_bas1 + E, 0), (0, 0), E)
+    mur("Mur long (kitchenette, SDB)", (0, W), (x_sdb + E, W), E)
+    mur("Mur droit SDB", (x_sdb, W + E), (x_sdb, y_ent), E)
+    mur("Retour palier", (x_sdb + E, y_sdb), (x_ent_haut1, y_sdb), E)
+    mur("Mur porte d'entrée", (x_ent_haut1, y_ent), (x_ent_bas1, 0), E, [dict(
+        type="porte", nom="Porte d'entrée", pos=max(0, lg_entree - en["porte_entree_largeur"]),
+        larg=min(en["porte_entree_largeur"], lg_entree), allege=0, h=HP, charniere="fin", sens=-1)])
+    mur("Cloison pièce / entrée", (L, y_niche - C), (L, 0), C, [dict(
+        type="porte", nom="Porte pièce principale",
+        pos=y_niche - C - pp["porte_dist_angle"] - pp["porte_largeur"], larg=pp["porte_largeur"],
+        allege=0, h=HP, charniere="fin", sens=1)])
+    mur("Cloison kitchenette / placard", (x_k, y_niche), (L, y_niche), C)
+    mur("Cloison fond kitchenette", (x_fond_niche, W), (x_fond_niche, y_plac), C)
+    mur("Cloison SDB / entrée", (x_sdb, y_sdb), (x_k, y_sdb), C, [dict(
+        type="porte", nom="Porte SDB", pos=x_sdb - x_porte_sdb1, larg=sb["porte_largeur"],
+        allege=0, h=HP, charniere="debut", sens=-1)])
+    mur("Façade placard", (x_ent_bas0, y_plac), (x_fond_niche, y_plac), C, [dict(
+        type="placard", nom="Portes du placard", pos=2, larg=x_fond_niche - x_ent_bas0 - 4, allege=0, h=HP)])
+    mur("Muret douche (bas)", (x_k + sb["muret_bas_longueur"], y_douche), (x_k, y_douche), sb["muret_epaisseur"])
+    mur("Muret douche (côté)", (x_muret, W), (x_muret, W - sb["muret_cote_longueur"]), sb["muret_epaisseur"])
+
+    pieces = [
+        {"nom": "Pièce principale", "poly": [(0, 0), (L, 0), (L, y_niche), (x_fond_niche, y_niche), (x_fond_niche, W), (0, W)],
+         "couleur": "#c9b08a", "label": (L * 0.42, W * 0.5)},
+        {"nom": "Entrée", "poly": [(x_ent_bas0, 0), (x_ent_bas1, 0), (x_ent_haut1, y_ent), (x_k, y_ent), (x_k, y_plac), (x_ent_bas0, y_plac)],
+         "couleur": "#b9a98f", "label": ((x_k + x_ent_haut1) / 2, y_ent * 0.45)},
+        {"nom": "Salle de bain", "poly": [(x_k, y_sdb), (x_sdb, y_sdb), (x_sdb, W), (x_douche + diag, W), (x_douche, W), (x_k, W)],
+         "couleur": "#a9b6bb", "label": ((x_k + x_sdb) / 2 + 15, y_sdb + 55)},
+        {"nom": "Placard", "poly": rect(x_ent_bas0, y_plac + C, x_fond_niche, y_niche - C),
+         "couleur": "#b3a48c", "label": ((x_ent_bas0 + x_fond_niche) / 2, (y_plac + y_niche) / 2)},
+    ]
+    for pc in pieces:
+        pc["aire"] = round(aire(pc["poly"]), 2)
+
+    objets = []
+
+    def objet(nom, poly, z0, z1, couleur, cat="mobilier"):
+        objets.append({"nom": nom, "poly": poly, "z0": z0, "z1": z1, "couleur": couleur, "cat": cat})
+
+    dalle = [(-E, -E), (x_ent_bas1 + E, -E), (x_ent_haut1 + E, y_sdb - E), (x_sdb + E, y_sdb - E), (x_sdb + E, W + E), (-E, W + E)]
+    objet("Dalle", dalle, -20, 0, "#8d8a84", "dalle")
+    objet("Pan coupé douche", [(x_douche, W), (x_muret, W), (x_muret, W - diag)], 0, H, "#e8e4dc", "mur")
+
+    # Kitchenette
+    z_plan = k["plan_hauteur"]
+    z_sous = z_plan - k["plan_epaisseur"]
+    x_plan0 = x_fond_niche - k["plan_profondeur"]
+    objet("Meuble bas cuisine", rect(x_plan0 + 2, y_niche, x_fond_niche, W), 0, z_sous, "#d9d4c8")
+    objet("Plan de travail", rect(x_plan0, y_niche, x_fond_niche, W), z_sous, z_plan, "#6f5a45")
+    xc = (x_plan0 + x_fond_niche) / 2
+    y_ev = y_niche + k["evier_dist_cloison"]
+    objet("Évier", rect(xc - k["evier_largeur"] / 2, y_ev, xc + k["evier_largeur"] / 2, y_ev + k["evier_longueur"]), z_plan, z_plan + 0.6, "#b8bec4")
+    y_pq = W - k["plaque_dist_mur"]
+    objet("Plaque de cuisson", rect(xc - k["plaque_profondeur"] / 2, y_pq - k["plaque_largeur"], xc + k["plaque_profondeur"] / 2, y_pq), z_plan, z_plan + 0.6, "#26262a")
+    objet("Faïence", rect(x_fond_niche - 0.9, y_niche, x_fond_niche, W), z_plan, z_plan + k["faience_hauteur"], "#eef0ee")
+    z_et = z_plan + k["faience_hauteur"] + k["etagere_vide"]
+    objet("Étagère haute", rect(x_fond_niche - k["etagere_profondeur"], y_niche, x_fond_niche, W), z_et, z_et + k["etagere_hauteur"], "#d9d4c8")
+
+    # Salle de bain
+    objet("Receveur de douche", [(x_k, y_douche), (x_douche, y_douche), (x_douche, W), (x_k, W)], 0, 4, "#f2f2f0")
+    y_wc = y_sdb + sb["zone_wc"] / 2
+    objet("WC (cuvette)", rect(x_k + 16, y_wc - sb["wc_largeur"] / 2, x_k + sb["wc_longueur"], y_wc + sb["wc_largeur"] / 2), 0, 40, "#f7f7f5")
+    objet("WC (réservoir)", rect(x_k, y_wc - 20, x_k + 16, y_wc + 20), 0, 78, "#f7f7f5")
+    y_meu = W - sb["meuble_profondeur"]
+    objet("Meuble lavabo", rect(x_lav, y_meu, x_sdb, W), sb["meuble_dessous"], sb["meuble_dessus"], "#e6dcc0")
+    cx = x_lav + sb["vasque_marge_muret"] + sb["vasque_longueur"] / 2
+    cy = W - sb["meuble_profondeur"] / 2
+    ell = [(cx + sb["vasque_longueur"] / 2 * math.cos(a), cy + sb["vasque_largeur"] / 2 * math.sin(a))
+           for a in (2 * math.pi * i / 40 for i in range(40))]
+    objet("Vasque", ell, sb["meuble_dessus"], sb["meuble_dessus"] + 1, "#fbfbf9")
+    objet("Radiateur SDB", rect(x_sdb - sb["radiateur_largeur"], y_sdb, x_sdb, y_sdb + 6), 50, 50 + sb["radiateur_hauteur"], "#dfe2e4")
+    # Pièce principale
+    r0 = pp["radiateur_dist_angle"]
+    objet("Radiateur", rect(r0, 0, r0 + pp["radiateur_largeur"], 10), 15, 15 + pp["radiateur_hauteur"], "#dfe2e4")
+
+    cotes = [  # (p1, p2, texte, décalage perpendiculaire ; positif = à gauche du sens p1 → p2)
+        ((0, 0), (L, 0), f"{L:g}", -45),
+        ((0, 0), (0, W), f"{W:g}", 50),
+        ((L, y_niche), (L, W), f"{k['niche_largeur']:g}", 16),
+        ((L, W), (x_fond_niche, W), f"{k['niche_profondeur']:g}", 45),
+        ((x_ent_bas0, 0), (x_ent_bas1, 0), f"{en['longueur_bas']:g}", -45),
+        ((x_k, y_ent), (x_porte_sdb0, y_ent), f"{en['mur_sdb_avant_porte']:g}", -14),
+        ((x_porte_sdb0, y_ent), (x_porte_sdb1, y_ent), f"{sb['porte_largeur']:g}", -14),
+        ((x_porte_sdb1, y_ent), (x_ent_haut1, y_ent), f"{en['mur_sdb_apres_porte']:g}", -14),
+        ((x_k, y_plac), (x_k, y_ent), f"{pl['mur_avant_placard']:g}", -24),
+        ((x_k, W), (x_douche, W), f"{sb['douche_largeur']:g}", 45),
+        ((x_lav, W), (x_sdb, W), f"{sb['mur_lavabo']:g}", 45),
+        ((x_sdb, y_sdb), (x_sdb, W), f"{sdb_prof:g}", -45),
+        ((x_ent_bas1, 0), (x_ent_haut1, y_ent), f"{lg_entree:.0f}", -42),
+    ]
+    controles = [
+        {"quoi": "Mur de la porte d'entrée", "modele": round(lg_entree, 1), "mesure": en["porte_entree_largeur"] + en["porte_entree_retour"]},
+        {"quoi": "Mur droit de la SDB", "modele": sdb_prof, "mesure": sb["mur_droit"]},
+        {"quoi": "Espace libre entre la porte de la SDB et le radiateur", "modele": round(x_sdb - sb["radiateur_largeur"] - x_porte_sdb1, 1), "mesure": None},
+        {"quoi": "Biais du mur de la porte d'entrée (haut − bas)", "modele": round(x_ent_haut1 - x_ent_bas1, 1), "mesure": None},
+    ]
+    return {"H": H, "murs": murs, "pieces": pieces, "objets": objets, "cotes": cotes, "controles": controles,
+            "emprise": (-E, -E, x_sdb + E, W + E)}
+
+
+# ---------------------------------------------------------------- murs → volumes
+def repere_mur(m):
+    (x1, y1), (x2, y2) = m["p1"], m["p2"]
+    lg = math.hypot(x2 - x1, y2 - y1)
+    d = ((x2 - x1) / lg, (y2 - y1) / lg)
+    n = (-d[1], d[0])
+    return lg, d, n
+
+
+def quad(m, a, b, e0=0, e1=None):
+    lg, d, n = repere_mur(m)
+    e1 = m["ep"] if e1 is None else e1
+    x1, y1 = m["p1"]
+    pt = lambda s, e: (x1 + d[0] * s + n[0] * e, y1 + d[1] * s + n[1] * e)
+    return [pt(a, e0), pt(b, e0), pt(b, e1), pt(a, e1)]
+
+
+def volumes_mur(m):
+    """Découpe un mur en volumes pleins autour de ses ouvertures."""
+    lg, _, _ = repere_mur(m)
+    vols, s = [], 0
+    for o in sorted(m["ouv"], key=lambda o: o["pos"]):
+        a, b = o["pos"], o["pos"] + o["larg"]
+        if a > s:
+            vols.append((quad(m, s, a), 0, m["h"]))
+        if o["allege"] > 0:
+            vols.append((quad(m, a, b), 0, o["allege"]))
+        if o["allege"] + o["h"] < m["h"]:
+            vols.append((quad(m, a, b), o["allege"] + o["h"], m["h"]))
+        s = b
+    if s < lg:
+        vols.append((quad(m, s, lg), 0, m["h"]))
+    return vols
+
+
+def menuiseries(m):
+    """Vantaux de porte, châssis de fenêtre : volumes fins dans l'épaisseur du mur."""
+    out = []
+    mid = m["ep"] / 2
+    for o in m["ouv"]:
+        a, b = o["pos"], o["pos"] + o["larg"]
+        if o["type"] == "fenetre":
+            z0, z1 = o["allege"], o["allege"] + o["h"]
+            out.append({"nom": o["nom"] + " (vitrage)", "poly": quad(m, a + 6, b - 6, mid - 1, mid + 1), "z0": z0 + 6, "z1": z1 - 6, "couleur": "#9cc7dc", "cat": "vitre"})
+            for nom, (qa, qb, za, zb) in {
+                "bas": (a, b, z0, z0 + 6), "haut": (a, b, z1 - 6, z1), "gauche": (a, a + 6, z0, z1), "droite": (b - 6, b, z0, z1),
+                "montant": ((a + b) / 2 + 12, (a + b) / 2 + 24, z0, z1)}.items():
+                out.append({"nom": f"{o['nom']} (châssis {nom})", "poly": quad(m, qa, qb, mid - 3, mid + 3), "z0": za, "z1": zb, "couleur": "#f4f4f2", "cat": "menuiserie"})
+        else:
+            couleur = "#8a6a4a" if o["nom"] == "Porte d'entrée" else "#e9e2d2"
+            out.append({"nom": o["nom"], "poly": quad(m, a, b, mid - 2, mid + 2), "z0": 0, "z1": o["h"], "couleur": couleur, "cat": "porte"})
+    return out
+
+
+# ---------------------------------------------------------------- plan 2D
+def plan_2d(geo, table):
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+    from matplotlib.patches import Arc, Polygon
+
+    x0, y0, x1, y1 = geo["emprise"]
+    fig, ax = plt.subplots(figsize=(15, 8.2))
+    for pc in geo["pieces"]:
+        ax.add_patch(Polygon(pc["poly"], closed=True, fc=pc["couleur"], ec="none", alpha=0.35, zorder=1))
+        lx, ly = pc["label"]
+        petit = pc["nom"] == "Placard"
+        ax.text(lx, ly, f"{pc['nom']}\n{pc['aire']:.2f} m²".replace(".", ","), ha="center", va="center",
+                fontsize=7 if petit else 11, weight="bold", color="#2b2b2b", zorder=6)
+    for o in geo["objets"]:
+        if o["cat"] == "dalle":
+            continue
+        plein = o["cat"] == "mur"
+        ax.add_patch(Polygon(o["poly"], closed=True, fc="#3a3a3a" if plein else "#ffffff", ec="#3a3a3a" if plein else "#666666",
+                             lw=0.8, alpha=1 if plein else 0.85, zorder=3))
+    for m in geo["murs"]:
+        lg, d, n = repere_mur(m)
+        for poly, z0, z1 in volumes_mur(m):
+            if z0 == 0 and z1 == m["h"]:
+                ax.add_patch(Polygon(poly, closed=True, fc="#3a3a3a", ec="#3a3a3a", lw=0.5, zorder=4))
+        for o in m["ouv"]:
+            a, b = o["pos"], o["pos"] + o["larg"]
+            if o["type"] == "fenetre":
+                ax.add_patch(Polygon(quad(m, a, b), closed=True, fc="#ffffff", ec="#3a3a3a", lw=0.8, zorder=4))
+                q = quad(m, a, b, m["ep"] / 2, m["ep"] / 2)
+                ax.plot([q[0][0], q[1][0]], [q[0][1], q[1][1]], color="#2a7fa8", lw=1.6, zorder=5)
+            elif o["type"] == "porte":
+                ax.add_patch(Polygon(quad(m, a, b), closed=True, fc="#ffffff", ec="#888888", lw=0.5, zorder=4))
+                s = a if o["charniere"] == "debut" else b
+                sens = o["sens"]  # +1 : s'ouvre du côté du corps du mur, -1 : de l'autre côté
+                e = m["ep"] if sens > 0 else 0
+                hx, hy = m["p1"][0] + d[0] * s + n[0] * e, m["p1"][1] + d[1] * s + n[1] * e
+                ang_mur = math.degrees(math.atan2(d[1], d[0])) + (0 if o["charniere"] == "debut" else 180)
+                ang_ouv = math.degrees(math.atan2(n[1] * sens, n[0] * sens))
+                t1, t2 = sorted([ang_mur % 360, ang_ouv % 360])
+                if t2 - t1 > 180:
+                    t1, t2 = t2, t1 + 360
+                ax.add_patch(Arc((hx, hy), 2 * o["larg"], 2 * o["larg"], theta1=t1, theta2=t2, color="#555555", lw=0.8, zorder=5))
+                ax.plot([hx, hx + o["larg"] * math.cos(math.radians(ang_ouv))], [hy, hy + o["larg"] * math.sin(math.radians(ang_ouv))],
+                        color="#555555", lw=1.2, zorder=5)
+            else:
+                q = quad(m, a, b, m["ep"] / 2, m["ep"] / 2)
+                ax.plot([q[0][0], q[1][0]], [q[0][1], q[1][1]], color="#555555", lw=1.2, ls="--", zorder=5)
+    for (ax1, ay1), (ax2, ay2), txt, dec in geo["cotes"]:
+        lg = math.hypot(ax2 - ax1, ay2 - ay1)
+        nx, ny = -(ay2 - ay1) / lg, (ax2 - ax1) / lg
+        px1, py1, px2, py2 = ax1 + nx * dec, ay1 + ny * dec, ax2 + nx * dec, ay2 + ny * dec
+        ax.annotate("", (px1, py1), (px2, py2), arrowprops=dict(arrowstyle="<->", color="#a23b2a", lw=0.7), zorder=7)
+        vertical = abs(ax2 - ax1) < abs(ay2 - ay1)
+        ax.text((px1 + px2) / 2 + nx * 7, (py1 + py2) / 2 + ny * 7, txt.replace(".", ","), color="#a23b2a", fontsize=7.5,
+                ha="center", va="center", rotation=90 if vertical else 0, zorder=7)
+    ax.set_xlim(x0 - 70, x1 + 70)
+    ax.set_ylim(y0 - 70, y1 + 70)
+    ax.set_aspect("equal")
+    ax.axis("off")
+    total = sum(pc["aire"] for pc in geo["pieces"])
+    ax.set_title(f"Plan coté, en cm. Surface au sol ≈ {str(round(total, 1)).replace('.', ',')} m², hauteur sous plafond {geo['H']:g} cm.",
+                 fontsize=11, loc="left")
+    fig.tight_layout()
+    for ext in ("png", "pdf", "svg"):
+        fig.savefig(SORTIES / f"plan_2d.{ext}", dpi=170)
+    plt.close(fig)
+
+
+# ---------------------------------------------------------------- IFC
+def ifc(geo):
+    import ifcopenshell
+    import ifcopenshell.api.aggregate
+    import ifcopenshell.api.context
+    import ifcopenshell.api.geometry
+    import ifcopenshell.api.project
+    import ifcopenshell.api.root
+    import ifcopenshell.api.spatial
+    import ifcopenshell.api.style
+    import ifcopenshell.api.unit
+    import numpy as np
+
+    f = ifcopenshell.api.project.create_file(version="IFC4")
+    projet = ifcopenshell.api.root.create_entity(f, ifc_class="IfcProject", name="Appartement")
+    ifcopenshell.api.unit.assign_unit(f, length={"is_metric": True, "raw": "METERS"})
+    ctx = ifcopenshell.api.context.add_context(f, context_type="Model")
+    corps = ifcopenshell.api.context.add_context(f, context_type="Model", context_identifier="Body", target_view="MODEL_VIEW", parent=ctx)
+    site = ifcopenshell.api.root.create_entity(f, ifc_class="IfcSite", name="Site")
+    bat = ifcopenshell.api.root.create_entity(f, ifc_class="IfcBuilding", name="Immeuble")
+    etage = ifcopenshell.api.root.create_entity(f, ifc_class="IfcBuildingStorey", name="Appartement")
+    ifcopenshell.api.aggregate.assign_object(f, relating_object=projet, products=[site])
+    ifcopenshell.api.aggregate.assign_object(f, relating_object=site, products=[bat])
+    ifcopenshell.api.aggregate.assign_object(f, relating_object=bat, products=[etage])
+
+    styles = {}
+
+    def style(couleur, transp=0.0):
+        cle = (couleur, transp)
+        if cle not in styles:
+            r, v, b = (int(couleur[i:i + 2], 16) / 255 for i in (1, 3, 5))
+            st = ifcopenshell.api.style.add_style(f, name=couleur)
+            ifcopenshell.api.style.add_surface_style(f, style=st, ifc_class="IfcSurfaceStyleShading", attributes={
+                "SurfaceColour": {"Name": None, "Red": r, "Green": v, "Blue": b}, "Transparency": transp})
+            styles[cle] = st
+        return styles[cle]
+
+    def prisme(poly, z0, z1):
+        pts = [f.createIfcCartesianPoint([x / 100, y / 100]) for x, y in poly]
+        profil = f.createIfcArbitraryClosedProfileDef("AREA", None, f.createIfcPolyline(pts + [pts[0]]))
+        pos = f.createIfcAxis2Placement3D(f.createIfcCartesianPoint([0.0, 0.0, z0 / 100]))
+        return f.createIfcExtrudedAreaSolid(profil, pos, f.createIfcDirection([0.0, 0.0, 1.0]), (z1 - z0) / 100)
+
+    def element(classe, nom, solides, couleur, transp=0.0):
+        el = ifcopenshell.api.root.create_entity(f, ifc_class=classe, name=nom)
+        rep = f.createIfcShapeRepresentation(corps, "Body", "SweptSolid", solides)
+        ifcopenshell.api.geometry.assign_representation(f, product=el, representation=rep)
+        ifcopenshell.api.geometry.edit_object_placement(f, product=el, matrix=np.eye(4))
+        ifcopenshell.api.style.assign_representation_styles(f, shape_representation=rep, styles=[style(couleur, transp)])
+        ifcopenshell.api.spatial.assign_container(f, relating_structure=etage, products=[el])
+        return el
+
+    for m in geo["murs"]:
+        element("IfcWall", m["nom"], [prisme(q, z0, z1) for q, z0, z1 in volumes_mur(m)], "#e8e4dc")
+        for o in menuiseries(m):
+            classe = {"vitre": "IfcWindow", "menuiserie": "IfcMember", "porte": "IfcDoor"}[o["cat"]]
+            element(classe, o["nom"], [prisme(o["poly"], o["z0"], o["z1"])], o["couleur"], 0.6 if o["cat"] == "vitre" else 0.0)
+    classes = {"dalle": "IfcSlab", "mur": "IfcWall"}
+    sanitaires = ("WC", "Vasque", "Receveur", "Évier")
+    for o in geo["objets"]:
+        classe = classes.get(o["cat"]) or ("IfcSanitaryTerminal" if o["nom"].startswith(sanitaires) else "IfcFurniture")
+        element(classe, o["nom"], [prisme(o["poly"], o["z0"], o["z1"])], o["couleur"])
+    for pc in geo["pieces"]:
+        element("IfcCovering", f"Sol — {pc['nom']} ({pc['aire']} m²)", [prisme(pc["poly"], 0, 0.5)], pc["couleur"])
+    f.write(str(SORTIES / "appartement.ifc"))
+
+
+# ---------------------------------------------------------------- vue 3D web
+def vue_3d(geo, table):
+    solides = []
+    for m in geo["murs"]:
+        for q, z0, z1 in volumes_mur(m):
+            solides.append({"nom": m["nom"], "poly": q, "z0": z0, "z1": z1, "couleur": "#e8e4dc", "cat": "mur"})
+        solides += menuiseries(m)
+    solides += geo["objets"]
+    for pc in geo["pieces"]:
+        solides.append({"nom": pc["nom"], "poly": pc["poly"], "z0": 0, "z1": 0.5, "couleur": pc["couleur"], "cat": "sol"})
+    data = {"H": geo["H"], "emprise": geo["emprise"], "solides": solides, "parametres": table, "controles": geo["controles"],
+            "pieces": [{"nom": pc["nom"], "aire": pc["aire"], "label": pc["label"]} for pc in geo["pieces"]]}
+    modele = (ICI / "vue3d_modele.html").read_text()
+    (SORTIES / "vue3d.html").write_text(modele.replace("/*__DONNEES__*/null", json.dumps(data, ensure_ascii=False)))
+
+
+def main():
+    SORTIES.mkdir(exist_ok=True)
+    p, table = charger()
+    geo = construire(p)
+    plan_2d(geo, table)
+    ifc(geo)
+    if (ICI / "vue3d_modele.html").exists():
+        vue_3d(geo, table)
+    print("Surfaces :", ", ".join(f"{pc['nom']} {pc['aire']} m²" for pc in geo["pieces"]))
+    for c in geo["controles"]:
+        print("Contrôle :", c)
+
+
+if __name__ == "__main__":
+    main()

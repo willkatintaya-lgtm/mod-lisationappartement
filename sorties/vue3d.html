@@ -1,0 +1,252 @@
+<title>Maquette de l'appartement</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+  /* Mise en page : une planche d'architecte. La maquette occupe la largeur, les cotes sont dessous, en police de plan. */
+  :root {
+    --fond: #f3f4f5; --papier: #ffffff; --encre: #1d2329; --encre-2: #5b6670; --trait: #d5dade;
+    --cote: #a8402c; --mesure: #2f6f55; --proxy: #9a6a12; --scene: #e7eaec;
+    --sans: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+    --mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --fond: #14181c; --papier: #1c2227; --encre: #e7ebee; --encre-2: #9aa5ae; --trait: #303a42;
+      --cote: #e58a73; --mesure: #7cc4a4; --proxy: #dfb25a; --scene: #232a30; color-scheme: dark;
+    }
+  }
+  :root[data-theme="dark"] {
+    --fond: #14181c; --papier: #1c2227; --encre: #e7ebee; --encre-2: #9aa5ae; --trait: #303a42;
+    --cote: #e58a73; --mesure: #7cc4a4; --proxy: #dfb25a; --scene: #232a30; color-scheme: dark;
+  }
+  * { box-sizing: border-box; }
+  body { background: var(--fond); color: var(--encre); font-family: var(--sans); font-size: 15px; line-height: 1.5; }
+  .page { max-width: 1100px; margin: 0 auto; padding-block: 24px 48px;
+    padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+    display: flex; flex-direction: column; gap: 24px; }
+  h1 { font-size: 26px; font-weight: 600; margin: 0; text-wrap: balance; }
+  h2 { font-size: 17px; font-weight: 600; margin: 0 0 4px; }
+  p { margin: 0; max-width: 68ch; }
+  .sous { color: var(--encre-2); }
+  .chiffres { display: flex; flex-wrap: wrap; gap: 8px 28px; font-family: var(--mono); font-size: 13px; color: var(--encre-2); margin-top: 8px; }
+  .chiffres b { color: var(--encre); font-weight: 500; }
+  .maquette { background: var(--papier); border: 1px solid var(--trait); border-radius: 6px; overflow: hidden; }
+  .barre { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; padding: 10px 12px; border-bottom: 1px solid var(--trait); }
+  .groupe { display: flex; gap: 0; }
+  .groupe button { border-radius: 0; margin-left: -1px; }
+  .groupe button:first-child { border-radius: 4px 0 0 4px; margin-left: 0; }
+  .groupe button:last-child { border-radius: 0 4px 4px 0; }
+  button { font: 500 13px var(--sans); color: var(--encre); background: var(--papier); border: 1px solid var(--trait); padding: 6px 12px; cursor: pointer; border-radius: 4px; }
+  button[aria-pressed="true"] { background: var(--encre); color: var(--papier); border-color: var(--encre); }
+  button:focus-visible, input:focus-visible { outline: 2px solid var(--cote); outline-offset: 2px; }
+  label { font-size: 13px; color: var(--encre-2); display: flex; align-items: center; gap: 8px; }
+  label output { font-family: var(--mono); color: var(--encre); min-width: 6ch; }
+  input[type="range"] { width: 130px; accent-color: var(--cote); }
+  input[type="checkbox"] { accent-color: var(--cote); }
+  #scene { width: 100%; height: clamp(320px, 62vh, 620px); display: block; background: var(--scene); touch-action: none; }
+  .pied { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 16px; padding: 8px 12px; border-top: 1px solid var(--trait); font-size: 13px; color: var(--encre-2); }
+  .pied b { color: var(--encre); font-weight: 500; }
+  .defile { overflow-x: auto; }
+  table { border-collapse: collapse; width: 100%; font-size: 13.5px; }
+  th { text-align: left; font-weight: 500; font-size: 11.5px; letter-spacing: .06em; text-transform: uppercase; color: var(--encre-2); padding: 6px 10px; border-bottom: 1px solid var(--trait); }
+  td { padding: 6px 10px; border-bottom: 1px solid var(--trait); vertical-align: top; }
+  td.val { font-family: var(--mono); font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; }
+  th.val { text-align: right; }
+  tr.section td { font-weight: 600; padding-top: 16px; border-bottom: 1px solid var(--encre-2); }
+  .origine { font: 500 11.5px var(--mono); padding: 1px 6px; border: 1px solid currentColor; border-radius: 3px; white-space: nowrap; }
+  .origine.mesure, .origine.deduit { color: var(--mesure); }
+  .origine.proxy { color: var(--proxy); }
+  .ecart { color: var(--cote); font-family: var(--mono); }
+  .entete-table { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: end; gap: 8px 16px; margin-bottom: 8px; }
+</style>
+
+<div class="page">
+  <header>
+    <h1>Maquette de l'appartement</h1>
+    <p class="sous">Première version, construite à partir de tes mesures. Les cotes non mesurées sont remplacées par des valeurs réalistes, listées plus bas.</p>
+    <div class="chiffres" id="chiffres"></div>
+  </header>
+
+  <section class="maquette">
+    <div class="barre">
+      <div class="groupe" role="group" aria-label="Point de vue">
+        <button id="vue-3d" aria-pressed="true">Vue 3D</button>
+        <button id="vue-dessus" aria-pressed="false">Vue de dessus</button>
+      </div>
+      <label for="coupe">Hauteur de coupe <input type="range" id="coupe" min="20" max="260" step="5" value="140"> <output id="coupe-val">140 cm</output></label>
+      <label for="mobilier"><input type="checkbox" id="mobilier" checked> Équipements</label>
+      <label for="etiquettes"><input type="checkbox" id="etiquettes" checked> Noms des pièces</label>
+    </div>
+    <canvas id="scene"></canvas>
+    <div class="pied">
+      <span id="selection">Clique sur un élément pour l'identifier.</span>
+      <span>Glisser : tourner · Molette ou pincer : zoomer · Clic droit ou deux doigts : déplacer</span>
+    </div>
+  </section>
+
+  <section>
+    <h2>Là où le modèle s'écarte de tes mesures</h2>
+    <p class="sous">Le modèle doit fermer géométriquement, donc certaines cotes sont recalculées. Voici les écarts.</p>
+    <div class="defile"><table id="controles"><thead><tr><th>Élément</th><th class="val">Modèle</th><th class="val">Mesuré</th><th class="val">Écart</th></tr></thead><tbody></tbody></table></div>
+  </section>
+
+  <section>
+    <div class="entete-table">
+      <div><h2>Cotes utilisées</h2><p class="sous" id="compte"></p></div>
+      <div class="groupe" role="group" aria-label="Filtre">
+        <button id="filtre-tout" aria-pressed="true">Toutes</button>
+        <button id="filtre-proxy" aria-pressed="false">Proxys seulement</button>
+      </div>
+    </div>
+    <div class="defile"><table id="parametres"><thead><tr><th>Cote</th><th class="val">cm</th><th>Origine</th><th>Commentaire</th></tr></thead><tbody></tbody></table></div>
+  </section>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+const D = {"H": 260, "emprise": [-20, -20, 677.2132034355964, 304], "solides": [{"nom": "Mur fenêtre", "poly": [[0.0, -20.0], [0.0, 77.75], [-20.0, 77.75], [-20.0, -20.0]], "z0": 0, "z1": 260, "couleur": "#e8e4dc", "cat": "mur"}, {"nom": "Mur fenêtre", "poly": [[0.0, 77.75], [0.0, 206.25], [-20.0, 206.25], [-20.0, 77.75]], "z0": 0, "z1": 80, "couleur": "#e8e4dc", "cat": "mur"}, {"nom": "Mur fenêtre", "poly": [[0.0, 77.75], [0.0, 206.25], [-20.0, 206.25], [-20.0, 77.75]], "z0": 240, "z1": 260, "couleur": "#e8e4dc", "cat": "mur"}, {"nom": "Mur fenêtre", "poly": [[0.0, 206.25], [0.0, 304.0], [-20.0, 304.0], [-20.0, 206.25]], "z0": 0, "z1": 260, "couleur": "#e8e4dc", "cat": "mur"}, {"nom": "Fenêtre (vitrage)", "poly": [[-9.0, 83.75], [-9.0, 200.25], [-11.0, 200.25], [-11.0, 83.75]], "z0": 86, "z1": 234, "couleur": "#9cc7dc", "cat": "vitre"}, {"nom": "Fenêtre (châssis bas)", "poly": [[-7.0, 77.75], [-7.0, 206.25], [-13.0, 206.25], [-13.0, 77.75]], "z0": 80, "z1": 86, "couleur": "#f4f4f2", "cat": "menuiserie"}, {"nom": "Fenêtre (châssis haut)", "poly": [[-7.0, 77.75], [-7.0, 206.25], [-13.0, 206.25], [-13.0, 77.75]], "z0": 234, "z1": 240, "couleur": "#f4f4f2", "cat": "menuiserie"}, {"nom": "Fenêtre (châssis gauche)", "poly": [[-7.0, 77.75], [-7.0, 83.75], [-13.0, 83.75], [-13.0, 77.75]], "z0": 80, "z1": 240, "couleur": "#f4f4f2", "cat": "menuiserie"}, {"nom": "Fenêtre (châssis droite)", "poly": [[-7.0, 200.25], [-7.0, 206.25], [-13.0, 206.25], [-13.0, 200.25]], "z0": 80, "z1": 240, "couleur": "#f4f4f2", "cat": "menuiserie"}, {"nom": "Fenêtre (châssis montant)", "poly": [[-7.0, 154.0], [-7.0, 166.0], [-13.0, 166.0], [-13.0, 154.0]], "z0": 80, "z1": 240, "couleur": "#f4f4f2", "cat": "menuiserie"}, {"nom": "Mur long (radiateur)", "poly": [[652.0, 0.0], [0.0, 0.0], [0.0, -20.0], [652.0, -20.0]], "z0": 0, "z1": 260, "couleur": "#e8e4dc", "cat": "mur"}, {"nom": "Mur long (kitchenette, SDB)", "poly": [[0.0, 284.0], [677.2132034355964, 284.0], [677.2132034355964, 304.0], [0.0, 304.0]], "z0": 0, "z1": 260, "couleur": "#e8e4dc", "cat": "mur"}, {"nom": "Mur droit SDB", "poly": [[657.2132034355964, 304.0], [657.2132034355964, 120.0], [677.2132034355964, 120.0], [677.2132034355964, 304.0]], "z0": 0, "z1": 260, "couleur": "#e8e4dc", "cat": "mur"}, {"nom": "Retour palier", "poly": [[677.2132034355964, 127.0], [638.0, 127.0], [638.0, 107.0], [677.2132034355964, 107.0]], "z0": 0, "z1": 260, "couleur": "#e8e4dc", "cat": "mur"}, {"nom": "Mur porte d'entrée", "poly": [[638.0, 120.0], [636.9937616943893, 99.87523388778446], [656.9688084719462, 98.87648154890661], [657.9750467775569, 119.00124766112215]], "z0": 0, "z1": 260, "couleur": "#e8e4dc", "cat": "mur"}, {"nom": "Mur porte d'entrée", "poly": [[636.9937616943893, 99.87523388778446], [632.0, 0.0], [651.9750467775569, -0.9987523388778446], [656.9688084719462, 98.87648154890661]], "z0": 215, "z1": 260, "couleur": "#e8e4dc", "cat": "mur"}, {"nom": "Porte d'entrée", "poly": [[644.9837804054121, 99.47573295223333], [639.9900187110228, -0.39950093555113786], [643.9850280665341, -0.5992514033267068], [648.9787897609234, 99.27598248445776]], "z0": 0, "z1": 215, "couleur": "#8a6a4a", "cat": "porte"}, {"nom": "Cloison pièce / entrée", "poly": [[375.0, 158.5], [375.0, 78.0], [382.0, 78.0], [382.0, 158.5]], "z0": 0, "z1": 260, "couleur": "#e8e4dc", "cat": "mur"}, {"nom": "Cloison pièce / entrée", "poly": [[375.0, 78.0], [375.0, 5.0], [382.0, 5.0], [382.0, 78.0]], "z0": 215, "z1": 260, "couleur": "#e8e4dc", "cat": "mur"}, {"nom": "Cloison pièce / entrée", "poly": [[375.0, 5.0], [375.0, 0.0], [382.0, 0.0], [382.0, 5.0]], "z0": 0, "z1": 260, "couleur": "#e8e4dc", "cat": "mur"}, {"nom": "Porte pièce principale", "poly": [[376.5, 78.0], [376.5, 5.0], [380.5, 5.0], [380.5, 78.0]], "z0": 0, "z1": 215, "couleur": "#e9e2d2", "cat": "porte"}, {"nom": "Cloison kitchenette / placard", "poly": [[442.0, 165.5], [375.0, 165.5], [375.0, 158.5], [442.0, 158.5]], "z0": 0, "z1": 260, "couleur": "#e8e4dc", "cat": "mur"}, {"nom": "Cloison fond kitchenette", "poly": [[435.0, 284.0], [435.0, 89.0], [442.0, 89.0], [442.0, 284.0]], "z0": 0, "z1": 260, "couleur": "#e8e4dc", "cat": "mur"}, {"nom": "Cloison SDB / entrée", "poly": [[657.2132034355964, 127.0], [598.0, 127.0], [598.0, 120.0], [657.2132034355964, 120.0]], "z0": 0, "z1": 260, "couleur": "#e8e4dc", "cat": "mur"}, {"nom": "Cloison SDB / entrée", "poly": [[598.0, 127.0], [528.0, 127.0], [528.0, 120.0], [598.0, 120.0]], "z0": 215, "z1": 260, "couleur": "#e8e4dc", "cat": "mur"}, {"nom": "Cloison SDB / entrée", "poly": [[528.0, 127.0], [442.0, 127.0], [442.0, 120.0], [528.0, 120.0]], "z0": 0, "z1": 260, "couleur": "#e8e4dc", "cat": "mur"}, {"nom": "Porte SDB", "poly": [[598.0, 125.5], [528.0, 125.5], [528.0, 121.5], [598.0, 121.5]], "z0": 0, "z1": 215, "couleur": "#e9e2d2", "cat": "porte"}, {"nom": "Façade placard", "poly": [[382.0, 89.0], [384.0, 89.0], [384.0, 96.0], [382.0, 96.0]], "z0": 0, "z1": 260, "couleur": "#e8e4dc", "cat": "mur"}, {"nom": "Façade placard", "poly": [[384.0, 89.0], [433.0, 89.0], [433.0, 96.0], [384.0, 96.0]], "z0": 215, "z1": 260, "couleur": "#e8e4dc", "cat": "mur"}, {"nom": "Façade placard", "poly": [[433.0, 89.0], [435.0, 89.0], [435.0, 96.0], [433.0, 96.0]], "z0": 0, "z1": 260, "couleur": "#e8e4dc", "cat": "mur"}, {"nom": "Portes du placard", "poly": [[384.0, 90.5], [433.0, 90.5], [433.0, 94.5], [384.0, 94.5]], "z0": 0, "z1": 215, "couleur": "#e9e2d2", "cat": "porte"}, {"nom": "Muret douche (bas)", "poly": [[478.0, 204.0], [442.0, 204.0], [442.0, 197.0], [478.0, 197.0]], "z0": 0, "z1": 260, "couleur": "#e8e4dc", "cat": "mur"}, {"nom": "Muret douche (côté)", "poly": [[552.2132034355964, 284.0], [552.2132034355964, 244.0], [559.2132034355964, 244.0], [559.2132034355964, 284.0]], "z0": 0, "z1": 260, "couleur": "#e8e4dc", "cat": "mur"}, {"nom": "Dalle", "poly": [[-20, -20], [652, -20], [658, 107], [677.2132034355964, 107], [677.2132034355964, 304], [-20, 304]], "z0": -20, "z1": 0, "couleur": "#8d8a84", "cat": "dalle"}, {"nom": "Pan coupé douche", "poly": [[531, 284], [552.2132034355964, 284], [552.2132034355964, 262.7867965644036]], "z0": 0, "z1": 260, "couleur": "#e8e4dc", "cat": "mur"}, {"nom": "Meuble bas cuisine", "poly": [[378, 165.5], [435, 165.5], [435, 284], [378, 284]], "z0": 0, "z1": 86.6, "couleur": "#d9d4c8", "cat": "mobilier"}, {"nom": "Plan de travail", "poly": [[376, 165.5], [435, 165.5], [435, 284], [376, 284]], "z0": 86.6, "z1": 89.5, "couleur": "#6f5a45", "cat": "mobilier"}, {"nom": "Évier", "poly": [[383.75, 173.5], [427.25, 173.5], [427.25, 220.5], [383.75, 220.5]], "z0": 89.5, "z1": 90.1, "couleur": "#b8bec4", "cat": "mobilier"}, {"nom": "Plaque de cuisson", "poly": [[380.0, 235.2], [431.0, 235.2], [431.0, 264], [380.0, 264]], "z0": 89.5, "z1": 90.1, "couleur": "#26262a", "cat": "mobilier"}, {"nom": "Faïence", "poly": [[434.1, 165.5], [435, 165.5], [435, 284], [434.1, 284]], "z0": 89.5, "z1": 150.0, "couleur": "#eef0ee", "cat": "mobilier"}, {"nom": "Étagère haute", "poly": [[400, 165.5], [435, 165.5], [435, 284], [400, 284]], "z0": 151.0, "z1": 211.5, "couleur": "#d9d4c8", "cat": "mobilier"}, {"nom": "Receveur de douche", "poly": [[442, 204], [531, 204], [531, 284], [442, 284]], "z0": 0, "z1": 4, "couleur": "#f2f2f0", "cat": "mobilier"}, {"nom": "WC (cuvette)", "poly": [[458, 143.5], [505, 143.5], [505, 180.5], [458, 180.5]], "z0": 0, "z1": 40, "couleur": "#f7f7f5", "cat": "mobilier"}, {"nom": "WC (réservoir)", "poly": [[442, 142.0], [458, 142.0], [458, 182.0], [442, 182.0]], "z0": 0, "z1": 78, "couleur": "#f7f7f5", "cat": "mobilier"}, {"nom": "Meuble lavabo", "poly": [[559.2132034355964, 229], [657.2132034355964, 229], [657.2132034355964, 284], [559.2132034355964, 284]], "z0": 56, "z1": 79.5, "couleur": "#e6dcc0", "cat": "mobilier"}, {"nom": "Vasque", "poly": [[647.2132034355964, 256.5], [646.8684769722602, 259.97284512389314], [645.8427858918607, 263.3601772751238], [644.1613861128707, 266.57858909421793], [641.865679278095, 269.5488326008929], [639.0121933088197, 272.19777054234135], [635.6711904997857, 274.46017727512384], [631.9249374283037, 276.2803448369818], [627.865679278095, 277.6134546617524], [623.5933684567228, 278.42668116121206], [619.2132034355964, 278.7], [614.8330384144699, 278.42668116121206], [610.5607275930978, 277.6134546617524], [606.5014694428891, 276.2803448369818], [602.7552163714071, 274.46017727512384], [599.414213562373, 272.19777054234135], [596.5607275930978, 269.5488326008929], [594.2650207583221, 266.57858909421793], [592.5836209793321, 263.3601772751238], [591.5579298989326, 259.97284512389314], [591.2132034355964, 256.5], [591.5579298989326, 253.0271548761069], [592.5836209793321, 249.63982272487618], [594.2650207583221, 246.42141090578207], [596.5607275930978, 243.4511673991071], [599.414213562373, 240.80222945765865], [602.7552163714071, 238.53982272487616], [606.5014694428891, 236.71965516301825], [610.5607275930978, 235.3865453382476], [614.8330384144699, 234.57331883878794], [619.2132034355964, 234.3], [623.5933684567228, 234.57331883878794], [627.865679278095, 235.3865453382476], [631.9249374283037, 236.71965516301822], [635.6711904997856, 238.53982272487616], [639.0121933088197, 240.80222945765865], [641.865679278095, 243.45116739910708], [644.1613861128707, 246.42141090578207], [645.8427858918607, 249.63982272487615], [646.8684769722602, 253.02715487610686]], "z0": 79.5, "z1": 80.5, "couleur": "#fbfbf9", "cat": "mobilier"}, {"nom": "Radiateur SDB", "poly": [[607.2132034355964, 127], [657.2132034355964, 127], [657.2132034355964, 133], [607.2132034355964, 133]], "z0": 50, "z1": 170, "couleur": "#dfe2e4", "cat": "mobilier"}, {"nom": "Radiateur", "poly": [[20, 0], [100, 0], [100, 10], [20, 10]], "z0": 15, "z1": 75, "couleur": "#dfe2e4", "cat": "mobilier"}, {"nom": "Pièce principale", "poly": [[0, 0], [375, 0], [375, 165.5], [435, 165.5], [435, 284], [0, 284]], "z0": 0, "z1": 0.5, "couleur": "#c9b08a", "cat": "sol"}, {"nom": "Entrée", "poly": [[382, 0], [632, 0], [638, 120], [442, 120], [442, 89], [382, 89]], "z0": 0, "z1": 0.5, "couleur": "#b9a98f", "cat": "sol"}, {"nom": "Salle de bain", "poly": [[442, 127], [657.2132034355964, 127], [657.2132034355964, 284], [552.2132034355964, 284], [531, 284], [442, 284]], "z0": 0, "z1": 0.5, "couleur": "#a9b6bb", "cat": "sol"}, {"nom": "Placard", "poly": [[382, 96], [435, 96], [435, 158.5], [382, 158.5]], "z0": 0, "z1": 0.5, "couleur": "#b3a48c", "cat": "sol"}], "parametres": [{"section": "general", "nom": "hauteur_plafond", "valeur": 260, "origine": "mesure", "note": "Re-mesurée directement"}, {"section": "general", "nom": "hauteur_portes", "valeur": 215, "origine": "mesure", "note": "« 210 ou 220 », moyenne retenue"}, {"section": "general", "nom": "ep_cloison", "valeur": 7, "origine": "proxy", "note": "Cloison standard 7 cm ; cohérent avec placard 67 = niche 60 + 7 et muret de douche 7"}, {"section": "general", "nom": "ep_mur_exterieur", "valeur": 20, "origine": "proxy", "note": "Murs porteurs / mitoyens"}, {"section": "piece_principale", "nom": "longueur", "valeur": 375, "origine": "mesure", "note": "Mur fenêtre → mur de la porte"}, {"section": "piece_principale", "nom": "largeur", "valeur": 284, "origine": "mesure", "note": "283 côté fenêtre, 284 côté porte"}, {"section": "piece_principale", "nom": "porte_largeur", "valeur": 73, "origine": "proxy", "note": "Porte intérieure standard"}, {"section": "piece_principale", "nom": "porte_dist_angle", "valeur": 5, "origine": "proxy", "note": "Distance entre l'angle et la porte"}, {"section": "piece_principale", "nom": "fenetre_largeur", "valeur": 128.5, "origine": "mesure", "note": "Hors tout"}, {"section": "piece_principale", "nom": "fenetre_hauteur", "valeur": 160, "origine": "deduit", "note": "Vitre 128 + 2 × 16 de menuiserie"}, {"section": "piece_principale", "nom": "fenetre_allege", "valeur": 80, "origine": "proxy", "note": "Hauteur du bas de la fenêtre"}, {"section": "piece_principale", "nom": "fenetre_dist_angle", "valeur": 77.75, "origine": "proxy", "note": "Fenêtre centrée sur le mur"}, {"section": "piece_principale", "nom": "radiateur_largeur", "valeur": 80, "origine": "proxy", "note": ""}, {"section": "piece_principale", "nom": "radiateur_hauteur", "valeur": 60, "origine": "proxy", "note": ""}, {"section": "piece_principale", "nom": "radiateur_dist_angle", "valeur": 20, "origine": "proxy", "note": "Depuis l'angle de la fenêtre"}, {"section": "kitchenette", "nom": "niche_largeur", "valeur": 118.5, "origine": "mesure", "note": "Croquis 118, dictée 118,5"}, {"section": "kitchenette", "nom": "niche_profondeur", "valeur": 60, "origine": "mesure", "note": "Croquis 60 ; faïence 59,5 à 61"}, {"section": "kitchenette", "nom": "plan_profondeur", "valeur": 59, "origine": "mesure", "note": ""}, {"section": "kitchenette", "nom": "plan_hauteur", "valeur": 89.5, "origine": "mesure", "note": "Sol → dessus du plan"}, {"section": "kitchenette", "nom": "plan_epaisseur", "valeur": 2.9, "origine": "mesure", "note": ""}, {"section": "kitchenette", "nom": "faience_hauteur", "valeur": 60.5, "origine": "mesure", "note": ""}, {"section": "kitchenette", "nom": "etagere_vide", "valeur": 1, "origine": "mesure", "note": ""}, {"section": "kitchenette", "nom": "etagere_hauteur", "valeur": 60.5, "origine": "mesure", "note": ""}, {"section": "kitchenette", "nom": "etagere_profondeur", "valeur": 35, "origine": "proxy", "note": ""}, {"section": "kitchenette", "nom": "evier_longueur", "valeur": 47, "origine": "mesure", "note": "Découpe"}, {"section": "kitchenette", "nom": "evier_largeur", "valeur": 43.5, "origine": "mesure", "note": "Découpe"}, {"section": "kitchenette", "nom": "evier_dist_cloison", "valeur": 8, "origine": "proxy", "note": "Évier placé côté placard"}, {"section": "kitchenette", "nom": "plaque_profondeur", "valeur": 51, "origine": "mesure", "note": "Découpe ; domino posé dans le sens de la profondeur"}, {"section": "kitchenette", "nom": "plaque_largeur", "valeur": 28.8, "origine": "mesure", "note": "Découpe"}, {"section": "kitchenette", "nom": "plaque_dist_mur", "valeur": 20, "origine": "proxy", "note": "Plaque placée côté mur du fond de l'appartement"}, {"section": "placard", "nom": "mur_avant_placard", "valeur": 31, "origine": "mesure", "note": "Bout de mur entre l'angle de l'entrée et le placard"}, {"section": "placard", "nom": "longueur", "valeur": 67, "origine": "mesure", "note": "Hors tout, cloison comprise"}, {"section": "entree", "nom": "longueur_bas", "valeur": 250, "origine": "mesure", "note": "Mur de la porte de la pièce → mur de la porte d'entrée"}, {"section": "entree", "nom": "mur_sdb_avant_porte", "valeur": 86, "origine": "mesure", "note": ""}, {"section": "entree", "nom": "mur_sdb_apres_porte", "valeur": 40, "origine": "mesure", "note": ""}, {"section": "entree", "nom": "porte_entree_largeur", "valeur": 100, "origine": "mesure", "note": ""}, {"section": "entree", "nom": "porte_entree_retour", "valeur": 21.5, "origine": "mesure", "note": "Mur entre la porte et l'angle côté SDB"}, {"section": "salle_de_bain", "nom": "porte_largeur", "valeur": 70, "origine": "mesure", "note": ""}, {"section": "salle_de_bain", "nom": "douche_largeur", "valeur": 89, "origine": "mesure", "note": ""}, {"section": "salle_de_bain", "nom": "douche_profondeur", "valeur": 80, "origine": "mesure", "note": ""}, {"section": "salle_de_bain", "nom": "muret_bas_longueur", "valeur": 36, "origine": "mesure", "note": ""}, {"section": "salle_de_bain", "nom": "muret_epaisseur", "valeur": 7, "origine": "mesure", "note": "Lu « 7 » au bout du muret"}, {"section": "salle_de_bain", "nom": "zone_wc", "valeur": 70, "origine": "mesure", "note": ""}, {"section": "salle_de_bain", "nom": "pan_coupe", "valeur": 30, "origine": "mesure", "note": "Modélisé à 45°"}, {"section": "salle_de_bain", "nom": "muret_cote_longueur", "valeur": 40, "origine": "mesure", "note": ""}, {"section": "salle_de_bain", "nom": "mur_lavabo", "valeur": 98, "origine": "mesure", "note": "Du muret jusqu'au mur de droite"}, {"section": "salle_de_bain", "nom": "mur_droit", "valeur": 153, "origine": "mesure", "note": "Le modèle donne 157 (80 + 7 + 70) : 4 cm d'écart non résolu"}, {"section": "salle_de_bain", "nom": "radiateur_largeur", "valeur": 50, "origine": "mesure", "note": ""}, {"section": "salle_de_bain", "nom": "radiateur_hauteur", "valeur": 120, "origine": "proxy", "note": "Type sèche-serviettes"}, {"section": "salle_de_bain", "nom": "meuble_profondeur", "valeur": 55, "origine": "mesure", "note": "Approximatif"}, {"section": "salle_de_bain", "nom": "meuble_dessous", "valeur": 56, "origine": "mesure", "note": "Sol → dessous du plateau"}, {"section": "salle_de_bain", "nom": "meuble_dessus", "valeur": 79.5, "origine": "mesure", "note": "Sol → dessus du plateau"}, {"section": "salle_de_bain", "nom": "vasque_longueur", "valeur": 56, "origine": "mesure", "note": ""}, {"section": "salle_de_bain", "nom": "vasque_largeur", "valeur": 44.4, "origine": "mesure", "note": ""}, {"section": "salle_de_bain", "nom": "vasque_marge_muret", "valeur": 32, "origine": "mesure", "note": "Côté retenu par hypothèse : marge de 32 côté muret"}, {"section": "salle_de_bain", "nom": "wc_longueur", "valeur": 63, "origine": "proxy", "note": ""}, {"section": "salle_de_bain", "nom": "wc_largeur", "valeur": 37, "origine": "proxy", "note": ""}], "controles": [{"quoi": "Mur de la porte d'entrée", "modele": 120.1, "mesure": 121.5}, {"quoi": "Mur droit de la SDB", "modele": 157, "mesure": 153}, {"quoi": "Espace libre entre la porte de la SDB et le radiateur", "modele": 9.2, "mesure": null}, {"quoi": "Biais du mur de la porte d'entrée (haut − bas)", "modele": 6, "mesure": null}], "pieces": [{"nom": "Pièce principale", "aire": 11.36, "label": [157.5, 142.0]}, {"nom": "Entrée", "aire": 2.85, "label": [540.0, 54.0]}, {"nom": "Salle de bain", "aire": 3.38, "label": [564.6066017177982, 182]}, {"nom": "Placard", "aire": 0.33, "label": [408.5, 127.25]}]};
+const fr = n => String(n).replace(".", ",");
+const $ = id => document.getElementById(id);
+
+// ---------- textes et tableaux
+const total = D.pieces.reduce((s, p) => s + p.aire, 0);
+$("chiffres").innerHTML = `<span><b>${fr(total.toFixed(1))} m²</b> au sol</span><span><b>${fr(D.H)} cm</b> sous plafond</span>` +
+  D.pieces.map(p => `<span>${p.nom} <b>${fr(p.aire.toFixed(2))} m²</b></span>`).join("");
+$("controles").tBodies[0].innerHTML = D.controles.map(c => {
+  const e = c.mesure == null ? "" : fr((c.modele - c.mesure).toFixed(1));
+  return `<tr><td>${c.quoi}</td><td class="val">${fr(c.modele)}</td><td class="val">${c.mesure == null ? "non mesuré" : fr(c.mesure)}</td><td class="val ecart">${e && (c.modele > c.mesure ? "+" : "") + e}</td></tr>`;
+}).join("");
+const noms = { general: "Général", piece_principale: "Pièce principale", kitchenette: "Kitchenette", placard: "Placard", entree: "Entrée", salle_de_bain: "Salle de bain" };
+const libelle = { mesure: "mesuré", deduit: "déduit", proxy: "proxy" };
+function tableParametres(proxySeul) {
+  let html = "", section = "";
+  for (const p of D.parametres) {
+    if (proxySeul && p.origine !== "proxy") continue;
+    if (p.section !== section) { section = p.section; html += `<tr class="section"><td colspan="4">${noms[section] || section}</td></tr>`; }
+    html += `<tr><td>${p.nom.replace(/_/g, " ")}</td><td class="val">${fr(p.valeur)}</td><td><span class="origine ${p.origine}">${libelle[p.origine]}</span></td><td>${p.note}</td></tr>`;
+  }
+  $("parametres").tBodies[0].innerHTML = html;
+}
+const nbProxy = D.parametres.filter(p => p.origine === "proxy").length;
+$("compte").textContent = `${D.parametres.length - nbProxy} cotes mesurées ou déduites, ${nbProxy} proxys.`;
+tableParametres(false);
+function basculer(a, b, fn) {
+  $(a).onclick = () => { $(a).setAttribute("aria-pressed", "true"); $(b).setAttribute("aria-pressed", "false"); fn(true); };
+  $(b).onclick = () => { $(b).setAttribute("aria-pressed", "true"); $(a).setAttribute("aria-pressed", "false"); fn(false); };
+}
+basculer("filtre-tout", "filtre-proxy", tout => tableParametres(!tout));
+
+// ---------- scène 3D (unités : mètres ; plan y → -z, hauteur → y)
+const toile = $("scene");
+const rendu = new THREE.WebGLRenderer({ canvas: toile, antialias: true });
+rendu.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+const scene = new THREE.Scene();
+const [ex0, ey0, ex1, ey1] = D.emprise.map(v => v / 100);
+const centre = new THREE.Vector3((ex0 + ex1) / 2, 0.6, -(ey0 + ey1) / 2);
+const persp = new THREE.PerspectiveCamera(40, 1, 0.1, 100);
+const ortho = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 100);
+let camera = persp;
+const controle = new THREE.OrbitControls(camera, toile);
+controle.enableDamping = true; controle.dampingFactor = 0.12; controle.maxPolarAngle = Math.PI / 2 - 0.02;
+scene.add(new THREE.HemisphereLight(0xffffff, 0x8a8f96, 0.85));
+const soleil = new THREE.DirectionalLight(0xffffff, 0.55); soleil.position.set(-4, 8, 3); scene.add(soleil);
+
+const materiaux = {};
+function materiau(o) {
+  const cle = o.couleur + o.cat;
+  if (!materiaux[cle]) materiaux[cle] = new THREE.MeshLambertMaterial(
+    o.cat === "vitre" ? { color: o.couleur, transparent: true, opacity: 0.45 } : { color: o.couleur });
+  return materiaux[cle];
+}
+const matChape = new THREE.MeshBasicMaterial({ color: 0x3b4147 });
+const groupe = new THREE.Group(); scene.add(groupe);
+const equipements = ["mobilier"];
+function construire(coupe) {
+  while (groupe.children.length) { const m = groupe.children.pop(); m.geometry.dispose(); }
+  for (const o of D.solides) {
+    const fixe = o.cat === "sol" || o.cat === "dalle";
+    if (!fixe && o.z0 >= coupe) continue;
+    if (equipements.includes(o.cat) && !$("mobilier").checked) continue;
+    const z1 = fixe ? o.z1 : Math.min(o.z1, coupe);
+    const forme = new THREE.Shape(o.poly.map(([x, y]) => new THREE.Vector2(x / 100, y / 100)));
+    const geo = new THREE.ExtrudeGeometry(forme, { depth: (z1 - o.z0) / 100, bevelEnabled: false });
+    geo.rotateX(-Math.PI / 2); geo.translate(0, o.z0 / 100, 0);
+    const maille = new THREE.Mesh(geo, materiau(o));
+    maille.userData.nom = o.nom;
+    groupe.add(maille);
+    if (o.cat === "mur") {  // dessus des murs en sombre, comme les murs pochés d'un plan
+      const chape = new THREE.ExtrudeGeometry(forme, { depth: 0.004, bevelEnabled: false });
+      chape.rotateX(-Math.PI / 2); chape.translate(0, z1 / 100, 0);
+      const c = new THREE.Mesh(chape, matChape); c.userData.nom = o.nom; groupe.add(c);
+    }
+  }
+}
+
+// Noms des pièces
+const etiquettes = new THREE.Group(); scene.add(etiquettes);
+function etiqueter() {
+  while (etiquettes.children.length) etiquettes.remove(etiquettes.children[0]);
+  const style = getComputedStyle(document.documentElement);
+  for (const p of D.pieces) {
+    if (p.nom === "Placard") continue;
+    const c = document.createElement("canvas"); c.width = 512; c.height = 160;
+    const g = c.getContext("2d");
+    g.font = "600 44px 'IBM Plex Sans', system-ui, sans-serif"; g.textAlign = "center"; g.fillStyle = "#1d2329";
+    g.fillText(p.nom, 256, 64);
+    g.font = "500 38px 'IBM Plex Mono', ui-monospace, monospace";
+    g.fillText(fr(p.aire.toFixed(2)) + " m²", 256, 122);
+    const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), depthTest: false }));
+    s.scale.set(1.5, 0.47, 1); s.position.set(p.label[0] / 100, 0.35, -p.label[1] / 100); s.renderOrder = 5;
+    etiquettes.add(s);
+  }
+}
+
+// Points de vue
+function cadrer() {
+  const l = toile.clientWidth, h = toile.clientHeight; if (!l || !h) return;
+  rendu.setSize(l, h, false);
+  persp.aspect = l / h; persp.updateProjectionMatrix();
+  const demiL = (ex1 - ex0) / 2 + 0.4, demiH = (ey1 - ey0) / 2 + 0.4;
+  const k = Math.max(demiL / (l / h), demiH);
+  ortho.left = -k * l / h; ortho.right = k * l / h; ortho.top = k; ortho.bottom = -k; ortho.updateProjectionMatrix();
+}
+function vue3d() {
+  camera = persp; controle.object = camera; controle.enableRotate = true;
+  const recul = toile.clientWidth < 600 ? 13 : 8.5;
+  camera.position.set(centre.x - recul * 0.12, recul * 0.92, centre.z + recul * 0.5);
+  controle.target.copy(centre); controle.update();
+}
+function vueDessus() {
+  camera = ortho; controle.object = camera; controle.enableRotate = false;
+  camera.zoom = 1; camera.up.set(0, 0, -1);
+  camera.position.set(centre.x, 20, centre.z); camera.lookAt(centre.x, 0, centre.z);
+  controle.target.set(centre.x, 0, centre.z); camera.updateProjectionMatrix(); controle.update();
+}
+basculer("vue-3d", "vue-dessus", t => { if (t) { persp.up.set(0, 1, 0); vue3d(); } else vueDessus(); });
+
+function couleurFond() {
+  scene.background = new THREE.Color(getComputedStyle(document.documentElement).getPropertyValue("--scene").trim());
+}
+$("coupe").oninput = e => { $("coupe-val").textContent = e.target.value + " cm"; construire(+e.target.value); };
+$("mobilier").onchange = () => construire(+$("coupe").value);
+$("etiquettes").onchange = e => { etiquettes.visible = e.target.checked; };
+
+// Identification au clic
+const rayon = new THREE.Raycaster(); let appui = null;
+toile.addEventListener("pointerdown", e => { appui = [e.clientX, e.clientY]; });
+toile.addEventListener("pointerup", e => {
+  if (!appui || Math.hypot(e.clientX - appui[0], e.clientY - appui[1]) > 5) return;
+  const r = toile.getBoundingClientRect();
+  rayon.setFromCamera(new THREE.Vector2((e.clientX - r.left) / r.width * 2 - 1, -(e.clientY - r.top) / r.height * 2 + 1), camera);
+  const touche = rayon.intersectObjects(groupe.children)[0];
+  $("selection").innerHTML = touche ? `Sélection : <b>${touche.object.userData.nom}</b>` : "Clique sur un élément pour l'identifier.";
+});
+
+couleurFond(); construire(+$("coupe").value); etiqueter(); cadrer(); vue3d();
+new ResizeObserver(cadrer).observe(toile);
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change", couleurFond);
+new MutationObserver(couleurFond).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(etiqueter);
+(function boucle() { requestAnimationFrame(boucle); controle.update(); rendu.render(scene, camera); })();
+</script>
