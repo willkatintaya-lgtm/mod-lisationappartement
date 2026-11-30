@@ -1,0 +1,208 @@
+# =====================================================================
+# MESURES NETTOYÉES — APPARTEMENT
+# =====================================================================
+# Fichier de référence unique : le modèle 2D/3D sera généré à partir d'ici.
+# Unité : centimètres.
+#
+# source :
+#   croquis = mesures générales (brut/croquis_mesures_generales.jpg)
+#   dictee  = commande vocale du 30/11/2026 (brut/transcription_dictee.txt)
+#   deduit  = calculé à partir d'autres mesures
+# statut :
+#   ok          = clair et cohérent
+#   a_confirmer = valeur lue, mais sens ou emplacement incertain
+#   incoherent  = contredit une autre mesure, à re-mesurer
+# =====================================================================
+
+meta:
+  unite: cm
+  date_mesures: 2026-11-30
+
+general:
+  hauteur_sous_plafond:
+    valeur: 267
+    source: deduit
+    statut: a_confirmer
+    note: >
+      Déduite de la cuisine : 89,5 (sol → dessus du plan) + 60,5 (faïence)
+      + 1 (vide) + 60,5 (étagère) + ~55,5 (étagère → plafond) ≈ 267.
+      Une mesure directe sol → plafond serait plus sûre.
+
+# ---------------------------------------------------------------------
+pieces:
+
+  chambre:
+    longueur:              {valeur: 375, source: croquis, statut: ok}
+    largeur_cote_fenetre:  {valeur: 283, source: croquis, statut: ok}
+    largeur_cote_porte:    {valeur: 284, source: croquis, statut: ok,
+                            note: "1 cm d'écart avec le côté fenêtre : pièce quasi d'équerre"}
+    fenetre:
+      mur: petit côté du fond (opposé à la porte)
+      statut: a_confirmer
+      note: "Position exacte le long du mur à préciser (distance depuis l'angle)."
+    radiateur:
+      mur: grand côté, près de la fenêtre
+      statut: a_confirmer
+      note: "Dimensions et position non mesurées."
+    porte:
+      mur: côté entrée, dans l'angle
+      statut: a_confirmer
+      note: "Largeur non mesurée."
+    placard:
+      cotes_lues: [60, 47, 31, 84]
+      source: croquis
+      statut: a_confirmer
+      note: >
+        Hypothèse : placard de 60 de long × 47 de profondeur, à côté de la porte.
+        Le 31 et le 84 (ou 48 ?) restent à expliquer.
+
+  entree:
+    mur_gauche_porte_chambre_a_porte_entree: {valeur: 250, source: croquis, statut: ok}
+    porte_entree:
+      largeur:           {valeur: 100, source: croquis, statut: ok}
+      retour_mur_angle:  {valeur: 21.5, source: croquis, statut: ok}
+    mur_droit:
+      segments: [86, "ouverture", 40]
+      source: croquis
+      statut: a_confirmer
+      note: "Largeur de l'ouverture (porte SDB ?) non notée."
+    epaisseur_mur_entree_sdb:
+      valeur: 30
+      source: croquis
+      statut: a_confirmer
+      note: "Annotation « mur porte » sur le croquis : épaisseur du mur au niveau de la porte SDB ?"
+
+  salle_de_bain:
+    croquis:
+      mur_cote_entree:  {segments: ["85 ou 90", "porte", 50], statut: a_confirmer,
+                         note: "Radiateur dans l'angle bas."}
+      mur_haut:         {segments: [70, 80], statut: a_confirmer,
+                         note: "70 = WC ? 80 = douche ?"}
+      mur_droit:        {segments: [89, "pan coupé 30", "40 / 36 ?", 98], statut: a_confirmer}
+      mur_bas:          {valeur: 153, statut: a_confirmer}
+    douche:
+      ouverture_rideau:
+        valeur: 50
+        source: dictee
+        statut: a_confirmer
+        note: >
+          « 50 cm en haut, 50 cm en bas, entrée douche des deux côtés extrémité mur ».
+          Rangé à l'origine sous FENÊTRE dans la transcription, mais c'est
+          manifestement l'entrée de la douche (d'un bout de mur à l'autre).
+    meuble_lavabo:
+      longueur_au_mur:     {valeur: 101, source: dictee, statut: ok,
+                            note: "Jusqu'au début de la grande étagère (101,5 annulé → 101)."}
+      longueur_avant:      {valeur: 99, source: dictee, statut: a_confirmer,
+                            note: "2 cm de moins que côté mur : mur ou étagère pas d'équerre ?"}
+      profondeur:          {valeur: 55, source: dictee, statut: ok, note: "approximatif"}
+      sol_a_dessous:       {valeur: 56, source: dictee, statut: ok}
+      sol_a_dessus:        {valeur: 79.5, source: dictee, statut: ok}
+      epaisseur_plateau:   {valeur: 23, source: dictee, statut: ok,
+                            note: "Vérif : 79,5 − 56 = 23,5 ≈ 23 ✓"}
+      evacuation:
+        sol_a_base:        {valeur: 64.3, source: dictee, statut: ok}
+        hauteur_module:    {valeur: 20, source: dictee, statut: ok,
+                            note: "Siphon / module principal d'évacuation."}
+    vasque:
+      type: vasque ovale encastrée par le dessus
+      photos: [brut/lavabo_reperes_chiffres.jpg, brut/lavabo_reperes_lettres.jpg]
+      longueur_hors_tout:  {valeur: 56, source: dictee, statut: ok, note: "repère 12 → 24, bord extérieur à bord extérieur"}
+      largeur_hors_tout:   {valeur: 44.4, source: dictee, statut: ok, note: "repère 5 → 19"}
+      cordes_largeur:
+        note: "Largeur bord à bord à différentes positions le long de la vasque."
+        A_B: 32.5
+        C_D: 41.9
+        E_F: 41
+        G_H: 31
+      position_sur_plateau:
+        marge_cote_1: {valeur: 32, source: dictee, note: "repère 4 → bout du plateau"}
+        marge_cote_2: {valeur: 13, source: dictee, note: "repère 18 → bout du plateau"}
+        statut: a_confirmer
+        note: >
+          Vérif : 32 + 56 + 13 = 101 = longueur du plateau ✓. La vasque est donc
+          décentrée. Reste à savoir de quel côté est le 32.
+      bonde:
+        diametre_trou:          {valeur: 3.8, source: dictee}
+        diametre_avec_anneau:   {valeur: 6.3, source: dictee}
+      profil_cuvette:
+        note: >
+          Distance de chaque repère chiffré au bord de l'anneau de bonde, très
+          probablement mesurée en suivant le creux de la cuvette. Utile seulement
+          si la vasque est conservée. Repère 11 non mesuré, 14 à 25 non mesurés.
+        repere_1: 26.5
+        repere_2: 25.7
+        repere_3: 25
+        repere_4: 24
+        repere_5: 24.3
+        repere_6: 25.3
+        repere_7: 26
+        repere_8: 27
+        repere_9: 28
+        repere_10: 29
+        repere_12: 28.7
+        repere_13: 28.3
+
+  cuisine:
+    emplacement:
+      statut: a_confirmer
+      note: "Absente du croquis : dans quelle pièce / où se trouve-t-elle ?"
+    niche:
+      note: "Cuisine dans une niche : murs à gauche, à droite et au fond, faïencés."
+      largeur_au_fond:     {valeur: 118.5, source: dictee, statut: ok}
+      largeur_a_l_avant:   {valeur: 118.5, source: dictee, statut: ok, note: "niche d'équerre"}
+      retour_faience_droite: {valeur: 61, source: dictee, statut: ok,
+                              note: "du mur du fond jusqu'au bout de la faïence"}
+      retour_faience_gauche: {valeur: 59.5, source: dictee, statut: ok, note: "60 corrigé en 59,5"}
+    plan_de_travail:
+      longueur:            {valeur: 118.5, source: deduit, statut: ok}
+      profondeur:          {valeur: 59, source: dictee, statut: ok}
+      epaisseur:           {valeur: 2.9, source: dictee, statut: ok}
+      sol_a_dessus:        {valeur: 89.5, source: dictee, statut: ok}
+      decoupe_evier:       {longueur: 47, largeur: 43.5, source: dictee, statut: ok,
+                            note: "Dictée « 43,5 × 47, le contraire »"}
+      decoupe_plaque_cuisson: {longueur: 51, largeur: 28.8, source: dictee, statut: ok}
+    faience:
+      hauteur_au_dessus_plan: {valeur: 60.5, source: dictee, statut: ok}
+    etagere_haute:
+      vide_sous_etagere:   {valeur: 1, source: dictee, statut: ok}
+      hauteur:             {valeur: 60.5, source: dictee, statut: ok}
+      longueur:            {valeur: 120.3, source: dictee, statut: ok,
+                            note: "Plus large que la niche (118,5) : au-dessus de la faïence, on gagne l'épaisseur des carreaux, ~0,9 cm de chaque côté ✓"}
+      dessus_a_plafond:    {valeur: 55.5, source: dictee, statut: ok, note: "« 56, un tout petit peu moins »"}
+    plomberie:
+      robinet_dessous_a_sol:
+        valeur: 76
+        source: dictee
+        statut: a_confirmer
+        note: "« base du robinet actuel, la base sous le meuble → sol ». Robinet d'arrivée sous l'évier ?"
+      canalisation:
+        valeur: 23
+        source: dictee
+        statut: a_confirmer
+        note: "« hauteur de la canalisation actuelle, du gros bout ». Hauteur depuis le sol, ou longueur du tuyau ?"
+      chauffe_eau_filtre:
+        statut: non_mesure
+        note: "Évoqué dans la dictée, pas mesuré."
+
+  fenetre_a_attribuer:
+    note: "Probablement la fenêtre de la chambre (seule fenêtre du croquis)."
+    statut: a_confirmer
+    largeur_hors_tout:     {valeur: 128.5, source: dictee, note: "dernière arête droite → dernière arête gauche"}
+    profil_dormant:
+      note: "Depuis l'arête extérieure vers la vitre."
+      segments: [2, 7, 7]
+    hauteur_vitre:         {valeur: 128, source: dictee}
+    largeur_vitre_1:       {valeur: 61.2, source: dictee}
+    largeur_vitre_2:
+      valeur_dictee: 129
+      statut: incoherent
+      note: >
+        « deuxième petite vitre 129 », impossible dans une fenêtre de 128,5.
+        Si 128,5 est la vraie largeur : 128,5 − 2×16 − 61,2 − 12,5 ≈ 22,8.
+        Peut-être « 29 » mal entendu ? À re-mesurer.
+    montant_entre_vitres:  {valeur: 12.5, source: dictee, note: "approximatif"}
+    volet_roulant_a_menuiserie:
+      valeurs: [8.3, 8]
+      source: dictee
+      statut: a_confirmer
+      note: "Distance du volet roulant au début de la menuiserie, des deux côtés ?"
