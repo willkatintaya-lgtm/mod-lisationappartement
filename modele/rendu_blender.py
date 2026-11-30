@@ -524,10 +524,36 @@ def glb_vers_json(glb, sortie):
     Path(sortie).write_text(json.dumps(doc, separators=(",", ":")))
 
 
+def remplir(px, masque):
+    """Remplit les texels non cuits par le texel cuit le plus proche (évite les liserés aux arêtes)."""
+    from scipy import ndimage
+    _, proche = ndimage.distance_transform_edt(~masque, return_indices=True)
+    return px[proche[0], proche[1]]
+
+
+def materiau_eclaire(nom, fichier):
+    """Matériau « déjà éclairé » : exporté en glTF comme KHR_materials_unlit, affiché tel quel par les visionneuses."""
+    m = bpy.data.materials.new(nom)
+    m.use_nodes = True
+    nt = m.node_tree
+    nt.nodes.clear()
+    so = nt.nodes.new("ShaderNodeOutputMaterial")
+    fond = nt.nodes.new("ShaderNodeBackground")
+    img = nt.nodes.new("ShaderNodeTexImage")
+    img.image = bpy.data.images.load(str(fichier))
+    uv = nt.nodes.new("ShaderNodeUVMap")
+    uv.uv_map = "lumiere"
+    nt.links.new(uv.outputs["UV"], img.inputs["Vector"])
+    nt.links.new(img.outputs["Color"], fond.inputs["Color"])
+    nt.links.new(fond.outputs[0], so.inputs["Surface"])
+    return m
+
+
 def cuire(tailles, echantillons):
     """Éclairage cuit : la lumière de Cycles est enregistrée dans des images plaquées sur les murs, les sols et les équipements.
 
-    Sorties dans sorties/visite/ : visite.glb (géométrie, couleurs, deux jeux de coordonnées) et lm_*.jpg (lumière).
+    Sorties dans sorties/visite/ : visite.glb (géométrie, couleurs, deux jeux de coordonnées) et lm_*.jpg (lumière),
+    et sorties/appartement_eclaire.glb : l'appartement avec la lumière de Blender intégrée, pour les visionneuses en ligne.
     """
     sc = bpy.context.scene
     sortie = RACINE / "sorties" / "visite"
@@ -553,9 +579,10 @@ def cuire(tailles, echantillons):
             for boucle in ob.data.loops:
                 co = ob.data.vertices[boucle.vertex_index].co
                 uv.data[boucle.index].uv = (co[ia] / t, co[ib] / t)
-    groupes = {"murs": [o for o in cibles if o["cat"] == "mur"], "sols": [o for o in cibles if o["cat"] in ("sol", "dalle")]}
-    groupes["equipements"] = [o for o in cibles if o not in groupes["murs"] and o not in groupes["sols"]]
-    images = {}
+    groupes = {"murs": [o for o in cibles if o["cat"] == "mur" and o.name != "Plafond"], "plafond": [o for o in cibles if o.name == "Plafond"],
+               "sols": [o for o in cibles if o["cat"] in ("sol", "dalle")]}
+    groupes["equipements"] = [o for o in cibles if not any(o in groupes[g] for g in ("murs", "plafond", "sols"))]
+    images, couleurs = {}, {}
     for nom, obs in groupes.items():
         bpy.ops.object.select_all(action="DESELECT")
         for ob in obs:
@@ -571,8 +598,8 @@ def cuire(tailles, echantillons):
         bpy.ops.mesh.select_all(action="SELECT")
         bpy.ops.uv.smart_project(angle_limit=math.radians(66), island_margin=0.006)
         bpy.ops.object.mode_set(mode="OBJECT")
-        taille = tailles[nom]
-        sc.cycles.samples = echantillons[nom]
+        taille = tailles.get(nom, 1024)
+        sc.cycles.samples = echantillons.get(nom, 96)
         img = bpy.data.images.new("lm_" + nom, taille, taille, float_buffer=True, alpha=True)
         for emplacement in g.material_slots:
             nt = emplacement.material.node_tree
@@ -585,7 +612,15 @@ def cuire(tailles, echantillons):
         t0 = time.time()
         bpy.ops.object.bake(type="DIFFUSE", pass_filter={"DIRECT", "INDIRECT"}, margin=1, use_clear=True, uv_layer="lumiere")
         brut = np.array(img.pixels[:], dtype=np.float32).reshape(taille, taille, 4)[::-1]
-        images[nom] = lisser(brut[..., :3], brut[..., 3] > 0.5, taille / 2048 * {"murs": 8.0, "sols": 12.0, "equipements": 8.0}[nom])
+        images[nom] = lisser(brut[..., :3], brut[..., 3] > 0.5, taille / 2048 * {"murs": 8.0, "plafond": 12.0, "sols": 12.0, "equipements": 8.0}[nom])
+        # Seconde passe, rapide : la couleur propre des surfaces (textures comprises), dans les mêmes coordonnées
+        img_c = bpy.data.images.new("couleur_" + nom, taille, taille, float_buffer=True, alpha=True)
+        for emplacement in g.material_slots:
+            emplacement.material.node_tree.nodes["cuisson"].image = img_c
+        sc.cycles.samples = 4
+        bpy.ops.object.bake(type="DIFFUSE", pass_filter={"COLOR"}, margin=1, use_clear=True, uv_layer="lumiere")
+        brut_c = np.array(img_c.pixels[:], dtype=np.float32).reshape(taille, taille, 4)[::-1]
+        couleurs[nom] = remplir(brut_c[..., :3], brut_c[..., 3] > 0.5)
         print(f"cuisson {nom} : {len(obs)} objets, {time.time() - t0:.0f} s", flush=True)
     # Même exposition pour toutes les images, réglée sur les murs ; les hautes lumières sont comprimées en douceur
     lum = images["murs"].mean(axis=2)
@@ -594,6 +629,9 @@ def cuire(tailles, echantillons):
         v = 1 - np.exp(-px * k)
         v = np.where(v <= 0.0031308, v * 12.92, 1.055 * np.power(v, 1 / 2.4) - 0.055)
         Image.fromarray((np.clip(v, 0, 1) * 255).astype(np.uint8)).save(sortie / f"lm_{nom}.jpg", quality=90)
+        c = (1 - np.exp(-px * k)) * couleurs[nom]          # lumière × couleur : l'image finale, déjà éclairée
+        c = np.where(c <= 0.0031308, c * 12.92, 1.055 * np.power(np.maximum(c, 0), 1 / 2.4) - 0.055)
+        Image.fromarray((np.clip(c, 0, 1) * 255).astype(np.uint8)).save(sortie / f"eclaire_{nom}.jpg", quality=90)
     # Export : objets cuits, lampes allumées et vitrages
     m = bpy.data.materials.get("verre")
     if m:
@@ -614,6 +652,30 @@ def cuire(tailles, echantillons):
             ob.select_set(True)
     bpy.ops.export_scene.gltf(filepath=str(sortie / "visite.glb"), export_format="GLB", use_selection=True, export_apply=True)
     glb_vers_json(sortie / "visite.glb", sortie / "visite.json")
+    # Fichier pour les visionneuses en ligne : surfaces déjà éclairées, sans plafond pour voir l'intérieur d'en haut
+    chape = bpy.data.materials.new("dessus des murs")
+    chape.use_nodes = True
+    chape.node_tree.nodes.clear()
+    fond = chape.node_tree.nodes.new("ShaderNodeBackground")
+    fond.inputs["Color"].default_value = lin("#4a5057")
+    chape.node_tree.links.new(fond.outputs[0], chape.node_tree.nodes.new("ShaderNodeOutputMaterial").inputs["Surface"])
+    for nom in ("murs", "sols", "equipements"):
+        g = sc.objects["cuit_" + nom]
+        g.data.materials.clear()
+        g.data.materials.append(materiau_eclaire("eclaire_" + nom, sortie / f"eclaire_{nom}.jpg"))
+        # Dessus des murs coupés au plafond : ils touchaient le plafond pendant le calcul (donc noirs) ; gris foncé, comme sur un plan
+        g.data.materials.append(chape)
+        dessus = [1 if p.normal.z > 0.9 and p.center.z > H / 100 - 0.006 else 0 for p in g.data.polygons]
+        g.data.polygons.foreach_set("material_index", dessus)
+        g.data.uv_layers.remove(g.data.uv_layers["albedo"])      # un seul jeu de coordonnées : lu par toutes les visionneuses
+        g.data.uv_layers["lumiere"].active_render = True
+    bpy.ops.object.select_all(action="DESELECT")
+    for ob in sc.objects:
+        if ob.type == "MESH" and (ob.name in ("cuit_murs", "cuit_sols", "cuit_equipements") or ob.get("cat") in ("vitre", "porte_battante", "poignee")
+                                  or ob.active_material.name == "lampe allumée"):
+            ob.select_set(True)
+    bpy.ops.export_scene.gltf(filepath=str(RACINE / "sorties" / "appartement_eclaire.glb"), export_format="GLB", use_selection=True,
+                              export_apply=True, export_image_format="JPEG")
     print("exposition k =", round(k, 3), flush=True)
 
 
