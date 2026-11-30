@@ -87,6 +87,8 @@
   details { background: var(--papier); border: 1px solid var(--trait); border-radius: 6px; padding: 10px 12px; }
   details summary { cursor: pointer; font-weight: 600; }
   details[open] summary { margin-bottom: 10px; }
+  .fiches { display: flex; flex-direction: column; gap: 8px; }
+  .fiches img { display: block; width: 100%; min-width: 760px; height: auto; background: #ffffff; }
   .entete-table { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: end; gap: 8px 16px; margin-bottom: 8px; }
 </style>
 
@@ -160,6 +162,17 @@
     </aside>
   </div>
 
+  <section class="fiches">
+    <h2>Fiches de détail</h2>
+    <p class="sous">Toutes les mesures relevées pour chaque élément, y compris les repères chiffrés et lettrés de tes photos. Clique sur une fiche pour l'agrandir.</p>
+    <div class="groupe" role="group" aria-label="Fiche affichée">
+      <button id="fiche-lavabo" aria-pressed="true">Lavabo</button>
+      <button id="fiche-kitchenette" aria-pressed="false">Kitchenette</button>
+      <button id="fiche-fenetre" aria-pressed="false">Fenêtre</button>
+    </div>
+    <div class="cadre defile"><a id="fiche-lien" href="fiches/lavabo.png" target="_blank" rel="noopener"><img id="fiche-image" src="fiches/lavabo.png" alt="Fiche cotée du lavabo"></a></div>
+  </section>
+
   <details>
     <summary>Là où le modèle s'écarte de tes mesures</summary>
     <div class="defile"><table id="controles"><thead><tr><th>Élément</th><th class="val">Modèle</th><th class="val">Mesuré</th><th class="val">Écart</th></tr></thead><tbody></tbody></table></div>
@@ -211,9 +224,13 @@ const nbProxy = D.parametres.filter(p => p.origine === "proxy").length;
 $("compte").textContent = `${D.parametres.length - nbProxy} cotes mesurées ou déduites, ${nbProxy} proxys.`;
 tableParametres(false);
 basculer(["filtre-tout", "filtre-proxy"], i => tableParametres(i === 1));
+basculer(["fiche-lavabo", "fiche-kitchenette", "fiche-fenetre"], i => {
+  const nom = ["lavabo", "kitchenette", "fenetre"][i], titre = ["du lavabo", "de la kitchenette", "de la fenêtre"][i];
+  $("fiche-image").src = $("fiche-lien").href = "fiches/" + nom + ".png"; $("fiche-image").alt = "Fiche cotée " + titre;
+});
 
 // =================================================================== géométrie 2D (cm)
-const OBSTACLES = D.solides.filter(o => !["sol", "dalle", "debattement"].includes(o.cat));
+const OBSTACLES = D.solides.filter(o => !["sol", "dalle", "debattement", "cuve"].includes(o.cat));
 const DEBATTEMENTS = D.solides.filter(o => o.cat === "debattement");
 function polyMeuble(m) {
   const a = m.rot * Math.PI / 180, c = Math.cos(a), s = Math.sin(a), hl = m.l / 2, hp = m.p / 2;
@@ -345,8 +362,10 @@ const matChape = new THREE.MeshBasicMaterial({ color: 0x3b4147 });
 const gFixe = new THREE.Group(), gMeubles = new THREE.Group(), gAides = new THREE.Group();
 scene.add(gFixe, gMeubles, gAides);
 function vider(g) { while (g.children.length) { const m = g.children.pop(); if (m.geometry && !m.isSprite) m.geometry.dispose(); } }
-function prisme(poly, z0, z1) {
-  const g = new THREE.ExtrudeGeometry(new THREE.Shape(poly.map(([x, y]) => new THREE.Vector2(x / 100, y / 100))), { depth: (z1 - z0) / 100, bevelEnabled: false });
+function prisme(poly, z0, z1, trous) {
+  const forme = new THREE.Shape(poly.map(([x, y]) => new THREE.Vector2(x / 100, y / 100)));
+  for (const t of trous || []) forme.holes.push(new THREE.Path(t.map(([x, y]) => new THREE.Vector2(x / 100, y / 100))));
+  const g = new THREE.ExtrudeGeometry(forme, { depth: (z1 - z0) / 100, bevelEnabled: false, curveSegments: 1 });
   g.rotateX(-Math.PI / 2); g.translate(0, z0 / 100, 0); return g;
 }
 function construireFixe() {
@@ -357,7 +376,15 @@ function construireFixe() {
     if (!sol && o.z0 >= coupe) continue;
     if (o.cat === "mobilier" && !avecEquip) continue;
     const z1 = sol ? o.z1 : Math.min(o.z1, coupe);
-    const maille = new THREE.Mesh(prisme(o.poly, o.z0, z1), materiau(o));
+    if (o.cat === "cuve") {  // cuve creuse : une demi-coque, vue de l'intérieur comme de l'extérieur
+      if (!avecEquip) continue;
+      const g = new THREE.SphereGeometry(1, 40, 18, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2);
+      g.scale(o.cuve.ra / 100, (o.z1 - o.z0) / 100, o.cuve.rb / 100);
+      const c = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ color: o.couleur, side: THREE.DoubleSide }));
+      c.position.copy(V(o.cuve.cx, o.cuve.cy, o.z1)); c.userData.nom = o.nom; c.receiveShadow = true; gFixe.add(c);
+      continue;
+    }
+    const maille = new THREE.Mesh(prisme(o.poly, o.z0, z1, o.trous), materiau(o));
     maille.userData.nom = o.nom; maille.receiveShadow = o.cat !== "debattement"; maille.castShadow = !sol && o.cat !== "vitre"; gFixe.add(maille);
     if (o.cat === "mur") { const c = new THREE.Mesh(prisme(o.poly, z1, z1 + 0.4), matChape); c.userData.nom = o.nom; gFixe.add(c); }
   }

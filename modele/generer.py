@@ -110,8 +110,9 @@ def construire(p):
 
     objets = []
 
-    def objet(nom, poly, z0, z1, couleur, cat="mobilier", tex=None):
-        objets.append({"nom": nom, "poly": poly, "z0": z0, "z1": z1, "couleur": couleur, "cat": cat, "tex": tex})
+    def objet(nom, poly, z0, z1, couleur, cat="mobilier", tex=None, trous=None, cuve=None):
+        objets.append({"nom": nom, "poly": poly, "z0": z0, "z1": z1, "couleur": couleur, "cat": cat, "tex": tex,
+                       "trous": trous or [], "cuve": cuve})
 
     def disque(cx_, cy_, r, n=20):
         return [(cx_ + r * math.cos(2 * math.pi * i / n), cy_ + r * math.sin(2 * math.pi * i / n)) for i in range(n)]
@@ -126,13 +127,23 @@ def construire(p):
     x_plan0 = x_fond_niche - k["plan_profondeur"]
     ym_cuis = (y_niche + W) / 2
     objet("Réfrigérateur (sous la plaque)", rect(x_plan0 + 2, y_niche, x_fond_niche, ym_cuis - 0.3), 0, z_sous, "#f2f0ea")
-    objet("Meuble sous évier", rect(x_plan0 + 2, ym_cuis + 0.3, x_fond_niche, W), 0, z_sous, "#f2f0ea")
-    objet("Plinthe et joint des meubles bas", rect(x_plan0 + 3, y_niche, x_fond_niche, W), 0, z_sous - 1, "#b9b6ae")
-    objet("Plan de travail", rect(x_plan0, y_niche, x_fond_niche, W), z_sous, z_plan, "#ecebe6")
     xc = (x_plan0 + x_fond_niche) / 2
     y_ev = W - k["evier_dist_mur"] - k["evier_longueur"]
-    objet("Évier", rect(xc - k["evier_largeur"] / 2, y_ev, xc + k["evier_largeur"] / 2, y_ev + k["evier_longueur"]), z_plan, z_plan + 0.6, "#b8bec4")
-    objet("Évier (cuve)", rect(xc - k["evier_largeur"] / 2 + 4, y_ev + 4, xc + k["evier_largeur"] / 2 - 8, y_ev + k["evier_longueur"] - 14), z_plan + 0.6, z_plan + 0.8, "#878e94")
+    ex0, ex1, ey0, ey1 = xc - k["evier_largeur"] / 2, xc + k["evier_largeur"] / 2, y_ev, y_ev + k["evier_longueur"]
+    decoupe = rect(ex0, ey0, ex1, ey1)
+    z_bac = k["evier_fond"]  # sol → fond de la cuve
+    objet("Meuble sous évier", rect(x_plan0 + 2, ym_cuis + 0.3, x_fond_niche, W), 0, z_bac - 1, "#f2f0ea")
+    objet("Meuble sous évier (partie haute)", rect(x_plan0 + 2, ym_cuis + 0.3, x_fond_niche, W), z_bac - 1, z_sous, "#f2f0ea", trous=[decoupe])
+    objet("Joint entre réfrigérateur et meuble", rect(x_plan0 + 2.4, ym_cuis - 0.3, x_fond_niche, ym_cuis + 0.3), 0, z_sous, "#b9b6ae")
+    objet("Plan de travail", rect(x_plan0, y_niche, x_fond_niche, W), z_sous, z_plan, "#ecebe6", trous=[decoupe])
+    inox, ep = "#aeb5bb", 0.6
+    objet("Évier (fond de cuve)", decoupe, z_bac, z_bac + ep, "#9aa1a7")
+    for nom_, r_ in (("avant", rect(ex0, ey0, ex0 + ep, ey1)), ("arrière", rect(ex1 - ep, ey0, ex1, ey1)),
+                     ("côté placard", rect(ex0, ey0, ex1, ey0 + ep)), ("côté mur", rect(ex0, ey1 - ep, ex1, ey1))):
+        objet(f"Évier (paroi {nom_})", r_, z_bac, z_plan, inox)
+    objet("Évier (rebord, découpe 47 × 43,5)", rect(ex0 - 1.5, ey0 - 1.5, ex1 + 1.5, ey1 + 1.5), z_plan, z_plan + 0.3, inox, trous=[decoupe])
+    objet("Bonde évier", disque(xc, (ey0 + ey1) / 2, 4.5), z_bac + ep, z_bac + ep + 0.3, "#5f666c")
+    objet("Siphon évier (23 cm)", disque(xc, (ey0 + ey1) / 2, 4), z_bac - k["evier_siphon"], z_bac, "#8f9499")
     y_pq = y_niche + k["plaque_dist_cloison"] + k["plaque_largeur"]
     objet("Plaque de cuisson", rect(xc - k["plaque_profondeur"] / 2, y_pq - k["plaque_largeur"], xc + k["plaque_profondeur"] / 2, y_pq), z_plan, z_plan + 0.6, "#26262a")
     for i_, dx_ in enumerate((-12.5, 12.5)):
@@ -163,26 +174,25 @@ def construire(p):
     objet("WC (cuvette)", rect(x_k + 16, y_wc - sb["wc_largeur"] / 2, x_k + sb["wc_longueur"], y_wc + sb["wc_largeur"] / 2), 0, 40, "#f7f7f5")
     objet("WC (réservoir)", rect(x_k, y_wc - 20, x_k + 16, y_wc + 20), 0, 78, "#f7f7f5")
     y_meu = W - sb["meuble_profondeur"]
-    objet("Meuble lavabo", rect(x_lav, y_meu, x_sdb, W), sb["meuble_dessous"], sb["meuble_dessus"], "#f4f2ec")
     objet("Panneau bois sous le lavabo", rect(x_lav, W - 3, x_sdb, W), 0, sb["meuble_dessous"], "#5a3b28")
     objet("Miroir", rect(x_lav + 22, W - 1, x_lav + 78, W), 98, 185, "#c4d3da")
     objet("Applique du miroir", rect(x_lav + 35, W - 9, x_lav + 65, W), 192, 204, "#fff6d8")
     objet("Placards hauts SDB", rect(x_lav, W - 35, x_sdb, W), 215, H, "#efe6d2")
     cx = x_lav + sb["vasque_marge_muret"] + sb["vasque_longueur"] / 2
     cy = W - sb["meuble_profondeur"] / 2
-    ell = [(cx + sb["vasque_longueur"] / 2 * math.cos(a), cy + sb["vasque_largeur"] / 2 * math.sin(a))
-           for a in (2 * math.pi * i / 40 for i in range(40))]
-    z_meu = sb["meuble_dessus"]
-    objet("Vasque (56 × 44,4)", ell, z_meu, z_meu + 1, "#fbfbf9")
-    cuve = [(cx + (sb["vasque_longueur"] / 2 - 3.5) * math.cos(a), cy + (sb["vasque_largeur"] / 2 - 3.5) * math.sin(a))
-            for a in (2 * math.pi * i / 40 for i in range(40))]
-    objet("Vasque (cuve)", cuve, z_meu + 1, z_meu + 1.2, "#dcdcd6")
+    ra_v, rb_v, bord = sb["vasque_longueur"] / 2, sb["vasque_largeur"] / 2, 3.5
+    ellipse = lambda ra_, rb_: [(cx + ra_ * math.cos(a), cy + rb_ * math.sin(a)) for a in (2 * math.pi * i / 48 for i in range(48))]
+    ell, ouverture = ellipse(ra_v, rb_v), ellipse(ra_v - bord, rb_v - bord)
+    z_meu, z_fond = sb["meuble_dessus"], sb["evacuation_base"]
+    objet("Meuble lavabo", rect(x_lav, y_meu, x_sdb, W), sb["meuble_dessous"], z_meu, "#f4f2ec", trous=[ouverture])
+    objet("Vasque (rebord, 56 × 44,4)", ell, z_meu, z_meu + 1, "#fbfbf9", trous=[ouverture])
+    objet("Vasque (cuve)", ouverture, z_fond, z_meu + 1, "#f6f6f2", cat="cuve",
+          cuve={"cx": cx, "cy": cy, "ra": ra_v - bord, "rb": rb_v - bord})
     r_b = sb["bonde_diametre"] / 2
-    bonde = [(cx + r_b * math.cos(a), cy + r_b * math.sin(a)) for a in (2 * math.pi * i / 16 for i in range(16))]
-    objet("Bonde (Ø 6,3)", bonde, z_meu + 1.2, z_meu + 1.5, "#9aa0a6")
+    objet("Bonde (Ø 6,3)", disque(cx, cy, r_b), z_fond, z_fond + 0.7, "#9aa0a6")
+    objet("Bonde (trou Ø 3,8)", disque(cx, cy, 1.9), z_fond + 0.7, z_fond + 0.8, "#3a3d40")
     objet("Robinet lavabo", rect(cx - 2.5, W - 9, cx + 2.5, W - 4), z_meu, z_meu + 16, "#b8bec4")
-    objet("Évacuation lavabo (à confirmer)", rect(cx - 5, cy - 5, cx + 5, cy + 5),
-          sb["evacuation_base"] - sb["evacuation_hauteur"], sb["meuble_dessous"], "#8f9499")
+    objet("Siphon lavabo (20 cm)", disque(cx, cy, 4), z_fond - sb["evacuation_hauteur"], z_fond, "#8f9499")
     objet("Radiateur SDB", rect(x_sdb - sb["radiateur_largeur"], y_sdb, x_sdb, y_sdb + 6), 50, 50 + sb["radiateur_hauteur"], "#dfe2e4")
     # Pièce principale
     yf0_, zf1_ = pp["fenetre_dist_angle"], pp["fenetre_allege"] + pp["fenetre_hauteur"]
@@ -265,8 +275,9 @@ def construire(p):
     hz(xc - k["evier_largeur"] / 2, y_ev + 6, xc + k["evier_largeur"] / 2, y_ev + 6, z_plan + 2, "43,5")
     hz(xc, y_pq - k["plaque_largeur"], xc, y_pq, z_plan + 2, "28,8")
     hz(xc - k["plaque_profondeur"] / 2, y_pq - 6, xc + k["plaque_profondeur"] / 2, y_pq - 6, z_plan + 2, "51")
-    vt(x_fond_niche - 7, y_ev + k["evier_longueur"] / 2, 0, 76, "76 ?")
-    vt(x_fond_niche - 14, y_ev + k["evier_longueur"] / 2, 0, 23, "23 ?")
+    vt(xc + 6, y_ev + k["evier_longueur"] / 2, 0, z_bac, "76")
+    vt(xc - 6, y_ev + k["evier_longueur"] / 2, z_bac - k["evier_siphon"], z_bac, "23")
+    vt(xc + 14, y_ev + k["evier_longueur"] / 2, z_bac, z_plan, f"{z_plan - z_bac:g}".replace(".", ","), "deduit")
     # Placard et entrée
     hz(L, y_plac - 4, x_k, y_plac - 4, S, "67")
     hz(x_k + 3, y_plac, x_k + 3, y_ent, S, "31")
@@ -302,6 +313,7 @@ def construire(p):
     vt(x_lav + 14, y_meu - 1, 0, z_meu, "79,5")
     vt(x_sdb - 3, y_meu - 1, sb["meuble_dessous"], z_meu, "23")
     vt(cx, cy, 0, sb["evacuation_base"], "64,3")
+    vt(cx - 9, cy, sb["evacuation_base"], z_meu, f"{z_meu - sb['evacuation_base']:g}".replace(".", ","), "deduit")
     vt(cx + 7, cy, sb["evacuation_base"] - sb["evacuation_hauteur"], sb["evacuation_base"], "20")
     ra, rb = sb["vasque_longueur"] / 2, sb["vasque_largeur"] / 2
     hz(cx - ra, cy + 2, cx + ra, cy + 2, zt, "56")
@@ -528,6 +540,8 @@ def ifc(geo):
     classes = {"dalle": "IfcSlab", "mur": "IfcWall"}
     sanitaires = ("WC", "Vasque", "Receveur", "Évier")
     for o in geo["objets"]:
+        if o["cat"] == "cuve":
+            continue
         classe = classes.get(o["cat"]) or ("IfcSanitaryTerminal" if o["nom"].startswith(sanitaires) else "IfcFurniture")
         element(classe, o["nom"], [prisme(o["poly"], o["z0"], o["z1"])], o["couleur"])
     for pc in geo["pieces"]:
@@ -556,6 +570,8 @@ def main():
     p, table = charger()
     geo = construire(p)
     plan_2d(geo, table)
+    import fiches
+    fiches.generer(p)
     ifc(geo)
     if (ICI / "vue3d_modele.html").exists():
         vue_3d(geo, table)
