@@ -29,6 +29,17 @@ python3 modele/rendu_blender.py
 - `python3 modele/rendu_blender.py --export` refait ces deux fichiers sans recalculer les images.
 - Ajouter `--essai` pour un rendu rapide en petite taille, ou des noms de vues (`kitchenette`, `fenetre`, `salle_de_bain`, `evier`, `entree`).
 
+## Visite à pied avec l'éclairage de Blender
+
+Dans la page, le bouton « Visite à pied » charge `sorties/visite/` : la géométrie exportée de Blender (`visite.glb`) et trois images de lumière cuite (`lm_murs.jpg`, `lm_sols.jpg`, `lm_equipements.jpg`).
+
+```bash
+pip install bpy pillow numpy scipy
+python3 modele/rendu_blender.py --cuisson
+```
+
+Le calcul prend une vingtaine de minutes. Ajouter `--essai` pour une version rapide et grossière.
+
 ## Modifier le modèle
 
 1. Changer une valeur dans `modele/parametres.yaml`.
