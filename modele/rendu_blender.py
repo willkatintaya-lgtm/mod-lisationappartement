@@ -455,7 +455,39 @@ def ranger_decor():
         if ob.name in DECOR:
             bpy.context.scene.collection.objects.unlink(ob)
             col.objects.link(ob)
-    col.hide_viewport = True
+    col.hide_viewport = False   # visible : le plafond et la vue par la fenêtre servent à la visite dans Blender
+
+
+def preparer_ouverture():
+    """À l'ouverture dans Blender : vue en couleurs, à l'intérieur, à hauteur d'yeux, sans les repères techniques."""
+    sc = bpy.context.scene
+    for moteur in ("BLENDER_EEVEE", "BLENDER_EEVEE_NEXT"):   # mode « Rendu » de la fenêtre en temps réel
+        try:
+            sc.render.engine = moteur
+            break
+        except TypeError:
+            pass
+    for attr in ("use_raytracing", "use_shadows"):
+        if hasattr(sc.eevee, attr):
+            setattr(sc.eevee, attr, True)
+    oeil, cible = Vector((0.55, 1.45, 1.6)), Vector((4.3, 1.65, 1.3))
+    direction = (cible - oeil).normalized()
+    for ecran in bpy.data.screens:
+        for zone in ecran.areas:
+            if zone.type != "VIEW_3D":
+                continue
+            vue = zone.spaces.active
+            vue.shading.type = "MATERIAL"          # couleurs et matières, rapide sur n'importe quel ordinateur
+            vue.overlay.show_overlays = False      # pas de grille ni de contours orange
+            vue.lens, vue.clip_start = 20, 0.01
+            r = vue.region_3d
+            r.view_perspective = "PERSP"
+            r.view_rotation = direction.to_track_quat("-Z", "Y")
+            r.view_distance = 0.3
+            r.view_location = oeil + direction * 0.3
+    for ob in sc.objects:
+        ob.select_set(False)
+    bpy.context.view_layer.objects.active = None
 
 
 def exporter_glb():
@@ -689,6 +721,7 @@ def main():
         return
     ranger_decor()
     if EXPORT_SEUL:
+        preparer_ouverture()
         bpy.ops.wm.save_as_mainfile(filepath=str(RACINE / "sorties" / "appartement.blend"))
         exporter_glb()
         return
@@ -717,6 +750,7 @@ def main():
         rendre(nom, *((540, 720, 48) if ESSAI else (720, 960, 110)), SORTIES / f"{nom}.png")
         print(f"{nom} : exposition {sc.view_settings.exposure:+.2f}, rendu en {time.time() - t:.0f} s", flush=True)
     (SORTIES / "_essai.png").unlink(missing_ok=True)
+    preparer_ouverture()
     bpy.ops.wm.save_as_mainfile(filepath=str(RACINE / "sorties" / "appartement.blend"))
     exporter_glb()
 
