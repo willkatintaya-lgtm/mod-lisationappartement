@@ -376,6 +376,14 @@ function construireFixe() {
     if (!sol && o.z0 >= coupe) continue;
     if (o.cat === "mobilier" && !avecEquip) continue;
     const z1 = sol ? o.z1 : Math.min(o.z1, coupe);
+    if (o.forme) {  // cylindre, cône ou sphère orienté : bouche d'aération, lampes
+      if (!avecEquip) continue;
+      const f = o.forme, g = f.type === "sphere" ? new THREE.SphereGeometry(f.r / 100, 20, 12) : new THREE.CylinderGeometry(f.r2 / 100, f.r / 100, f.l / 100, 28);
+      const m = new THREE.Mesh(g, materiau(o)); m.position.copy(V(...f.c));
+      if (f.type !== "sphere") m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(f.axe[0], f.axe[2], -f.axe[1]).normalize());
+      m.userData.nom = o.nom; m.castShadow = m.receiveShadow = true; gFixe.add(m);
+      continue;
+    }
     if (o.cat === "cuve") {  // cuve creuse : une demi-coque, vue de l'intérieur comme de l'extérieur
       if (!avecEquip) continue;
       const g = new THREE.SphereGeometry(1, 40, 18, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2);

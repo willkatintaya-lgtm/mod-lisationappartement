@@ -156,18 +156,26 @@ def materiau(o):
         return texture("faïence fond", "carrelage.png", 0.15, 0.12, "yz") if "fond" in n else texture("faïence côté", "carrelage.png", 0.15, 0.12, "xz")
     if n.startswith("Miroir"):
         return principe("miroir", "#f2f4f4", 0.02, 1.0)
-    if n.startswith("Applique"):
-        return MATS.setdefault("applique", lumineux("applique", "#ffe9bf", 6))
+    if n in ("Réglette (tube)", "Suspension (ampoule)"):
+        return MATS.setdefault("lampe allumée", lumineux("lampe allumée", "#ffe9bf", 9))
+    if "ampoule" in n:
+        return principe("ampoule éteinte", "#f4f1e6", 0.15)
+    if n.startswith("Plafonnier"):
+        return principe("laiton", "#b08d4a", 0.3, 1.0)
+    if n.startswith(("Voyant", "Pastille")):
+        return principe("rouge", "#b3261c", 0.4)
+    if n.startswith("Manette"):
+        return principe("noir", "#161618", 0.35)
+    if n.startswith("Foyer"):
+        return principe("fonte", "#242426", 0.65)
+    if n.startswith("Plaque de cuisson"):
+        return principe("inox brossé", "#c4c8cb", 0.36, 1.0)
     if "trou" in n or n.startswith("Bouton"):
         return principe("noir", "#161618", 0.35)
     if n.startswith(("Évier", "Robinet", "Bonde", "Siphon")):
         return principe("inox", "#c9cdd0", 0.28, 1.0)
     if n.startswith(("Vasque", "WC")):
         return principe("céramique", "#fafaf7", 0.06, 0.0, 0.6)
-    if n.startswith("Plaque"):
-        return principe("plaque noire", "#101012", 0.12)
-    if n.startswith("Foyer"):
-        return principe("fonte", "#2e2e31", 0.6)
     if n.startswith(("Meuble lavabo", "Plan de travail")):
         return principe("stratifié blanc", "#f3f2ed", 0.28)
     if cat == "mur":
@@ -237,6 +245,19 @@ def coque(o, mat):
     for i in range(48):
         bm.faces.new((anneaux[-1][i], anneaux[-1][(i + 1) % 48], fond))
     return objet(o["nom"], bm, mat, lisse=True)
+
+
+def solide(o, mat):
+    """Cylindre, cône ou sphère orienté selon son axe."""
+    f = o["forme"]
+    bm = bmesh.new()
+    if f["type"] == "sphere":
+        bmesh.ops.create_uvsphere(bm, u_segments=28, v_segments=14, radius=f["r"] / 100)
+    else:
+        bmesh.ops.create_cone(bm, cap_ends=True, segments=36, radius1=f["r"] / 100, radius2=f["r2"] / 100, depth=f["l"] / 100)
+        bmesh.ops.rotate(bm, verts=bm.verts, cent=(0, 0, 0), matrix=Vector((0, 0, 1)).rotation_difference(Vector(f["axe"]).normalized()).to_matrix())
+    bmesh.ops.translate(bm, verts=bm.verts, vec=Vector(f["c"]) / 100)
+    return objet(o["nom"], bm, mat, lisse=f["type"] == "sphere")
 
 
 def rect_oriente(p, u, n, lu, ln):
@@ -320,6 +341,9 @@ def construire():
         if o["cat"] == "cuve":
             coque(o, mat)
             continue
+        if o.get("forme"):
+            solide(o, mat)
+            continue
         mince = min(o["z1"] - o["z0"], *(max(c) - min(c) for c in zip(*o["poly"]))) < 2.5
         biseau = 0.003 if o["cat"] in ("mobilier", "porte", "menuiserie") and not mince and not o.get("tex") else 0.0
         prisme(o["nom"], o["poly"], o["z0"], o["z1"], mat, o.get("trous") or (), biseau)
@@ -347,20 +371,15 @@ def construire():
     os_ = bpy.data.objects.new("Soleil", soleil)
     os_.rotation_euler = Vector((0.80, 0.22, -0.56)).to_track_quat("-Z", "Y").to_euler()
     bpy.context.scene.collection.objects.link(os_)
-    # Lampes allumées, comme sur la vidéo
-    for p in D["pieces"]:
-        x, y = p["label"]
-        if p["nom"] == "Pièce principale":
-            for dx, dy in ((-9, 0), (5, 8), (5, -8)):
-                lampe("Plafonnier", (190 + dx, 142 + dy, H - 16), 7)
-        elif p["nom"] == "Entrée":
-            lampe("Suspension entrée", (x, y, H - 45), 14)
-        elif p["nom"] == "Salle de bain":
-            lampe("Plafonnier SDB", (x - 20, y - 15, H - 10), 10, "#ffe6c4")
+    # Lampes : le salon est éclairé par le jour (plafonnier éteint) ; l'entrée et la salle de bain, sans fenêtre, sont allumées
     for o in D["solides"]:
-        if o["nom"].startswith("Applique"):
-            xs, ys = zip(*o["poly"])
-            lampe("Applique miroir", (sum(xs) / 4, min(ys) - 6, o["z0"] - 4), 6, "#ffe9bf")
+        if o["nom"] == "Suspension (ampoule)":
+            c = o["forme"]["c"]
+            lampe("Suspension entrée", (c[0], c[1], c[2] - 6), 16)
+        elif o["nom"] == "Réglette (tube)":
+            c = o["forme"]["c"]
+            for dx in (-14, 0, 14):
+                lampe("Réglette", (c[0] + dx, c[1] - 6, c[2]), 6, "#fff0d6", 0.05)
 
 
 # ---------------------------------------------------------------- vues et rendu
@@ -368,8 +387,10 @@ VUES = {  # nom : (position de l'œil, point regardé), en cm
     "kitchenette": ((62, 150, 165), (430, 172, 112)),
     "fenetre": ((335, 62, 165), (0, 190, 122)),
     "salle_de_bain": ((522, 148, 160), (606, 266, 96)),
-    "evier": ((300, 205, 175), (410, 240, 95)),
-    "entree": ((372, 44, 160), (640, 62, 108)),
+    "plaque": ((322, 214, 168), (408, 196, 92)),
+    "radiateur": ((118, 100, 88), (54, 4, 33)),
+    "plafonnier": ((290, 50, 150), (192, 142, 250)),
+    "entree": ((398, 38, 160), (560, 68, 185)),
 }
 
 
@@ -416,7 +437,7 @@ def main():
             moy = np.asarray(Image.open(SORTIES / "_essai.png").convert("L"), dtype=float).mean() / 255
             sc.view_settings.exposure += max(-3, min(3, math.log2(0.52 / max(moy, 0.02)) * 0.85))
         t = time.time()
-        rendre(nom, *((300, 400, 32) if ESSAI else (810, 1080, 128)), SORTIES / f"{nom}.png")
+        rendre(nom, *((540, 720, 48) if ESSAI else (720, 960, 110)), SORTIES / f"{nom}.png")
         print(f"{nom} : exposition {sc.view_settings.exposure:+.2f}, rendu en {time.time() - t:.0f} s", flush=True)
     (SORTIES / "_essai.png").unlink(missing_ok=True)
     bpy.ops.wm.save_as_mainfile(filepath=str(RACINE / "sorties" / "appartement.blend"))

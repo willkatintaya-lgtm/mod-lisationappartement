@@ -112,7 +112,14 @@ def construire(p):
 
     def objet(nom, poly, z0, z1, couleur, cat="mobilier", tex=None, trous=None, cuve=None):
         objets.append({"nom": nom, "poly": poly, "z0": z0, "z1": z1, "couleur": couleur, "cat": cat, "tex": tex,
-                       "trous": trous or [], "cuve": cuve})
+                       "trous": trous or [], "cuve": cuve, "forme": None})
+
+    def forme(nom, genre, c, r, couleur, axe=(0, 0, 1), l=0.0, r2=None):
+        """Cylindre, cône ou sphère orienté librement (bouche d'aération, lampes…). c = centre, axe = direction, l = longueur."""
+        enc = max(r, r2 or 0, l / 2)
+        objets.append({"nom": nom, "poly": rect(c[0] - enc, c[1] - enc, c[0] + enc, c[1] + enc), "z0": c[2] - enc, "z1": c[2] + enc,
+                       "couleur": couleur, "cat": "mobilier", "tex": None, "trous": [], "cuve": None,
+                       "forme": {"type": genre, "c": list(c), "axe": list(axe), "r": r, "r2": r if r2 is None else r2, "l": l}})
 
     def disque(cx_, cy_, r, n=20):
         return [(cx_ + r * math.cos(2 * math.pi * i / n), cy_ + r * math.sin(2 * math.pi * i / n)) for i in range(n)]
@@ -145,9 +152,18 @@ def construire(p):
     objet("Bonde évier", disque(xc, (ey0 + ey1) / 2, 4.5), z_bac + ep, z_bac + ep + 0.3, "#5f666c")
     objet("Siphon évier (23 cm)", disque(xc, (ey0 + ey1) / 2, 4), z_bac - k["evier_siphon"], z_bac, "#8f9499")
     y_pq = y_niche + k["plaque_dist_cloison"] + k["plaque_largeur"]
-    objet("Plaque de cuisson", rect(xc - k["plaque_profondeur"] / 2, y_pq - k["plaque_largeur"], xc + k["plaque_profondeur"] / 2, y_pq), z_plan, z_plan + 0.6, "#26262a")
-    for i_, dx_ in enumerate((-12.5, 12.5)):
-        objet(f"Foyer électrique {i_ + 1}", disque(xc + dx_, y_pq - k["plaque_largeur"] / 2, 8.5), z_plan + 0.6, z_plan + 1.4, "#4a4a4e")
+    px0, px1 = xc - k["plaque_profondeur"] / 2, xc + k["plaque_profondeur"] / 2    # px0 = bord avant, côté pièce
+    py0, py1 = y_pq - k["plaque_largeur"], y_pq
+    pyc = (py0 + py1) / 2
+    objet("Plaque de cuisson (table inox 51 × 28,8)", rect(px0, py0, px1, py1), z_plan, z_plan + 0.5, "#c9cdd0")
+    objet("Plaque de cuisson (cuvette)", rect(px0 + 10.5, py0 + 1.6, px1 - 1.6, py1 - 1.6), z_plan + 0.5, z_plan + 0.7, "#b4b9bd")
+    objet("Plaque de cuisson (bandeau de commande)", rect(px0 + 1.2, py0 + 1.6, px0 + 9.3, py1 - 1.6), z_plan + 0.5, z_plan + 0.7, "#b4b9bd")
+    objet("Foyer arrière en fonte (Ø 18)", disque(px1 - 13.5, pyc, 9, 36), z_plan + 0.7, z_plan + 2.0, "#2b2b2e")
+    objet("Foyer avant en fonte (Ø 14,5)", disque(px1 - 31.5, pyc, 7.25, 36), z_plan + 0.7, z_plan + 2.0, "#2b2b2e")
+    objet("Pastille rouge du foyer avant", disque(px1 - 31.5, pyc, 1.6, 16), z_plan + 2.0, z_plan + 2.06, "#c0392b")
+    for nom_, dy_ in (("gauche", 8.2), ("droite", -8.2)):
+        objet(f"Manette {nom_}", disque(px0 + 5, pyc + dy_, 2.1, 20), z_plan + 0.7, z_plan + 2.4, "#1c1c1e")
+        objet(f"Voyant {nom_}", disque(px0 + 7.2, pyc + dy_ * 0.42, 0.7, 12), z_plan + 0.7, z_plan + 0.9, "#d23b2a")
     z_fa = z_plan + k["faience_hauteur"]
     objet("Faïence (fond)", rect(x_fond_niche - 0.9, y_niche, x_fond_niche, W), z_plan, z_fa, "#f4f4f1", tex="carrelage")
     objet("Faïence (retour côté placard, 61)", rect(x_fond_niche - k["faience_retour_droit"], y_niche, x_fond_niche, y_niche + 0.9), z_plan, z_fa, "#f4f4f1", tex="carrelage")
@@ -164,7 +180,10 @@ def construire(p):
     objet("Panneau orange (fond)", rect(x_fond_niche - 0.8, y_niche, x_fond_niche, W), z_haut, H, "#de7f0e")
     objet("Panneau orange (côté placard)", rect(L, y_niche, x_fond_niche, y_niche + 0.8), z_haut, H, "#de7f0e")
     objet("Panneau orange (côté mur)", rect(L, W - 0.8, x_fond_niche, W), z_haut, H, "#de7f0e")
-    objet("Bouche de ventilation", disque(x_fond_niche - 1.2, ym_cuis, 7, 16), z_haut + 20, z_haut + 21, "#e4e2dc")
+    # Bouche d'aération ronde, sur le panneau orange, décalée côté évier (d'après ta capture)
+    bx, by, bz = x_fond_niche - 2.3, ym_cuis + 22, z_haut + 27
+    forme("Bouche d'aération (Ø 13 environ)", "cylindre", (bx, by, bz), 6.5, "#eceae4", axe=(1, 0, 0), l=3)
+    forme("Bouche d'aération (centre)", "cylindre", (bx - 1.2, by, bz), 3.6, "#cfccc4", axe=(1, 0, 0), l=1.2)
 
     # Salle de bain
     objet("Receveur de douche", [(x_k, y_douche), (x_douche, y_douche), (x_douche, W), (x_k, W)], 0, 2, "#9a9893", tex="granite")
@@ -179,7 +198,11 @@ def construire(p):
     y_meu = W - sb["meuble_profondeur"]
     objet("Panneau bois sous le lavabo", rect(x_lav, W - 3, x_sdb, W), 0, sb["meuble_dessous"], "#5a3b28")
     objet("Miroir", rect(x_lav + 22, W - 1, x_lav + 78, W), 98, 185, "#c4d3da")
-    objet("Applique du miroir", rect(x_lav + 35, W - 9, x_lav + 65, W), 192, 204, "#fff6d8")
+    # Réglette à tube au-dessus du miroir (modèle indiqué par toi)
+    objet("Réglette (boîtier)", rect(x_lav + 22, W - 3.5, x_lav + 78, W), 191.5, 200.5, "#e9dfc6")
+    forme("Réglette (tube)", "cylindre", (x_lav + 50, W - 5.2, 196), 3.2, "#fffbe8", axe=(1, 0, 0), l=44)
+    for x_ in (x_lav + 25.5, x_lav + 74.5):
+        forme("Réglette (embout)", "cylindre", (x_, W - 5.2, 196), 3.7, "#e9dfc6", axe=(1, 0, 0), l=5)
     objet("Placards hauts SDB", rect(x_lav, W - 35, x_sdb, W), 215, H, "#efe6d2")
     cx = x_lav + sb["vasque_marge_muret"] + sb["vasque_longueur"] / 2
     cy = W - sb["meuble_profondeur"] / 2
@@ -201,7 +224,31 @@ def construire(p):
     yf0_, zf1_ = pp["fenetre_dist_angle"], pp["fenetre_allege"] + pp["fenetre_hauteur"]
     objet("Coffre de volet roulant", rect(0, yf0_ - 6, 14, yf0_ + pp["fenetre_largeur"] + 6), zf1_, min(H - 4, zf1_ + 24), "#f4f4f2")
     r0 = pp["radiateur_dist_angle"]
-    objet("Radiateur", rect(r0, 0, r0 + pp["radiateur_largeur"], 10), 15, 15 + pp["radiateur_hauteur"], "#dfe2e4")
+    # Convecteur Tresco : corps lisse en bas, grille à lames en haut (d'après ta photo)
+    rl, rh, re_, rb0 = pp["radiateur_largeur"], pp["radiateur_hauteur"], pp["radiateur_epaisseur"], pp["radiateur_bas"]
+    objet("Radiateur (convecteur Tresco)", rect(r0, 1, r0 + rl, 1 + re_), rb0, rb0 + rh, "#f1f0ec")
+    objet("Radiateur (fond de grille)", rect(r0 + 1.5, 1 + re_, r0 + rl - 1.5, 1.15 + re_), rb0 + rh - 17, rb0 + rh - 1.5, "#bdb5aa")
+    for i_ in range(8):
+        zl = rb0 + rh - 16.6 + i_ * 1.9
+        objet(f"Radiateur (lame {i_ + 1})", rect(r0 + 1.5, 1 + re_, r0 + rl - 1.5, 1.7 + re_), zl, zl + 1.2, "#f1f0ec")
+    objet("Radiateur (dessus)", rect(r0 - 0.6, 0.4, r0 + rl + 0.6, 2 + re_), rb0 + rh - 0.9, rb0 + rh + 0.6, "#f1f0ec")
+    objet("Prise électrique (près du radiateur)", rect(r0 - 12, 0, r0 - 4, 1.2), 24, 32, "#f1efe9")
+    objet("Boîtier de raccordement du radiateur", rect(r0 + rl + 2, 0, r0 + rl + 12, 2.5), 22, 30, "#f1efe9")
+    # Plafonnier du salon : embase laiton et trois spots (d'après ta capture)
+    lx, ly = 190, W / 2
+    forme("Plafonnier (embase)", "cylindre", (lx, ly, H - 1.5), 8, "#b08d4a", l=3)
+    forme("Plafonnier (tige)", "cylindre", (lx, ly, H - 5), 1.6, "#b08d4a", l=5)
+    for i_ in range(3):
+        ang = math.radians(90 + 120 * i_)
+        d_ = (math.cos(ang) * 0.78, math.sin(ang) * 0.78, -0.62)
+        forme(f"Plafonnier (bras {i_ + 1})", "cylindre", (lx + d_[0] * 6, ly + d_[1] * 6, H - 7 + d_[2] * 6), 0.9, "#b08d4a", axe=d_, l=12)
+        forme(f"Plafonnier (douille {i_ + 1})", "cone", (lx + d_[0] * 12.5, ly + d_[1] * 12.5, H - 7 + d_[2] * 12.5), 2.6, "#b08d4a", axe=d_, l=4, r2=1.6)
+        forme(f"Plafonnier (ampoule {i_ + 1})", "sphere", (lx + d_[0] * 17, ly + d_[1] * 17, H - 7 + d_[2] * 17), 3, "#fff8e6")
+    # Suspension de l'entrée : tige et abat-jour (image non reçue, d'après la vidéo)
+    sx, sy = (x_k + x_ent_haut1) / 2, y_ent * 0.45
+    forme("Suspension (tige)", "cylindre", (sx, sy, H - 20), 0.5, "#d8d4cc", l=40)
+    forme("Suspension (abat-jour)", "cone", (sx, sy, H - 47), 9.5, "#f4f1ea", l=14, r2=4.5)
+    forme("Suspension (ampoule)", "sphere", (sx, sy, H - 51), 3, "#fff8e6")
 
     cotes = [  # (p1, p2, texte, décalage perpendiculaire ; positif = à gauche du sens p1 → p2)
         ((0, 0), (L, 0), f"{L:g}", -45),
@@ -430,7 +477,7 @@ def plan_2d(geo, table):
         ax.text(lx, ly, f"{pc['nom']}\n{pc['aire']:.2f} m²".replace(".", ","), ha="center", va="center",
                 fontsize=7 if petit else 11, weight="bold", color="#2b2b2b", zorder=6)
     for o in geo["objets"]:
-        if o["cat"] == "dalle":
+        if o["cat"] == "dalle" or o.get("forme"):
             continue
         plein = o["cat"] == "mur"
         ax.add_patch(Polygon(o["poly"], closed=True, fc="#3a3a3a" if plein else "#ffffff", ec="#3a3a3a" if plein else "#666666",
@@ -544,7 +591,7 @@ def ifc(geo):
     classes = {"dalle": "IfcSlab", "mur": "IfcWall"}
     sanitaires = ("WC", "Vasque", "Receveur", "Évier")
     for o in geo["objets"]:
-        if o["cat"] == "cuve":
+        if o["cat"] == "cuve" or o.get("forme"):
             continue
         classe = classes.get(o["cat"]) or ("IfcSanitaryTerminal" if o["nom"].startswith(sanitaires) else "IfcFurniture")
         element(classe, o["nom"], [prisme(o["poly"], o["z0"], o["z1"])], o["couleur"])

@@ -28,8 +28,10 @@ piece_principale:
   fenetre_vitre_2:      [22.8, deduit, "128,5 − 2 × 16 − 61,2 − 12,5 ; le « 129 » dicté est sans doute sa hauteur"]
   fenetre_allege:       [92, proxy, "Estimée d'après la vidéo, à ±10 cm"]
   fenetre_dist_angle:   [108, proxy, "Estimée d'après la vidéo : fenêtre décalée vers le mur de la kitchenette, à ~47 cm de ce mur"]
-  radiateur_largeur:    [80, proxy, ""]
-  radiateur_hauteur:    [60, proxy, ""]
+  radiateur_largeur:    [64, proxy, "Convecteur Tresco. Proportions lues sur ta photo ; la gamme Tresco Cantus fait 40 de haut et 7,8 d'épaisseur"]
+  radiateur_hauteur:    [40, proxy, "Hauteur de la gamme Tresco Cantus"]
+  radiateur_epaisseur:  [7.8, proxy, "Épaisseur de la gamme Tresco Cantus"]
+  radiateur_bas:        [10, proxy, "Du sol au bas du convecteur, estimé sur ta photo"]
   radiateur_dist_angle: [20, proxy, "Depuis l'angle de la fenêtre"]
 
 kitchenette:
@@ -51,7 +53,7 @@ kitchenette:
   evier_siphon:         [23, mesure, "Hauteur du gros module d'évacuation sous l'évier"]
   plaque_profondeur:    [51, mesure, "Découpe ; domino posé dans le sens de la profondeur"]
   plaque_largeur:       [28.8, mesure, "Découpe"]
-  plaque_dist_cloison:  [20, proxy, "Plaque à droite (côté placard), position confirmée ; distance à la cloison non mesurée"]
+  plaque_dist_cloison:  [8, proxy, "Plaque à droite, à ~8 cm du mur de côté : estimé sur ta photo de la plaque"]
 
 placard:
   mur_avant_placard:    [31, mesure, "Bout de mur entre l'angle de l'entrée et le placard"]
