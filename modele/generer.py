@@ -72,7 +72,8 @@ def construire(p):
     lg_entree = math.hypot(x_ent_haut1 - x_ent_bas1, y_ent)
     mur("Mur fenêtre", (0, -E), (0, W + E), E, [dict(
         type="fenetre", nom="Fenêtre", pos=E + pp["fenetre_dist_angle"], larg=pp["fenetre_largeur"],
-        allege=pp["fenetre_allege"], h=pp["fenetre_hauteur"])])
+        allege=pp["fenetre_allege"], h=pp["fenetre_hauteur"], cadre=pp["fenetre_cadre"],
+        vitres=[pp["fenetre_vitre_1"], pp["fenetre_vitre_2"]], montant=pp["fenetre_montant"])])
     mur("Mur long (radiateur)", (x_ent_bas1 + E, 0), (0, 0), E)
     mur("Mur long (kitchenette, SDB)", (0, W), (x_sdb + E, W), E)
     mur("Mur droit SDB", (x_sdb, W + E), (x_sdb, y_ent), E)
@@ -127,7 +128,11 @@ def construire(p):
     objet("Évier", rect(xc - k["evier_largeur"] / 2, y_ev, xc + k["evier_largeur"] / 2, y_ev + k["evier_longueur"]), z_plan, z_plan + 0.6, "#b8bec4")
     y_pq = W - k["plaque_dist_mur"]
     objet("Plaque de cuisson", rect(xc - k["plaque_profondeur"] / 2, y_pq - k["plaque_largeur"], xc + k["plaque_profondeur"] / 2, y_pq), z_plan, z_plan + 0.6, "#26262a")
-    objet("Faïence", rect(x_fond_niche - 0.9, y_niche, x_fond_niche, W), z_plan, z_plan + k["faience_hauteur"], "#eef0ee")
+    z_fa = z_plan + k["faience_hauteur"]
+    objet("Faïence (fond)", rect(x_fond_niche - 0.9, y_niche, x_fond_niche, W), z_plan, z_fa, "#eef0ee")
+    objet("Faïence (retour côté placard, 61)", rect(x_fond_niche - k["faience_retour_droit"], y_niche, x_fond_niche, y_niche + 0.9), z_plan, z_fa, "#eef0ee")
+    objet("Faïence (retour côté mur, 59,5)", rect(x_fond_niche - k["faience_retour_gauche"], W - 0.9, x_fond_niche, W), z_plan, z_fa, "#eef0ee")
+    objet("Robinet évier", rect(x_fond_niche - 9, y_ev + k["evier_longueur"] / 2 - 2, x_fond_niche - 5, y_ev + k["evier_longueur"] / 2 + 2), z_plan, z_plan + 22, "#b8bec4")
     z_et = z_plan + k["faience_hauteur"] + k["etagere_vide"]
     objet("Étagère haute", rect(x_fond_niche - k["etagere_profondeur"], y_niche, x_fond_niche, W), z_et, z_et + k["etagere_hauteur"], "#d9d4c8")
 
@@ -142,7 +147,17 @@ def construire(p):
     cy = W - sb["meuble_profondeur"] / 2
     ell = [(cx + sb["vasque_longueur"] / 2 * math.cos(a), cy + sb["vasque_largeur"] / 2 * math.sin(a))
            for a in (2 * math.pi * i / 40 for i in range(40))]
-    objet("Vasque", ell, sb["meuble_dessus"], sb["meuble_dessus"] + 1, "#fbfbf9")
+    z_meu = sb["meuble_dessus"]
+    objet("Vasque (56 × 44,4)", ell, z_meu, z_meu + 1, "#fbfbf9")
+    cuve = [(cx + (sb["vasque_longueur"] / 2 - 3.5) * math.cos(a), cy + (sb["vasque_largeur"] / 2 - 3.5) * math.sin(a))
+            for a in (2 * math.pi * i / 40 for i in range(40))]
+    objet("Vasque (cuve)", cuve, z_meu + 1, z_meu + 1.2, "#dcdcd6")
+    r_b = sb["bonde_diametre"] / 2
+    bonde = [(cx + r_b * math.cos(a), cy + r_b * math.sin(a)) for a in (2 * math.pi * i / 16 for i in range(16))]
+    objet("Bonde (Ø 6,3)", bonde, z_meu + 1.2, z_meu + 1.5, "#9aa0a6")
+    objet("Robinet lavabo", rect(cx - 2.5, W - 9, cx + 2.5, W - 4), z_meu, z_meu + 16, "#b8bec4")
+    objet("Évacuation lavabo (à confirmer)", rect(cx - 5, cy - 5, cx + 5, cy + 5),
+          sb["evacuation_base"] - sb["evacuation_hauteur"], sb["meuble_dessous"], "#8f9499")
     objet("Radiateur SDB", rect(x_sdb - sb["radiateur_largeur"], y_sdb, x_sdb, y_sdb + 6), 50, 50 + sb["radiateur_hauteur"], "#dfe2e4")
     # Pièce principale
     r0 = pp["radiateur_dist_angle"]
@@ -215,15 +230,37 @@ def menuiseries(m):
     for o in m["ouv"]:
         a, b = o["pos"], o["pos"] + o["larg"]
         if o["type"] == "fenetre":
-            z0, z1 = o["allege"], o["allege"] + o["h"]
-            out.append({"nom": o["nom"] + " (vitrage)", "poly": quad(m, a + 6, b - 6, mid - 1, mid + 1), "z0": z0 + 6, "z1": z1 - 6, "couleur": "#9cc7dc", "cat": "vitre"})
+            z0, z1, c = o["allege"], o["allege"] + o["h"], o["cadre"]
+            v1, v2 = o["vitres"]
+            x_v1, x_mt, x_v2 = a + c, a + c + v1, a + c + v1 + o["montant"]
+            for nom, (qa, qb) in {"grande vitre": (x_v1, x_mt), "petite vitre": (x_v2, x_v2 + v2)}.items():
+                out.append({"nom": f"{o['nom']} ({nom}, {qb - qa:g} × {o['h'] - 2 * c:g})".replace(".", ","), "poly": quad(m, qa, qb, mid - 1, mid + 1),
+                            "z0": z0 + c, "z1": z1 - c, "couleur": "#9cc7dc", "cat": "vitre"})
             for nom, (qa, qb, za, zb) in {
-                "bas": (a, b, z0, z0 + 6), "haut": (a, b, z1 - 6, z1), "gauche": (a, a + 6, z0, z1), "droite": (b - 6, b, z0, z1),
-                "montant": ((a + b) / 2 + 12, (a + b) / 2 + 24, z0, z1)}.items():
-                out.append({"nom": f"{o['nom']} (châssis {nom})", "poly": quad(m, qa, qb, mid - 3, mid + 3), "z0": za, "z1": zb, "couleur": "#f4f4f2", "cat": "menuiserie"})
+                "bas": (a, b, z0, z0 + c), "haut": (a, b, z1 - c, z1), "côté 1": (a, x_v1, z0 + c, z1 - c),
+                "côté 2": (x_v2 + v2, b, z0 + c, z1 - c), "montant central": (x_mt, x_v2, z0 + c, z1 - c)}.items():
+                out.append({"nom": f"{o['nom']} (menuiserie, {nom})", "poly": quad(m, qa, qb, mid - 3.5, mid + 3.5), "z0": za, "z1": zb, "couleur": "#f4f4f2", "cat": "menuiserie"})
         else:
             couleur = "#8a6a4a" if o["nom"] == "Porte d'entrée" else "#e9e2d2"
             out.append({"nom": o["nom"], "poly": quad(m, a, b, mid - 2, mid + 2), "z0": 0, "z1": o["h"], "couleur": couleur, "cat": "porte"})
+    return out
+
+
+def debattements(m):
+    """Secteur balayé par chaque porte, au sol."""
+    out = []
+    lg, d, n = repere_mur(m)
+    for o in m["ouv"]:
+        if o["type"] != "porte":
+            continue
+        s = o["pos"] if o["charniere"] == "debut" else o["pos"] + o["larg"]
+        e = m["ep"] if o["sens"] > 0 else 0
+        hx, hy = m["p1"][0] + d[0] * s + n[0] * e, m["p1"][1] + d[1] * s + n[1] * e
+        a0 = math.atan2(d[1], d[0]) + (0 if o["charniere"] == "debut" else math.pi)
+        a1 = math.atan2(n[1] * o["sens"], n[0] * o["sens"])
+        delta = (a1 - a0 + math.pi) % (2 * math.pi) - math.pi
+        pts = [(hx, hy)] + [(hx + o["larg"] * math.cos(a0 + delta * i / 12), hy + o["larg"] * math.sin(a0 + delta * i / 12)) for i in range(13)]
+        out.append({"nom": f"Débattement — {o['nom']}", "poly": pts, "z0": 0.5, "z1": 0.8, "couleur": "#a8402c", "cat": "debattement"})
     return out
 
 
@@ -370,12 +407,12 @@ def vue_3d(geo, table):
     for m in geo["murs"]:
         for q, z0, z1 in volumes_mur(m):
             solides.append({"nom": m["nom"], "poly": q, "z0": z0, "z1": z1, "couleur": "#e8e4dc", "cat": "mur"})
-        solides += menuiseries(m)
+        solides += menuiseries(m) + debattements(m)
     solides += geo["objets"]
     for pc in geo["pieces"]:
         solides.append({"nom": pc["nom"], "poly": pc["poly"], "z0": 0, "z1": 0.5, "couleur": pc["couleur"], "cat": "sol"})
     data = {"H": geo["H"], "emprise": geo["emprise"], "solides": solides, "parametres": table, "controles": geo["controles"],
-            "pieces": [{"nom": pc["nom"], "aire": pc["aire"], "label": pc["label"]} for pc in geo["pieces"]]}
+            "pieces": [{"nom": pc["nom"], "aire": pc["aire"], "label": pc["label"], "poly": pc["poly"]} for pc in geo["pieces"]]}
     modele = (ICI / "vue3d_modele.html").read_text()
     (SORTIES / "vue3d.html").write_text(modele.replace("/*__DONNEES__*/null", json.dumps(data, ensure_ascii=False)))
 

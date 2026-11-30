@@ -2,50 +2,77 @@
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
 <style>
-  /* Mise en page : une planche d'architecte. La maquette occupe la largeur, les cotes sont dessous, en police de plan. */
+  /* Mise en page : un atelier. La maquette à gauche, le panneau des meubles à droite, les cotes dessous en police de plan. */
   :root {
     --fond: #f3f4f5; --papier: #ffffff; --encre: #1d2329; --encre-2: #5b6670; --trait: #d5dade;
-    --cote: #a8402c; --mesure: #2f6f55; --proxy: #9a6a12; --scene: #e7eaec;
+    --cote: #a8402c; --mesure: #2f6f55; --proxy: #9a6a12; --scene: #e7eaec; --alerte: #c0392b; --gene: #b7791f;
     --sans: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
     --mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
   }
   @media (prefers-color-scheme: dark) {
     :root:not([data-theme="light"]) {
       --fond: #14181c; --papier: #1c2227; --encre: #e7ebee; --encre-2: #9aa5ae; --trait: #303a42;
-      --cote: #e58a73; --mesure: #7cc4a4; --proxy: #dfb25a; --scene: #232a30; color-scheme: dark;
+      --cote: #e58a73; --mesure: #7cc4a4; --proxy: #dfb25a; --scene: #232a30; --alerte: #f0766a; --gene: #e3b25c; color-scheme: dark;
     }
   }
   :root[data-theme="dark"] {
     --fond: #14181c; --papier: #1c2227; --encre: #e7ebee; --encre-2: #9aa5ae; --trait: #303a42;
-    --cote: #e58a73; --mesure: #7cc4a4; --proxy: #dfb25a; --scene: #232a30; color-scheme: dark;
+    --cote: #e58a73; --mesure: #7cc4a4; --proxy: #dfb25a; --scene: #232a30; --alerte: #f0766a; --gene: #e3b25c; color-scheme: dark;
   }
   * { box-sizing: border-box; }
   body { background: var(--fond); color: var(--encre); font-family: var(--sans); font-size: 15px; line-height: 1.5; }
-  .page { max-width: 1100px; margin: 0 auto; padding-block: 24px 48px;
+  .page { max-width: 1280px; margin: 0 auto; padding-block: 20px 48px;
     padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
-    display: flex; flex-direction: column; gap: 24px; }
-  h1 { font-size: 26px; font-weight: 600; margin: 0; text-wrap: balance; }
-  h2 { font-size: 17px; font-weight: 600; margin: 0 0 4px; }
+    display: flex; flex-direction: column; gap: 20px; }
+  h1 { font-size: 24px; font-weight: 600; margin: 0; text-wrap: balance; }
+  h2 { font-size: 16px; font-weight: 600; margin: 0 0 4px; }
+  h3 { font-size: 11.5px; font-weight: 500; letter-spacing: .06em; text-transform: uppercase; color: var(--encre-2); margin: 0 0 6px; }
   p { margin: 0; max-width: 68ch; }
-  .sous { color: var(--encre-2); }
-  .chiffres { display: flex; flex-wrap: wrap; gap: 8px 28px; font-family: var(--mono); font-size: 13px; color: var(--encre-2); margin-top: 8px; }
+  .sous { color: var(--encre-2); font-size: 13.5px; }
+  .chiffres { display: flex; flex-wrap: wrap; gap: 4px 24px; font-family: var(--mono); font-size: 13px; color: var(--encre-2); margin-top: 6px; }
   .chiffres b { color: var(--encre); font-weight: 500; }
-  .maquette { background: var(--papier); border: 1px solid var(--trait); border-radius: 6px; overflow: hidden; }
-  .barre { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; padding: 10px 12px; border-bottom: 1px solid var(--trait); }
-  .groupe { display: flex; gap: 0; }
+  .atelier { display: grid; grid-template-columns: minmax(0, 1fr) 330px; gap: 16px; align-items: start; }
+  @media (max-width: 900px) { .atelier { grid-template-columns: minmax(0, 1fr); } }
+  .cadre { background: var(--papier); border: 1px solid var(--trait); border-radius: 6px; overflow: hidden; min-width: 0; }
+  .barre { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; padding: 10px 12px; border-bottom: 1px solid var(--trait); }
+  .groupe { display: flex; }
   .groupe button { border-radius: 0; margin-left: -1px; }
   .groupe button:first-child { border-radius: 4px 0 0 4px; margin-left: 0; }
   .groupe button:last-child { border-radius: 0 4px 4px 0; }
-  button { font: 500 13px var(--sans); color: var(--encre); background: var(--papier); border: 1px solid var(--trait); padding: 6px 12px; cursor: pointer; border-radius: 4px; }
+  button, select, input[type="text"], input[type="number"] { font: 500 13px var(--sans); color: var(--encre); background: var(--papier); border: 1px solid var(--trait); border-radius: 4px; }
+  button { padding: 6px 11px; cursor: pointer; }
   button[aria-pressed="true"] { background: var(--encre); color: var(--papier); border-color: var(--encre); }
-  button:focus-visible, input:focus-visible { outline: 2px solid var(--cote); outline-offset: 2px; }
-  label { font-size: 13px; color: var(--encre-2); display: flex; align-items: center; gap: 8px; }
-  label output { font-family: var(--mono); color: var(--encre); min-width: 6ch; }
-  input[type="range"] { width: 130px; accent-color: var(--cote); }
+  button.principal { background: var(--cote); border-color: var(--cote); color: var(--papier); }
+  button:disabled { opacity: .45; cursor: default; }
+  button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px solid var(--cote); outline-offset: 2px; }
+  select, input[type="text"], input[type="number"] { padding: 6px 8px; min-width: 0; width: 100%; }
+  input[type="number"] { font-family: var(--mono); font-weight: 400; }
+  label.ligne { font-size: 13px; color: var(--encre-2); display: flex; align-items: center; gap: 8px; }
+  label.ligne output { font-family: var(--mono); color: var(--encre); min-width: 6ch; }
+  input[type="range"] { width: 110px; accent-color: var(--cote); }
   input[type="checkbox"] { accent-color: var(--cote); }
-  #scene { width: 100%; height: clamp(320px, 62vh, 620px); display: block; background: var(--scene); touch-action: none; }
+  #scene { width: 100%; height: clamp(340px, 66vh, 680px); display: block; background: var(--scene); touch-action: none; }
   .pied { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 16px; padding: 8px 12px; border-top: 1px solid var(--trait); font-size: 13px; color: var(--encre-2); }
   .pied b { color: var(--encre); font-weight: 500; }
+  .panneau { display: flex; flex-direction: column; }
+  .bloc { padding: 12px; border-bottom: 1px solid var(--trait); display: flex; flex-direction: column; gap: 8px; }
+  .bloc:last-child { border-bottom: 0; }
+  .rang { display: flex; gap: 8px; align-items: center; }
+  .rang > * { flex: 1 1 0; }
+  .rang > button { flex: 0 0 auto; }
+  .champs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  .champ { display: flex; flex-direction: column; gap: 2px; font-size: 11.5px; color: var(--encre-2); }
+  #liste { display: flex; flex-direction: column; gap: 4px; max-height: 220px; overflow-y: auto; }
+  #liste button { display: flex; justify-content: space-between; gap: 8px; text-align: left; font-weight: 400; }
+  #liste button span:last-child { font-family: var(--mono); color: var(--encre-2); white-space: nowrap; }
+  #liste button[aria-pressed="true"] span:last-child { color: var(--papier); }
+  #liste button.alerte { border-color: var(--alerte); }
+  #liste button.gene { border-color: var(--gene); }
+  .etat { font-size: 13px; padding: 6px 8px; border-radius: 4px; border: 1px solid var(--trait); }
+  .etat.ok { color: var(--mesure); border-color: var(--mesure); }
+  .etat.alerte { color: var(--alerte); border-color: var(--alerte); }
+  .etat.gene { color: var(--gene); border-color: var(--gene); }
+  .vide { color: var(--encre-2); font-size: 13.5px; }
   .defile { overflow-x: auto; }
   table { border-collapse: collapse; width: 100%; font-size: 13.5px; }
   th { text-align: left; font-weight: 500; font-size: 11.5px; letter-spacing: .06em; text-transform: uppercase; color: var(--encre-2); padding: 6px 10px; border-bottom: 1px solid var(--trait); }
@@ -57,73 +84,123 @@
   .origine.mesure, .origine.deduit { color: var(--mesure); }
   .origine.proxy { color: var(--proxy); }
   .ecart { color: var(--cote); font-family: var(--mono); }
+  details { background: var(--papier); border: 1px solid var(--trait); border-radius: 6px; padding: 10px 12px; }
+  details summary { cursor: pointer; font-weight: 600; }
+  details[open] summary { margin-bottom: 10px; }
   .entete-table { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: end; gap: 8px 16px; margin-bottom: 8px; }
 </style>
 
 <div class="page">
   <header>
     <h1>Maquette de l'appartement</h1>
-    <p class="sous">Première version, construite à partir de tes mesures. Les cotes non mesurées sont remplacées par des valeurs réalistes, listées plus bas.</p>
     <div class="chiffres" id="chiffres"></div>
   </header>
 
-  <section class="maquette">
-    <div class="barre">
-      <div class="groupe" role="group" aria-label="Point de vue">
-        <button id="vue-3d" aria-pressed="true">Vue 3D</button>
-        <button id="vue-dessus" aria-pressed="false">Vue de dessus</button>
+  <div class="atelier">
+    <section class="cadre">
+      <div class="barre">
+        <div class="groupe" role="group" aria-label="Point de vue">
+          <button id="vue-3d" aria-pressed="true">Vue 3D</button>
+          <button id="vue-dessus" aria-pressed="false">Vue de dessus</button>
+        </div>
+        <button id="mesurer" aria-pressed="false">Mesurer</button>
+        <label class="ligne" for="coupe">Coupe des murs <input type="range" id="coupe" min="20" max="260" step="5" value="140"> <output id="coupe-val">140 cm</output></label>
+        <label class="ligne" for="equipements"><input type="checkbox" id="equipements" checked> Équipements</label>
+        <label class="ligne" for="etiquettes"><input type="checkbox" id="etiquettes" checked> Noms</label>
       </div>
-      <label for="coupe">Hauteur de coupe <input type="range" id="coupe" min="20" max="260" step="5" value="140"> <output id="coupe-val">140 cm</output></label>
-      <label for="mobilier"><input type="checkbox" id="mobilier" checked> Équipements</label>
-      <label for="etiquettes"><input type="checkbox" id="etiquettes" checked> Noms des pièces</label>
-    </div>
-    <canvas id="scene"></canvas>
-    <div class="pied">
-      <span id="selection">Clique sur un élément pour l'identifier.</span>
-      <span>Glisser : tourner · Molette ou pincer : zoomer · Clic droit ou deux doigts : déplacer</span>
-    </div>
-  </section>
+      <canvas id="scene"></canvas>
+      <div class="pied">
+        <span id="selection">Clique sur un élément pour l'identifier, ou attrape un meuble pour le déplacer.</span>
+        <span>Glisser : tourner · Molette ou pincer : zoomer · Clic droit ou deux doigts : déplacer la vue</span>
+      </div>
+    </section>
 
-  <section>
-    <h2>Là où le modèle s'écarte de tes mesures</h2>
-    <p class="sous">Le modèle doit fermer géométriquement, donc certaines cotes sont recalculées. Voici les écarts.</p>
+    <aside class="cadre panneau">
+      <div class="bloc">
+        <h3>Aménagement</h3>
+        <div class="groupe" role="group" aria-label="Variante d'aménagement">
+          <button id="var-a" aria-pressed="true">Variante A</button>
+          <button id="var-b" aria-pressed="false">Variante B</button>
+          <button id="var-c" aria-pressed="false">Variante C</button>
+        </div>
+        <span class="sous" id="sauvegarde">Chargement…</span>
+      </div>
+      <div class="bloc">
+        <h3>Ajouter un meuble</h3>
+        <div class="rang">
+          <select id="catalogue" aria-label="Type de meuble"></select>
+          <button id="ajouter" class="principal">Ajouter</button>
+        </div>
+      </div>
+      <div class="bloc">
+        <h3>Meubles posés</h3>
+        <div id="liste"></div>
+        <p class="vide" id="liste-vide">Aucun meuble pour l'instant. Choisis-en un au-dessus et clique sur Ajouter : il apparaît au milieu de la pièce, tu le glisses où tu veux.</p>
+      </div>
+      <div class="bloc" id="editeur" hidden>
+        <h3>Meuble sélectionné</h3>
+        <label class="champ" for="m-nom">Nom <input type="text" id="m-nom" maxlength="60"></label>
+        <div class="champs">
+          <label class="champ" for="m-l">Longueur (cm) <input type="number" id="m-l" min="1" max="600" step="1"></label>
+          <label class="champ" for="m-p">Profondeur <input type="number" id="m-p" min="1" max="600" step="1"></label>
+          <label class="champ" for="m-h">Hauteur <input type="number" id="m-h" min="1" max="260" step="1"></label>
+          <label class="champ" for="m-rot">Rotation (°) <input type="number" id="m-rot" min="-360" max="360" step="5"></label>
+          <label class="champ" for="m-z">Posé à (cm du sol) <input type="number" id="m-z" min="0" max="259" step="1"></label>
+        </div>
+        <div class="rang">
+          <button id="m-tourner">Tourner de 90°</button>
+          <button id="m-dupliquer">Dupliquer</button>
+          <button id="m-supprimer">Supprimer</button>
+        </div>
+        <div class="etat" id="m-etat"></div>
+        <span class="sous">Les traits rouges sur la maquette donnent l'espace libre de chaque côté. Flèches du clavier : 1 cm (10 cm avec Maj).</span>
+      </div>
+    </aside>
+  </div>
+
+  <details>
+    <summary>Là où le modèle s'écarte de tes mesures</summary>
     <div class="defile"><table id="controles"><thead><tr><th>Élément</th><th class="val">Modèle</th><th class="val">Mesuré</th><th class="val">Écart</th></tr></thead><tbody></tbody></table></div>
-  </section>
+  </details>
 
-  <section>
+  <details>
+    <summary>Cotes utilisées par le modèle</summary>
     <div class="entete-table">
-      <div><h2>Cotes utilisées</h2><p class="sous" id="compte"></p></div>
+      <p class="sous" id="compte"></p>
       <div class="groupe" role="group" aria-label="Filtre">
         <button id="filtre-tout" aria-pressed="true">Toutes</button>
         <button id="filtre-proxy" aria-pressed="false">Proxys seulement</button>
       </div>
     </div>
     <div class="defile"><table id="parametres"><thead><tr><th>Cote</th><th class="val">cm</th><th>Origine</th><th>Commentaire</th></tr></thead><tbody></tbody></table></div>
-  </section>
+  </details>
 </div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
 <script>
 const D = /*__DONNEES__*/null;
-const fr = n => String(n).replace(".", ",");
+const fr = n => String(Math.round(n * 10) / 10).replace(".", ",");
 const $ = id => document.getElementById(id);
+function basculer(ids, fn) {
+  ids.forEach((id, i) => { $(id).onclick = () => { ids.forEach(j => $(j).setAttribute("aria-pressed", String(j === id))); fn(i); }; });
+}
 
-// ---------- textes et tableaux
+// =================================================================== textes et tableaux
 const total = D.pieces.reduce((s, p) => s + p.aire, 0);
-$("chiffres").innerHTML = `<span><b>${fr(total.toFixed(1))} m²</b> au sol</span><span><b>${fr(D.H)} cm</b> sous plafond</span>` +
-  D.pieces.map(p => `<span>${p.nom} <b>${fr(p.aire.toFixed(2))} m²</b></span>`).join("");
+$("chiffres").innerHTML = `<span><b>${fr(total)} m²</b> au sol</span><span><b>${fr(D.H)} cm</b> sous plafond</span>` +
+  D.pieces.map(p => `<span>${p.nom} <b>${p.aire.toFixed(2).replace(".", ",")} m²</b></span>`).join("");
 $("controles").tBodies[0].innerHTML = D.controles.map(c => {
-  const e = c.mesure == null ? "" : fr((c.modele - c.mesure).toFixed(1));
-  return `<tr><td>${c.quoi}</td><td class="val">${fr(c.modele)}</td><td class="val">${c.mesure == null ? "non mesuré" : fr(c.mesure)}</td><td class="val ecart">${e && (c.modele > c.mesure ? "+" : "") + e}</td></tr>`;
+  const e = c.mesure == null ? "" : (c.modele > c.mesure ? "+" : "") + fr(c.modele - c.mesure);
+  return `<tr><td>${c.quoi}</td><td class="val">${fr(c.modele)}</td><td class="val">${c.mesure == null ? "non mesuré" : fr(c.mesure)}</td><td class="val ecart">${e}</td></tr>`;
 }).join("");
-const noms = { general: "Général", piece_principale: "Pièce principale", kitchenette: "Kitchenette", placard: "Placard", entree: "Entrée", salle_de_bain: "Salle de bain" };
+const nomsSections = { general: "Général", piece_principale: "Pièce principale", kitchenette: "Kitchenette", placard: "Placard", entree: "Entrée", salle_de_bain: "Salle de bain" };
 const libelle = { mesure: "mesuré", deduit: "déduit", proxy: "proxy" };
 function tableParametres(proxySeul) {
   let html = "", section = "";
   for (const p of D.parametres) {
     if (proxySeul && p.origine !== "proxy") continue;
-    if (p.section !== section) { section = p.section; html += `<tr class="section"><td colspan="4">${noms[section] || section}</td></tr>`; }
+    if (p.section !== section) { section = p.section; html += `<tr class="section"><td colspan="4">${nomsSections[section] || section}</td></tr>`; }
     html += `<tr><td>${p.nom.replace(/_/g, " ")}</td><td class="val">${fr(p.valeur)}</td><td><span class="origine ${p.origine}">${libelle[p.origine]}</span></td><td>${p.note}</td></tr>`;
   }
   $("parametres").tBodies[0].innerHTML = html;
@@ -131,13 +208,90 @@ function tableParametres(proxySeul) {
 const nbProxy = D.parametres.filter(p => p.origine === "proxy").length;
 $("compte").textContent = `${D.parametres.length - nbProxy} cotes mesurées ou déduites, ${nbProxy} proxys.`;
 tableParametres(false);
-function basculer(a, b, fn) {
-  $(a).onclick = () => { $(a).setAttribute("aria-pressed", "true"); $(b).setAttribute("aria-pressed", "false"); fn(true); };
-  $(b).onclick = () => { $(b).setAttribute("aria-pressed", "true"); $(a).setAttribute("aria-pressed", "false"); fn(false); };
-}
-basculer("filtre-tout", "filtre-proxy", tout => tableParametres(!tout));
+basculer(["filtre-tout", "filtre-proxy"], i => tableParametres(i === 1));
 
-// ---------- scène 3D (unités : mètres ; plan y → -z, hauteur → y)
+// =================================================================== géométrie 2D (cm)
+const OBSTACLES = D.solides.filter(o => !["sol", "dalle", "debattement"].includes(o.cat));
+const DEBATTEMENTS = D.solides.filter(o => o.cat === "debattement");
+function polyMeuble(m) {
+  const a = m.rot * Math.PI / 180, c = Math.cos(a), s = Math.sin(a), hl = m.l / 2, hp = m.p / 2;
+  return [[-hl, -hp], [hl, -hp], [hl, hp], [-hl, hp]].map(([u, v]) => [m.x + u * c - v * s, m.y + u * s + v * c]);
+}
+// Axes séparateurs : null si les polygones convexes ne se chevauchent pas, sinon le plus petit déplacement qui sort A de B.
+function chevauche(A, B) {
+  let mieux = null;
+  for (const P of [A, B]) for (let i = 0; i < P.length; i++) {
+    const [x1, y1] = P[i], [x2, y2] = P[(i + 1) % P.length];
+    let nx = y2 - y1, ny = x1 - x2; const L = Math.hypot(nx, ny); if (L < 1e-9) continue; nx /= L; ny /= L;
+    let a0 = Infinity, a1 = -Infinity, b0 = Infinity, b1 = -Infinity;
+    for (const [x, y] of A) { const d = x * nx + y * ny; if (d < a0) a0 = d; if (d > a1) a1 = d; }
+    for (const [x, y] of B) { const d = x * nx + y * ny; if (d < b0) b0 = d; if (d > b1) b1 = d; }
+    const o1 = a1 - b0, o2 = b1 - a0;
+    if (o1 <= 0.15 || o2 <= 0.15) return null;
+    const prof = Math.min(o1, o2);
+    if (!mieux || prof < mieux.prof) mieux = { nx: o1 < o2 ? -nx : nx, ny: o1 < o2 ? -ny : ny, prof };
+  }
+  return mieux;
+}
+const memeHauteur = (m, o) => m.z < o.z1 - 0.5 && m.z + m.h > o.z0 + 0.5;
+const tapis = m => m.h <= 3;
+function dedans(pt, poly) {
+  let c = false;
+  for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+    const [xi, yi] = poly[i], [xj, yj] = poly[j];
+    if ((yi > pt[1]) !== (yj > pt[1]) && pt[0] < (xj - xi) * (pt[1] - yi) / (yj - yi) + xi) c = !c;
+  }
+  return c;
+}
+function diagnostiquer(m) {
+  const P = polyMeuble(m), heurts = new Set(), genes = new Set();
+  if (!tapis(m)) {
+    for (const o of OBSTACLES) if (memeHauteur(m, o) && chevauche(P, o.poly)) heurts.add(o.nom);
+    for (const n of meubles) if (n !== m && !tapis(n) && memeHauteur(m, { z0: n.z, z1: n.z + n.h }) && chevauche(P, polyMeuble(n))) heurts.add(n.nom);
+    if (m.z < 205) for (const o of DEBATTEMENTS) if (chevauche(P, o.poly)) genes.add(o.nom.replace("Débattement — ", ""));
+  }
+  const hors = !D.pieces.some(p => dedans([m.x, m.y], p.poly));
+  return { heurts: [...heurts], genes: [...genes], hors };
+}
+// Quand on pousse un meuble dans un mur, il s'arrête contre le mur au lieu de le traverser.
+function plaquer(m) {
+  if (tapis(m)) return;
+  for (let tour = 0; tour < 4; tour++) {
+    let bouge = false;
+    const P = polyMeuble(m);
+    for (const o of OBSTACLES) {
+      if (!memeHauteur(m, o)) continue;
+      const c = chevauche(P, o.poly);
+      if (c && c.prof < 25) { m.x += c.nx * c.prof; m.y += c.ny * c.prof; bouge = true; break; }
+    }
+    if (!bouge) break;
+  }
+  m.x = Math.round(m.x * 10) / 10; m.y = Math.round(m.y * 10) / 10;
+}
+const libre = m => tapis(m) || !OBSTACLES.some(o => memeHauteur(m, o) && chevauche(polyMeuble(m), o.poly));
+// Si la place visée est libre, le meuble y va (même dans une autre pièce) ; sinon il avance par petits pas et glisse le long des murs.
+function deplacerVers(m, x, y) {
+  if (libre({ ...m, x, y })) { m.x = x; m.y = y; return; }
+  const dx = x - m.x, dy = y - m.y, n = Math.max(1, Math.ceil(Math.hypot(dx, dy) / 4));
+  for (let i = 0; i < n; i++) { m.x += dx / n; m.y += dy / n; plaquer(m); }
+}
+function distanceLibre(p, d, m) {
+  let t = Infinity;
+  const tester = poly => {
+    for (let i = 0; i < poly.length; i++) {
+      const [ax, ay] = poly[i], [bx, by] = poly[(i + 1) % poly.length];
+      const ex = bx - ax, ey = by - ay, det = ex * d[1] - ey * d[0];
+      if (Math.abs(det) < 1e-9) continue;
+      const tt = (ex * (ay - p[1]) - ey * (ax - p[0])) / det, u = (d[0] * (ay - p[1]) - d[1] * (ax - p[0])) / det;
+      if (tt > -0.2 && u >= -1e-6 && u <= 1 + 1e-6 && tt < t) t = Math.max(0, tt);
+    }
+  };
+  for (const o of OBSTACLES) if (memeHauteur(m, o)) tester(o.poly);
+  for (const n of meubles) if (n !== m && !tapis(n) && memeHauteur(m, { z0: n.z, z1: n.z + n.h })) tester(polyMeuble(n));
+  return t;
+}
+
+// =================================================================== scène 3D (mètres ; plan y → -z, hauteur → y)
 const toile = $("scene");
 const rendu = new THREE.WebGLRenderer({ canvas: toile, antialias: true });
 rendu.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
@@ -151,102 +305,290 @@ const controle = new THREE.OrbitControls(camera, toile);
 controle.enableDamping = true; controle.dampingFactor = 0.12; controle.maxPolarAngle = Math.PI / 2 - 0.02;
 scene.add(new THREE.HemisphereLight(0xffffff, 0x8a8f96, 0.85));
 const soleil = new THREE.DirectionalLight(0xffffff, 0.55); soleil.position.set(-4, 8, 3); scene.add(soleil);
+const V = (x, y, z) => new THREE.Vector3(x / 100, z / 100, -y / 100);
 
 const materiaux = {};
 function materiau(o) {
   const cle = o.couleur + o.cat;
-  if (!materiaux[cle]) materiaux[cle] = new THREE.MeshLambertMaterial(
-    o.cat === "vitre" ? { color: o.couleur, transparent: true, opacity: 0.45 } : { color: o.couleur });
+  if (!materiaux[cle]) materiaux[cle] =
+    o.cat === "vitre" ? new THREE.MeshLambertMaterial({ color: o.couleur, transparent: true, opacity: 0.45 }) :
+    o.cat === "debattement" ? new THREE.MeshBasicMaterial({ color: o.couleur, transparent: true, opacity: 0.16, depthWrite: false }) :
+    new THREE.MeshLambertMaterial({ color: o.couleur });
   return materiaux[cle];
 }
 const matChape = new THREE.MeshBasicMaterial({ color: 0x3b4147 });
-const groupe = new THREE.Group(); scene.add(groupe);
-const equipements = ["mobilier"];
-function construire(coupe) {
-  while (groupe.children.length) { const m = groupe.children.pop(); m.geometry.dispose(); }
+const gFixe = new THREE.Group(), gMeubles = new THREE.Group(), gAides = new THREE.Group();
+scene.add(gFixe, gMeubles, gAides);
+function vider(g) { while (g.children.length) { const m = g.children.pop(); if (m.geometry && !m.isSprite) m.geometry.dispose(); } }
+function prisme(poly, z0, z1) {
+  const g = new THREE.ExtrudeGeometry(new THREE.Shape(poly.map(([x, y]) => new THREE.Vector2(x / 100, y / 100))), { depth: (z1 - z0) / 100, bevelEnabled: false });
+  g.rotateX(-Math.PI / 2); g.translate(0, z0 / 100, 0); return g;
+}
+function construireFixe() {
+  const coupe = +$("coupe").value, avecEquip = $("equipements").checked;
+  vider(gFixe);
   for (const o of D.solides) {
-    const fixe = o.cat === "sol" || o.cat === "dalle";
-    if (!fixe && o.z0 >= coupe) continue;
-    if (equipements.includes(o.cat) && !$("mobilier").checked) continue;
-    const z1 = fixe ? o.z1 : Math.min(o.z1, coupe);
-    const forme = new THREE.Shape(o.poly.map(([x, y]) => new THREE.Vector2(x / 100, y / 100)));
-    const geo = new THREE.ExtrudeGeometry(forme, { depth: (z1 - o.z0) / 100, bevelEnabled: false });
-    geo.rotateX(-Math.PI / 2); geo.translate(0, o.z0 / 100, 0);
-    const maille = new THREE.Mesh(geo, materiau(o));
-    maille.userData.nom = o.nom;
-    groupe.add(maille);
-    if (o.cat === "mur") {  // dessus des murs en sombre, comme les murs pochés d'un plan
-      const chape = new THREE.ExtrudeGeometry(forme, { depth: 0.004, bevelEnabled: false });
-      chape.rotateX(-Math.PI / 2); chape.translate(0, z1 / 100, 0);
-      const c = new THREE.Mesh(chape, matChape); c.userData.nom = o.nom; groupe.add(c);
-    }
+    const sol = o.cat === "sol" || o.cat === "dalle" || o.cat === "debattement";
+    if (!sol && o.z0 >= coupe) continue;
+    if (o.cat === "mobilier" && !avecEquip) continue;
+    const z1 = sol ? o.z1 : Math.min(o.z1, coupe);
+    const maille = new THREE.Mesh(prisme(o.poly, o.z0, z1), materiau(o));
+    maille.userData.nom = o.nom; gFixe.add(maille);
+    if (o.cat === "mur") { const c = new THREE.Mesh(prisme(o.poly, z1, z1 + 0.4), matChape); c.userData.nom = o.nom; gFixe.add(c); }
   }
 }
 
-// Noms des pièces
-const etiquettes = new THREE.Group(); scene.add(etiquettes);
-function etiqueter() {
-  while (etiquettes.children.length) etiquettes.remove(etiquettes.children[0]);
-  const style = getComputedStyle(document.documentElement);
+// Étiquettes : un petit panneau de texte toujours face à la caméra
+function etiquette(largeur) {
+  const c = document.createElement("canvas"); c.width = 512; c.height = 160;
+  const tex = new THREE.CanvasTexture(c);
+  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, depthTest: false, transparent: true }));
+  s.scale.set(largeur, largeur * 160 / 512, 1); s.renderOrder = 10;
+  s.ecrire = (l1, l2, fond) => {
+    const g = c.getContext("2d"); g.clearRect(0, 0, 512, 160); g.textAlign = "center";
+    if (fond) { g.fillStyle = fond; g.fillRect(96, 36, 320, 88); g.fillStyle = "#ffffff"; g.font = "500 62px 'IBM Plex Mono', ui-monospace, monospace"; g.fillText(l1, 256, 102); }
+    else { g.fillStyle = "#1d2329"; g.font = "600 44px 'IBM Plex Sans', system-ui, sans-serif"; g.fillText(l1, 256, 64);
+      g.font = "500 38px 'IBM Plex Mono', ui-monospace, monospace"; g.fillText(l2 || "", 256, 122); }
+    tex.needsUpdate = true;
+  };
+  return s;
+}
+const gNoms = new THREE.Group(); scene.add(gNoms);
+function nommerPieces() {
+  vider(gNoms);
   for (const p of D.pieces) {
     if (p.nom === "Placard") continue;
-    const c = document.createElement("canvas"); c.width = 512; c.height = 160;
-    const g = c.getContext("2d");
-    g.font = "600 44px 'IBM Plex Sans', system-ui, sans-serif"; g.textAlign = "center"; g.fillStyle = "#1d2329";
-    g.fillText(p.nom, 256, 64);
-    g.font = "500 38px 'IBM Plex Mono', ui-monospace, monospace";
-    g.fillText(fr(p.aire.toFixed(2)) + " m²", 256, 122);
-    const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), depthTest: false }));
-    s.scale.set(1.5, 0.47, 1); s.position.set(p.label[0] / 100, 0.35, -p.label[1] / 100); s.renderOrder = 5;
-    etiquettes.add(s);
+    const s = etiquette(1.5); s.ecrire(p.nom, p.aire.toFixed(2).replace(".", ",") + " m²");
+    s.position.copy(V(p.label[0], p.label[1], 35)); gNoms.add(s);
   }
 }
 
-// Points de vue
+// =================================================================== meubles
+const CATALOGUE = [
+  ["Lit 140 × 190", 140, 190, 45, "#8fa3b8"], ["Lit 160 × 200", 160, 200, 45, "#8fa3b8"], ["Lit 90 × 190", 90, 190, 45, "#8fa3b8"],
+  ["Canapé 2 places", 150, 85, 80, "#9c8f7a"], ["Canapé convertible", 190, 90, 85, "#9c8f7a"], ["Fauteuil", 75, 80, 80, "#9c8f7a"],
+  ["Table 120 × 70", 120, 70, 75, "#b08a5e"], ["Table bistrot 60 × 60", 60, 60, 75, "#b08a5e"], ["Bureau 120 × 60", 120, 60, 75, "#b08a5e"],
+  ["Chaise", 45, 50, 85, "#7d6a55"], ["Armoire 100 × 60", 100, 60, 200, "#c9bfa9"], ["Commode", 80, 45, 85, "#c9bfa9"],
+  ["Bibliothèque 80 × 30", 80, 30, 180, "#c9bfa9"], ["Meuble TV", 120, 40, 45, "#c9bfa9"], ["Table de chevet", 40, 35, 50, "#c9bfa9"],
+  ["Réfrigérateur", 60, 60, 170, "#cfd4d8"], ["Lave-linge", 60, 60, 85, "#cfd4d8"], ["Étagère murale", 80, 25, 3, "#b08a5e"],
+  ["Tapis 160 × 230", 160, 230, 1, "#a89bb5"], ["Meuble sur mesure", 60, 60, 60, "#a3b39a"],
+];
+$("catalogue").innerHTML = CATALOGUE.map((c, i) => `<option value="${i}">${c[0]}</option>`).join("");
+let meubles = [], selection = null, variante = "a";
+const parId = id => meubles.find(m => m.id === id);
+const nombre = (v, min, max, defaut) => { const n = Number(v); return Number.isFinite(n) ? Math.min(max, Math.max(min, n)) : defaut; };
+function assainir(liste) {  // les données stockées ne sont jamais prises telles quelles
+  return (Array.isArray(liste) ? liste : []).slice(0, 60).map((m, i) => ({
+    id: String(m.id || "m" + i + Date.now()).slice(0, 40), nom: String(m.nom || "Meuble").slice(0, 60),
+    l: nombre(m.l, 1, 600, 60), p: nombre(m.p, 1, 600, 60), h: nombre(m.h, 1, 260, 60),
+    x: nombre(m.x, -100, 800, 180), y: nombre(m.y, -100, 400, 140), z: nombre(m.z, 0, 259, 0), rot: nombre(m.rot, -360, 360, 0),
+    couleur: /^#[0-9a-f]{6}$/i.test(m.couleur) ? m.couleur : "#a3b39a" }));
+}
+const matEtat = { ok: null, alerte: new THREE.MeshLambertMaterial({ color: 0xd9483b }), gene: new THREE.MeshLambertMaterial({ color: 0xe0a23a }) };
+const matContour = new THREE.LineBasicMaterial({ color: 0xa8402c });
+const matTrait = new THREE.LineBasicMaterial({ color: 0xa8402c, depthTest: false });
+function etatDe(d) { return d.heurts.length || d.hors ? "alerte" : d.genes.length ? "gene" : "ok"; }
+function dessinerMeubles() {
+  vider(gMeubles);
+  for (const m of meubles) {
+    const etat = etatDe(diagnostiquer(m));
+    const geo = new THREE.BoxGeometry(m.l / 100, m.h / 100, m.p / 100);
+    const maille = new THREE.Mesh(geo, matEtat[etat] || new THREE.MeshLambertMaterial({ color: m.couleur }));
+    maille.position.copy(V(m.x, m.y, m.z + m.h / 2)); maille.rotation.y = m.rot * Math.PI / 180;
+    maille.userData = { id: m.id, nom: m.nom }; gMeubles.add(maille);
+    if (m.id === selection) {
+      const c = new THREE.LineSegments(new THREE.EdgesGeometry(geo), matContour);
+      c.position.copy(maille.position); c.rotation.copy(maille.rotation); c.scale.setScalar(1.01); gMeubles.add(c);
+    }
+  }
+  dessinerAides(); dessinerListe();
+}
+const etiquettesDist = [0, 1, 2, 3].map(() => etiquette(0.8));
+function dessinerAides() {
+  vider(gAides);
+  const m = parId(selection); if (!m || tapis(m)) return;
+  const a = m.rot * Math.PI / 180, c = Math.cos(a), s = Math.sin(a), h = Math.min(m.z + m.h, 259) + 2;
+  [[1, 0, m.l / 2], [-1, 0, m.l / 2], [0, 1, m.p / 2], [0, -1, m.p / 2]].forEach(([u, v, demi], i) => {
+    const d = [u * c - v * s, u * s + v * c], p = [m.x + d[0] * demi, m.y + d[1] * demi];
+    const t = distanceLibre(p, d, m); if (!Number.isFinite(t) || t < 0.5) return;
+    const q = [p[0] + d[0] * t, p[1] + d[1] * t];
+    const l = new THREE.Line(new THREE.BufferGeometry().setFromPoints([V(p[0], p[1], h), V(q[0], q[1], h)]), matTrait); l.renderOrder = 9; gAides.add(l);
+    const e = etiquettesDist[i]; e.ecrire(fr(t), "", "#a8402c"); e.position.copy(V((p[0] + q[0]) / 2, (p[1] + q[1]) / 2, h + 4)); gAides.add(e);
+  });
+}
+function dessinerListe() {
+  const liste = $("liste"); liste.textContent = "";
+  $("liste-vide").hidden = meubles.length > 0;
+  for (const m of meubles) {
+    const b = document.createElement("button"), n = document.createElement("span"), d = document.createElement("span");
+    n.textContent = m.nom; d.textContent = `${fr(m.l)} × ${fr(m.p)} × ${fr(m.h)}`;
+    b.append(n, d); b.setAttribute("aria-pressed", String(m.id === selection));
+    const etat = etatDe(diagnostiquer(m)); if (etat !== "ok") b.classList.add(etat);
+    b.onclick = () => selectionner(m.id); liste.append(b);
+  }
+  const m = parId(selection); $("editeur").hidden = !m; if (!m) return;
+  const champs = { "m-nom": m.nom, "m-l": m.l, "m-p": m.p, "m-h": m.h, "m-rot": m.rot, "m-z": m.z };
+  for (const [id, v] of Object.entries(champs)) if (document.activeElement !== $(id)) $(id).value = v;
+  const diag = diagnostiquer(m), etat = etatDe(diag), e = $("m-etat");
+  e.className = "etat " + etat;
+  e.textContent = diag.hors ? "Hors de l'appartement." : diag.heurts.length ? "Chevauche : " + diag.heurts.join(", ") + "." :
+    diag.genes.length ? "Gêne l'ouverture : " + diag.genes.join(", ") + "." : "Ça passe, rien ne se chevauche.";
+}
+function selectionner(id) { selection = id; dessinerMeubles(); }
+function modifie() { dessinerMeubles(); sauver(); }
+$("ajouter").onclick = () => {
+  const [nom, l, p, h, couleur] = CATALOGUE[+$("catalogue").value];
+  const m = { id: "m" + Date.now().toString(36), nom, l, p, h, x: 190, y: 140, z: nom === "Étagère murale" ? 150 : 0, rot: 0, couleur };
+  meubles.push(m); selection = m.id; modifie();
+};
+for (const [id, cle] of [["m-l", "l"], ["m-p", "p"], ["m-h", "h"], ["m-rot", "rot"], ["m-z", "z"]]) $(id).oninput = e => {
+  const m = parId(selection); if (!m || e.target.value === "") return;
+  const lim = { l: [1, 600], p: [1, 600], h: [1, 260], rot: [-360, 360], z: [0, 259] }[cle];
+  m[cle] = nombre(e.target.value, lim[0], lim[1], m[cle]); modifie();
+};
+$("m-nom").oninput = e => { const m = parId(selection); if (m) { m.nom = e.target.value.slice(0, 60) || "Meuble"; modifie(); } };
+$("m-tourner").onclick = () => { const m = parId(selection); if (m) { m.rot = (m.rot + 90) % 360; plaquer(m); modifie(); } };
+$("m-dupliquer").onclick = () => { const m = parId(selection); if (!m) return;
+  const n = { ...m, id: "m" + Date.now().toString(36), x: m.x + 20, y: m.y - 20 }; meubles.push(n); selection = n.id; modifie(); };
+$("m-supprimer").onclick = () => { meubles = meubles.filter(m => m.id !== selection); selection = null; modifie(); };
+addEventListener("keydown", e => {
+  const m = parId(selection); if (!m || /INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)) return;
+  const pas = e.shiftKey ? 10 : 1, d = { ArrowLeft: [-pas, 0], ArrowRight: [pas, 0], ArrowUp: [0, pas], ArrowDown: [0, -pas] }[e.key];
+  if (d) { m.x += d[0]; m.y += d[1]; e.preventDefault(); modifie(); }
+  else if (e.key === "r" || e.key === "R") $("m-tourner").onclick();
+  else if (e.key === "Delete") $("m-supprimer").onclick();
+});
+
+// =================================================================== enregistrement
+let base = null, minuterie = null, ecriture = false, enAttente = false;
+const cleLocale = () => "amenagement-" + variante;
+function annoncer(t) { $("sauvegarde").textContent = t; }
+function lireLocal() { try { return assainir(JSON.parse(localStorage.getItem(cleLocale()) || "[]")); } catch (e) { return []; } }
+function sauver() {
+  try { localStorage.setItem(cleLocale(), JSON.stringify(meubles)); } catch (e) {}
+  if (!base) { annoncer("Enregistré sur cet appareil seulement."); return; }
+  annoncer("Enregistrement…"); clearTimeout(minuterie); minuterie = setTimeout(ecrire, 700);
+}
+async function ecrire() {
+  if (ecriture) { enAttente = true; return; }
+  ecriture = true; const cible = variante;
+  try { await base.doc("amenagements/" + cible).set({ meubles: JSON.parse(JSON.stringify(meubles)), maj: Date.now() }); annoncer("Enregistré."); }
+  catch (e) { annoncer("Enregistré sur cet appareil seulement (l'enregistrement partagé a été refusé)."); }
+  ecriture = false; if (enAttente) { enAttente = false; ecrire(); }
+}
+async function charger() {
+  selection = null; meubles = lireLocal(); dessinerMeubles();
+  if (!base) { annoncer("Enregistré sur cet appareil seulement."); return; }
+  const cible = variante; annoncer("Chargement…");
+  try {
+    const doc = await base.doc("amenagements/" + cible).get();
+    if (cible !== variante) return;
+    const d = doc.exists ? doc.data() : null;
+    if (d && Array.isArray(d.meubles)) { meubles = assainir(d.meubles); dessinerMeubles(); }
+    annoncer("Enregistré.");
+  } catch (e) { annoncer("Enregistré sur cet appareil seulement."); }
+}
+basculer(["var-a", "var-b", "var-c"], i => { variante = "abc"[i]; charger(); });
+
+// =================================================================== points de vue
 function cadrer() {
   const l = toile.clientWidth, h = toile.clientHeight; if (!l || !h) return;
   rendu.setSize(l, h, false);
   persp.aspect = l / h; persp.updateProjectionMatrix();
-  const demiL = (ex1 - ex0) / 2 + 0.4, demiH = (ey1 - ey0) / 2 + 0.4;
-  const k = Math.max(demiL / (l / h), demiH);
+  const k = Math.max(((ex1 - ex0) / 2 + 0.4) / (l / h), (ey1 - ey0) / 2 + 0.4);
   ortho.left = -k * l / h; ortho.right = k * l / h; ortho.top = k; ortho.bottom = -k; ortho.updateProjectionMatrix();
 }
 function vue3d() {
-  camera = persp; controle.object = camera; controle.enableRotate = true;
+  camera = persp; controle.object = camera; controle.enableRotate = true; persp.up.set(0, 1, 0);
+  controle.mouseButtons.LEFT = THREE.MOUSE.ROTATE; controle.touches.ONE = THREE.TOUCH.ROTATE;
   const recul = toile.clientWidth < 600 ? 13 : 8.5;
   camera.position.set(centre.x - recul * 0.12, recul * 0.92, centre.z + recul * 0.5);
   controle.target.copy(centre); controle.update();
 }
 function vueDessus() {
   camera = ortho; controle.object = camera; controle.enableRotate = false;
+  controle.mouseButtons.LEFT = THREE.MOUSE.PAN; controle.touches.ONE = THREE.TOUCH.PAN;
   camera.zoom = 1; camera.up.set(0, 0, -1);
   camera.position.set(centre.x, 20, centre.z); camera.lookAt(centre.x, 0, centre.z);
   controle.target.set(centre.x, 0, centre.z); camera.updateProjectionMatrix(); controle.update();
 }
-basculer("vue-3d", "vue-dessus", t => { if (t) { persp.up.set(0, 1, 0); vue3d(); } else vueDessus(); });
+basculer(["vue-3d", "vue-dessus"], i => (i ? vueDessus() : vue3d()));
+function couleurFond() { scene.background = new THREE.Color(getComputedStyle(document.documentElement).getPropertyValue("--scene").trim()); }
+$("coupe").oninput = e => { $("coupe-val").textContent = e.target.value + " cm"; construireFixe(); };
+$("equipements").onchange = construireFixe;
+$("etiquettes").onchange = e => { gNoms.visible = e.target.checked; };
 
-function couleurFond() {
-  scene.background = new THREE.Color(getComputedStyle(document.documentElement).getPropertyValue("--scene").trim());
-}
-$("coupe").oninput = e => { $("coupe-val").textContent = e.target.value + " cm"; construire(+e.target.value); };
-$("mobilier").onchange = () => construire(+$("coupe").value);
-$("etiquettes").onchange = e => { etiquettes.visible = e.target.checked; };
-
-// Identification au clic
-const rayon = new THREE.Raycaster(); let appui = null;
-toile.addEventListener("pointerdown", e => { appui = [e.clientX, e.clientY]; });
-toile.addEventListener("pointerup", e => {
-  if (!appui || Math.hypot(e.clientX - appui[0], e.clientY - appui[1]) > 5) return;
+// =================================================================== souris et doigts
+const rayon = new THREE.Raycaster(), planSol = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
+let geste = null;
+const mesure = { actif: false, points: [], trait: null, texte: etiquette(0.9) };
+function viser(e) {
   const r = toile.getBoundingClientRect();
   rayon.setFromCamera(new THREE.Vector2((e.clientX - r.left) / r.width * 2 - 1, -(e.clientY - r.top) / r.height * 2 + 1), camera);
-  const touche = rayon.intersectObjects(groupe.children)[0];
-  $("selection").innerHTML = touche ? `Sélection : <b>${touche.object.userData.nom}</b>` : "Clique sur un élément pour l'identifier.";
+}
+function pointSol() { const p = new THREE.Vector3(); return rayon.ray.intersectPlane(planSol, p) ? [p.x * 100, -p.z * 100] : null; }
+function aimanter(p) {  // un point de mesure s'accroche aux angles des murs et des meubles
+  let mieux = p, d = 6;
+  const essayer = poly => { for (const q of poly) { const dd = Math.hypot(q[0] - p[0], q[1] - p[1]); if (dd < d) { d = dd; mieux = q; } } };
+  OBSTACLES.forEach(o => essayer(o.poly)); meubles.forEach(m => essayer(polyMeuble(m)));
+  return mieux;
+}
+function dessinerMesure() {
+  if (mesure.trait) { scene.remove(mesure.trait); mesure.trait.geometry.dispose(); mesure.trait = null; }
+  scene.remove(mesure.texte);
+  if (mesure.points.length < 2) return;
+  const [a, b] = mesure.points;
+  mesure.trait = new THREE.Line(new THREE.BufferGeometry().setFromPoints([V(a[0], a[1], 3), V(b[0], b[1], 3)]), matTrait); mesure.trait.renderOrder = 9;
+  mesure.texte.ecrire(fr(Math.hypot(b[0] - a[0], b[1] - a[1])), "", "#1d2329"); mesure.texte.position.copy(V((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, 14));
+  scene.add(mesure.trait, mesure.texte);
+}
+$("mesurer").onclick = () => {
+  mesure.actif = !mesure.actif; $("mesurer").setAttribute("aria-pressed", String(mesure.actif)); mesure.points = []; dessinerMesure();
+  $("selection").textContent = mesure.actif ? "Mesure : clique deux points au sol. Le point s'accroche aux angles." : "Clique sur un élément pour l'identifier, ou attrape un meuble pour le déplacer.";
+};
+toile.addEventListener("pointerdown", e => {
+  if (e.button !== 0) return;
+  viser(e); geste = { type: "clic", x: e.clientX, y: e.clientY };
+  if (mesure.actif) return;
+  const touche = rayon.intersectObjects(gMeubles.children.filter(o => o.isMesh))[0];
+  if (!touche) return;
+  const m = parId(touche.object.userData.id), p = pointSol(); if (!m || !p) return;
+  if (selection !== m.id) selectionner(m.id);
+  geste = { type: "glisser", id: m.id, dx: m.x - p[0], dy: m.y - p[1] };
+  controle.enabled = false; toile.setPointerCapture(e.pointerId);
+}, { capture: true });
+toile.addEventListener("pointermove", e => {
+  if (!geste || geste.type !== "glisser") return;
+  viser(e); const p = pointSol(), m = parId(geste.id); if (!p || !m) return;
+  deplacerVers(m, Math.round(p[0] + geste.dx), Math.round(p[1] + geste.dy)); dessinerMeubles();
 });
+toile.addEventListener("pointerup", e => {
+  const g = geste; geste = null; if (!g) return;
+  if (g.type === "glisser") { controle.enabled = true; sauver(); return; }
+  if (Math.hypot(e.clientX - g.x, e.clientY - g.y) > 5) return;
+  viser(e);
+  if (mesure.actif) {
+    const p = pointSol(); if (!p) return;
+    if (mesure.points.length >= 2) mesure.points = [];
+    mesure.points.push(aimanter(p)); dessinerMesure();
+    if (mesure.points.length === 2) $("selection").textContent = `Distance : ${fr(Math.hypot(mesure.points[1][0] - mesure.points[0][0], mesure.points[1][1] - mesure.points[0][1]))} cm.`;
+    return;
+  }
+  const touche = rayon.intersectObjects(gFixe.children)[0];
+  if (selection) selectionner(null);
+  $("selection").textContent = touche ? "Sélection : " + touche.object.userData.nom : "Clique sur un élément pour l'identifier, ou attrape un meuble pour le déplacer.";
+});
+toile.addEventListener("pointercancel", () => { if (geste && geste.type === "glisser") controle.enabled = true; geste = null; });
 
-couleurFond(); construire(+$("coupe").value); etiqueter(); cadrer(); vue3d();
+// =================================================================== démarrage
+couleurFond(); construireFixe(); nommerPieces(); cadrer(); vue3d(); charger();
 new ResizeObserver(cadrer).observe(toile);
 matchMedia("(prefers-color-scheme: dark)").addEventListener("change", couleurFond);
 new MutationObserver(couleurFond).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
-if (document.fonts && document.fonts.ready) document.fonts.ready.then(etiqueter);
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(nommerPieces);
 (function boucle() { requestAnimationFrame(boucle); controle.update(); rendu.render(scene, camera); })();
+(async () => {
+  try { base = window.claude && window.claude.use ? await window.claude.use("db") : null; } catch (e) { base = null; }
+  if (base) charger();
+})();
 </script>
