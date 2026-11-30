@@ -28,6 +28,7 @@ D = json.loads((RACINE / "sorties" / "scene.json").read_text())
 H = D["H"]
 ESSAI = "--essai" in sys.argv
 EXPORT_SEUL = "--export" in sys.argv   # ne refait que les fichiers 3D (.blend et .glb), sans calculer d'image
+CUISSON = "--cuisson" in sys.argv       # calcule l'éclairage une fois pour toutes, pour la visite à pied de la page
 CHOIX = [a for a in sys.argv[1:] if not a.startswith("--")]
 
 
@@ -92,6 +93,11 @@ def texture(nom, fichier, taille_m, rugosite, axes="xy"):
         return MATS[nom]
     m = principe(nom, "#ffffff", rugosite)
     nt = m.node_tree
+    if CUISSON:
+        img = nt.nodes.new("ShaderNodeTexImage")
+        img.image = bpy.data.images.load(str(TEX / fichier))
+        nt.links.new(img.outputs["Color"], nt.nodes["Principled BSDF"].inputs["Base Color"])
+        return m
     coord = nt.nodes.new("ShaderNodeTexCoord")
     sep = nt.nodes.new("ShaderNodeSeparateXYZ")
     comb = nt.nodes.new("ShaderNodeCombineXYZ")
@@ -195,13 +201,14 @@ def materiau(o):
 
 
 # ---------------------------------------------------------------- géométrie
-def objet(nom, bm, mat, lisse=False, biseau=0.0):
+def objet(nom, bm, mat, lisse=False, biseau=0.0, cat="mobilier"):
     me = bpy.data.meshes.new(nom)
     bm.to_mesh(me)
     bm.free()
     if lisse:
         me.polygons.foreach_set("use_smooth", [True] * len(me.polygons))
     ob = bpy.data.objects.new(nom, me)
+    ob["cat"] = cat
     bpy.context.scene.collection.objects.link(ob)
     ob.data.materials.append(mat)
     if biseau:
@@ -210,7 +217,7 @@ def objet(nom, bm, mat, lisse=False, biseau=0.0):
     return ob
 
 
-def prisme(nom, poly, z0, z1, mat, trous=(), biseau=0.0):
+def prisme(nom, poly, z0, z1, mat, trous=(), biseau=0.0, cat="mobilier"):
     """Polygone (en cm, avec trous éventuels) extrudé entre z0 et z1."""
     boucles = [poly] + list(trous)
     bm = bmesh.new()
@@ -232,7 +239,7 @@ def prisme(nom, poly, z0, z1, mat, trous=(), biseau=0.0):
                 pass
     bmesh.ops.dissolve_limit(bm, angle_limit=0.002, verts=bm.verts, edges=bm.edges)
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
-    return objet(nom, bm, mat, biseau=biseau)
+    return objet(nom, bm, mat, biseau=biseau, cat=cat)
 
 
 def coque(o, mat):
@@ -285,10 +292,10 @@ def poignees(o):
     for s in (-1, 1):
         base = (libre[0] + u[0] * 7, libre[1] + u[1] * 7)
         dec = lambda d: (base[0] + n[0] * s * d, base[1] + n[1] * s * d)
-        prisme("Plaque de poignée", rect_oriente(dec(ep / 2 + 0.3), u, n, 4, 0.6), 96, 114, alu)
-        prisme("Tige de poignée", rect_oriente(dec(ep / 2 + 2.3), u, n, 1.8, 4), 104.1, 105.9, alu)
+        prisme("Plaque de poignée", rect_oriente(dec(ep / 2 + 0.3), u, n, 4, 0.6), 96, 114, alu, cat="poignee")
+        prisme("Tige de poignée", rect_oriente(dec(ep / 2 + 2.3), u, n, 1.8, 4), 104.1, 105.9, alu, cat="poignee")
         centre = (dec(ep / 2 + 4.6)[0] + u[0] * 5, dec(ep / 2 + 4.6)[1] + u[1] * 5)
-        prisme("Béquille", rect_oriente(centre, u, n, 12, 1.8), 104.1, 105.9, alu, biseau=0.004)
+        prisme("Béquille", rect_oriente(centre, u, n, 12, 1.8), 104.1, 105.9, alu, biseau=0.004, cat="poignee")
 
 
 def plinthes(piece, portes):
@@ -324,13 +331,15 @@ def plinthes(piece, portes):
                 fin = min(s - 2, lg)
                 if fin - debut > 4:
                     m = (x0 + u[0] * (debut + fin) / 2 + n[0] * 0.6, y0 + u[1] * (debut + fin) / 2 + n[1] * 0.6)
-                    prisme("Plinthe", rect_oriente(m, u, n, fin - debut, 1.2), 0, 7, blanc)
+                    prisme("Plinthe", rect_oriente(m, u, n, fin - debut, 1.2), 0, 7, blanc, cat="mur")
                 debut = None
             s += 2
 
 
 def lampe(nom, pos, watts, couleur="#ffd9a8", rayon=0.04):
     la = bpy.data.lights.new(nom, "POINT")
+    if CUISSON:   # une seule exposition pour tout l'appartement : les lampes sont ramenées au niveau du jour, et moins orangées
+        watts, couleur = watts * 0.036, "#fff7ec"
     la.energy, la.color, la.shadow_soft_size = watts, lin(couleur)[:3], rayon
     ob = bpy.data.objects.new(nom, la)
     ob.location = (pos[0] / 100, pos[1] / 100, pos[2] / 100)
@@ -346,14 +355,15 @@ def construire():
             continue
         mat = materiau(o)
         if o["cat"] == "cuve":
-            coque(o, mat)
+            coque(o, mat)["cat"] = "mobilier"
             continue
         if o.get("forme"):
-            solide(o, mat)
+            solide(o, mat)["cat"] = "mobilier"
             continue
         mince = min(o["z1"] - o["z0"], *(max(c) - min(c) for c in zip(*o["poly"]))) < 2.5
         biseau = 0.003 if o["cat"] in ("mobilier", "porte", "menuiserie") and not mince and not o.get("tex") else 0.0
-        prisme(o["nom"], o["poly"], o["z0"], o["z1"], mat, o.get("trous") or (), biseau)
+        prisme(o["nom"], o["poly"], o["z0"], o["z1"], mat, o.get("trous") or (), biseau,
+               cat="porte_battante" if o["cat"] == "porte" and o.get("charniere") else o["cat"])
     for o in portes:
         if o.get("charniere"):
             poignees(o)
@@ -361,10 +371,10 @@ def construire():
         if p["nom"] in ("Pièce principale", "Entrée"):
             plinthes(p, portes)
     x0, y0, x1, y1 = D["emprise"]
-    prisme("Plafond", [(x0, y0), (x1, y0), (x1, y1), (x0, y1)], H, H + 20, principe("plafond", "#f6f4ee", 0.9))
+    prisme("Plafond", [(x0, y0), (x1, y0), (x1, y1), (x0, y1)], H, H + 20, principe("plafond", "#f6f4ee", 0.9), cat="mur")
     # Dehors : un sol et une façade en face, pour que la fenêtre ne donne pas sur le vide
-    prisme("Sol extérieur", [(-3000, -3000), (x0 - 1, -3000), (x0 - 1, 3000), (-3000, 3000)], -320, -300, principe("dehors sol", "#6f7a5c", 0.9))
-    prisme("Façade d'en face", [(-1500, -1500), (-1460, -1500), (-1460, 1500), (-1500, 1500)], -300, 900, principe("dehors façade", "#d8d2c4", 0.8))
+    prisme("Sol extérieur", [(-3000, -3000), (x0 - 1, -3000), (x0 - 1, 3000), (-3000, 3000)], -320, -300, principe("dehors sol", "#6f7a5c", 0.9), cat="decor")
+    prisme("Façade d'en face", [(-1500, -1500), (-1460, -1500), (-1460, 1500), (-1500, 1500)], -300, 900, principe("dehors façade", "#d8d2c4", 0.8), cat="decor")
 
     # Lumière du jour : ciel clair et soleil bas entrant par la fenêtre (elle regarde vers les x négatifs)
     monde = bpy.data.worlds.new("Ciel")
@@ -378,6 +388,18 @@ def construire():
     os_ = bpy.data.objects.new("Soleil", soleil)
     os_.rotation_euler = Vector((0.80, 0.22, -0.56)).to_track_quat("-Z", "Y").to_euler()
     bpy.context.scene.collection.objects.link(os_)
+    # Portail de lumière dans l'ouverture de la fenêtre : il guide le calcul de la lumière du ciel et réduit beaucoup le grain
+    vitres = [o for o in D["solides"] if o["cat"] == "vitre"]
+    if vitres:
+        ys = [pt[1] for o in vitres for pt in o["poly"]]
+        zs = [z for o in vitres for z in (o["z0"], o["z1"])]
+        po = bpy.data.lights.new("Portail fenêtre", "AREA")
+        po.shape, po.size, po.size_y = "RECTANGLE", (max(ys) - min(ys) + 30) / 100, (max(zs) - min(zs) + 30) / 100
+        po.cycles.is_portal = True
+        op = bpy.data.objects.new("Portail fenêtre", po)
+        op.location = (-0.22, (min(ys) + max(ys)) / 200, (min(zs) + max(zs)) / 200)
+        op.rotation_euler = Vector((1, 0, 0)).to_track_quat("-Z", "Y").to_euler()
+        bpy.context.scene.collection.objects.link(op)
     # Lampes : le salon est éclairé par le jour (plafonnier éteint) ; l'entrée et la salle de bain, sans fenêtre, sont allumées
     for o in D["solides"]:
         if o["nom"] == "Suspension (ampoule)":
@@ -472,8 +494,123 @@ def exporter_glb():
     bpy.ops.export_scene.gltf(filepath=str(RACINE / "sorties" / "appartement.glb"), export_format="GLB", use_selection=True, export_apply=True)
 
 
+def lisser(px, masque, sigma):
+    """Enlève le grain du calcul : flou gaussien appliqué îlot par îlot (chaque face cuite séparément, sans mélanger
+    les faces voisines dans l'image), puis remplissage des vides par le texel cuit le plus proche (pas de liseré aux arêtes)."""
+    from scipy import ndimage
+    etiquettes, _ = ndimage.label(masque)
+    sortie, r = px.copy(), int(sigma * 3) + 1
+    for i, tranche in enumerate(ndimage.find_objects(etiquettes), 1):
+        large = tuple(slice(max(0, t.start - r), t.stop + r) for t in tranche)
+        m = (etiquettes[large] == i).astype(np.float32)
+        num = ndimage.gaussian_filter(px[large] * m[..., None], sigma=(sigma, sigma, 0))
+        den = ndimage.gaussian_filter(m, sigma)
+        zone = sortie[large]
+        zone[m > 0] = (num / np.maximum(den[..., None], 1e-4))[m > 0]
+    _, proche = ndimage.distance_transform_edt(~masque, return_indices=True)
+    return sortie[proche[0], proche[1]]
+
+
+def cuire(tailles, echantillons):
+    """Éclairage cuit : la lumière de Cycles est enregistrée dans des images plaquées sur les murs, les sols et les équipements.
+
+    Sorties dans sorties/visite/ : visite.glb (géométrie, couleurs, deux jeux de coordonnées) et lm_*.jpg (lumière).
+    """
+    sc = bpy.context.scene
+    sortie = RACINE / "sorties" / "visite"
+    sortie.mkdir(parents=True, exist_ok=True)
+    sc.render.engine = "CYCLES"
+    sc.cycles.device = "CPU"
+    sc.cycles.use_adaptive_sampling = False
+    sc.cycles.use_denoising = True
+    sc.cycles.max_bounces, sc.cycles.diffuse_bounces, sc.cycles.sample_clamp_indirect = 8, 5, 4
+    for m in bpy.data.materials:          # la lumière cuite est celle reçue par une surface mate : les métaux sont neutralisés
+        if m.use_nodes and "Principled BSDF" in m.node_tree.nodes:
+            m.node_tree.nodes["Principled BSDF"].inputs["Metallic"].default_value = 0
+    hors = ("decor", "porte_battante", "poignee", "vitre")
+    cibles = [ob for ob in sc.objects if ob.type == "MESH" and ob.get("cat") not in hors and ob.active_material.name != "lampe allumée"]
+    regles = {"lino beige": ("xy", 1.0), "sol gris moucheté": ("xy", 0.5), "faïence fond": ("yz", 0.15), "faïence côté": ("xz", 0.15)}
+    for ob in cibles:
+        ob.modifiers.clear()
+        uv = ob.data.uv_layers.new(name="albedo")
+        regle = regles.get(ob.active_material.name)
+        if regle:
+            (a, b), t = regle
+            ia, ib = "xyz".index(a), "xyz".index(b)
+            for boucle in ob.data.loops:
+                co = ob.data.vertices[boucle.vertex_index].co
+                uv.data[boucle.index].uv = (co[ia] / t, co[ib] / t)
+    groupes = {"murs": [o for o in cibles if o["cat"] == "mur"], "sols": [o for o in cibles if o["cat"] in ("sol", "dalle")]}
+    groupes["equipements"] = [o for o in cibles if o not in groupes["murs"] and o not in groupes["sols"]]
+    images = {}
+    for nom, obs in groupes.items():
+        bpy.ops.object.select_all(action="DESELECT")
+        for ob in obs:
+            ob.select_set(True)
+        bpy.context.view_layer.objects.active = obs[0]
+        bpy.ops.object.join()
+        g = bpy.context.view_layer.objects.active
+        g.name = "cuit_" + nom
+        g.data.uv_layers["albedo"].active_render = True
+        lm = g.data.uv_layers.new(name="lumiere")
+        g.data.uv_layers.active = lm
+        bpy.ops.object.mode_set(mode="EDIT")
+        bpy.ops.mesh.select_all(action="SELECT")
+        bpy.ops.uv.smart_project(angle_limit=math.radians(66), island_margin=0.006)
+        bpy.ops.object.mode_set(mode="OBJECT")
+        taille = tailles[nom]
+        sc.cycles.samples = echantillons[nom]
+        img = bpy.data.images.new("lm_" + nom, taille, taille, float_buffer=True, alpha=True)
+        for emplacement in g.material_slots:
+            nt = emplacement.material.node_tree
+            noeud = nt.nodes.get("cuisson") or nt.nodes.new("ShaderNodeTexImage")
+            noeud.name, noeud.image = "cuisson", img
+            for n_ in nt.nodes:
+                n_.select = False
+            noeud.select = True
+            nt.nodes.active = noeud
+        t0 = time.time()
+        bpy.ops.object.bake(type="DIFFUSE", pass_filter={"DIRECT", "INDIRECT"}, margin=1, use_clear=True, uv_layer="lumiere")
+        brut = np.array(img.pixels[:], dtype=np.float32).reshape(taille, taille, 4)[::-1]
+        images[nom] = lisser(brut[..., :3], brut[..., 3] > 0.5, taille / 2048 * {"murs": 8.0, "sols": 12.0, "equipements": 8.0}[nom])
+        print(f"cuisson {nom} : {len(obs)} objets, {time.time() - t0:.0f} s", flush=True)
+    # Même exposition pour toutes les images, réglée sur les murs ; les hautes lumières sont comprimées en douceur
+    lum = images["murs"].mean(axis=2)
+    k = 1.3 / float(np.median(lum[lum > 1e-4]))
+    for nom, px in images.items():
+        v = 1 - np.exp(-px * k)
+        v = np.where(v <= 0.0031308, v * 12.92, 1.055 * np.power(v, 1 / 2.4) - 0.055)
+        Image.fromarray((np.clip(v, 0, 1) * 255).astype(np.uint8)).save(sortie / f"lm_{nom}.jpg", quality=90)
+    # Export : objets cuits, lampes allumées et vitrages
+    m = bpy.data.materials.get("verre")
+    if m:
+        m.node_tree.nodes.clear()
+        so = m.node_tree.nodes.new("ShaderNodeOutputMaterial")
+        b = m.node_tree.nodes.new("ShaderNodeBsdfPrincipled")
+        b.inputs["Base Color"].default_value = lin("#bcd9ea")
+        b.inputs["Alpha"].default_value = 0.3
+        m.node_tree.links.new(b.outputs[0], so.inputs["Surface"])
+        for attr, val in (("surface_render_method", "BLENDED"), ("blend_method", "BLEND")):
+            try:
+                setattr(m, attr, val)
+            except (AttributeError, TypeError):
+                pass
+    bpy.ops.object.select_all(action="DESELECT")
+    for ob in sc.objects:
+        if ob.type == "MESH" and (ob.name.startswith("cuit_") or ob.get("cat") == "vitre" or ob.active_material.name == "lampe allumée"):
+            ob.select_set(True)
+    bpy.ops.export_scene.gltf(filepath=str(sortie / "visite.glb"), export_format="GLB", use_selection=True, export_apply=True)
+    print("exposition k =", round(k, 3), flush=True)
+
+
 def main():
     construire()
+    if CUISSON:
+        if ESSAI:
+            cuire(dict(murs=1024, sols=512, equipements=512), dict(murs=48, sols=48, equipements=48))
+        else:
+            cuire(dict(murs=2048, sols=1024, equipements=1024), dict(murs=128, sols=192, equipements=160))
+        return
     ranger_decor()
     if EXPORT_SEUL:
         bpy.ops.wm.save_as_mainfile(filepath=str(RACINE / "sorties" / "appartement.blend"))

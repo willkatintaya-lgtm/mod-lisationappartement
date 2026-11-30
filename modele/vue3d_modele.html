@@ -214,6 +214,7 @@
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
 <script>
 const D = /*__DONNEES__*/null;
 const fr = n => String(Math.round(n * 10) / 10).replace(".", ",");
@@ -683,12 +684,39 @@ function pasVisite(dt) {
   $("aide-porte").hidden = $("ouvrir-porte").hidden = !porteVisee;
   if (porteVisee) { const verbe = porteVisee.cible ? "Fermer" : "Ouvrir"; $("ouvrir-porte").textContent = verbe; $("aide-porte").textContent = `${verbe} : ${porteVisee.o.nom.toLowerCase()} (touche E ou clic)`; }
 }
+// Éclairage réaliste : la lumière calculée par Blender est enregistrée dans des images (visite/lm_*.jpg)
+// plaquées sur la géométrie exportée (visite/visite.glb). Chargé à la première visite ; sans lui, l'affichage simple reste.
+let gCuit = null, cuitEtat = "non";
+function montrerCuit() {
+  const actif = interieur && !!gCuit;
+  if (gCuit) gCuit.visible = actif;
+  gFixe.visible = !actif; gPlafond.visible = interieur && !actif;
+}
+function chargerVisite() {
+  if (cuitEtat !== "non" || !THREE.GLTFLoader) return;
+  cuitEtat = "charge";
+  const images = new THREE.TextureLoader(), lumieres = {};
+  const lumiere = nom => lumieres[nom] || (lumieres[nom] = Object.assign(images.load("visite/lm_" + nom + ".jpg"), { flipY: false, encoding: THREE.sRGBEncoding }));
+  new THREE.GLTFLoader().load("visite/visite.glb", g => {
+    g.scene.traverse(o => {
+      if (!o.isMesh) return;
+      const groupe = /cuit_(murs|sols|equipements)/.exec(o.name + " " + (o.parent ? o.parent.name : "")), a = o.material;
+      if (groupe && o.geometry.attributes.uv2) o.material = new THREE.MeshBasicMaterial({ color: a.color, map: a.map, lightMap: lumiere(groupe[1]) });
+      else if (a.transparent || a.opacity < 1) o.material = new THREE.MeshBasicMaterial({ color: a.color, transparent: true, opacity: 0.3, depthWrite: false });
+      else o.material = new THREE.MeshBasicMaterial({ color: 0xfff1cf });   // lampes allumées
+      o.userData.nom = "Appartement";
+    });
+    gCuit = g.scene; scene.add(gCuit); cuitEtat = "pret"; montrerCuit();
+    if (interieur) $("selection").textContent = "Éclairage réaliste chargé. ZQSD ou flèches pour marcher, clic pour tourner la tête à la souris, E pour ouvrir une porte.";
+  }, undefined, () => { cuitEtat = "echec"; });
+}
 function regarderDepuis(x, y, versX, versY) { visite.x = x; visite.y = y; visite.cap = Math.atan2(versY - y, versX - x); visite.tete = 0; }
 function quitterInterieur() {
   if (!interieur) return; interieur = false;
   gPlafond.visible = false; persp.fov = 40; persp.updateProjectionMatrix(); controle.enabled = true; visite.touches = {};
   if (document.pointerLockElement === toile) document.exitPointerLock();
   for (const id of ["viseur", "manette", "aide-porte", "ouvrir-porte"]) $(id).hidden = true;
+  montrerCuit();
   $("coupe").value = coupeAvant; $("coupe").disabled = false; $("coupe-val").textContent = coupeAvant + " cm"; construireFixe();
   gNoms.visible = $("etiquettes").checked && !gCotes.visible;
 }
@@ -697,7 +725,7 @@ function vueInterieure() {
   interieur = true; camera = persp; controle.enabled = false; persp.up.set(0, 1, 0);
   persp.fov = 68; persp.updateProjectionMatrix();
   $("coupe").value = D.H; $("coupe").disabled = true; $("coupe-val").textContent = D.H + " cm"; construireFixe();
-  gPlafond.visible = true; gNoms.visible = false;
+  gNoms.visible = false; chargerVisite(); montrerCuit();
   if (selection) selectionner(null);
   const entree = D.pieces.find(p => p.nom === "Entrée");   // on arrive par l'entrée, face à la porte de la pièce principale
   regarderDepuis(entree.label[0] + 45, entree.label[1] + 5, entree.label[0] - 200, entree.label[1] + 5);
