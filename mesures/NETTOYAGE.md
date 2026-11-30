@@ -60,3 +60,14 @@ Cotes relues et confirmées : 375, 283, 284, 250, 100, 21,5, 86, 40, 89, 30, 98,
 8. Cuisine : le 76 (robinet sous l'évier → sol ?) et le 23 (hauteur de la canalisation depuis le sol ?).
 9. Vasque : de quel côté est la marge de 32 ? Est-ce que tu la gardes ?
 10. Radiateurs : dimensions et position.
+
+## Ce que la vidéo a apporté (30/11)
+
+Images extraites à 2 par seconde ; neuf images de référence sont dans `brut/video/`. Le mobilier présent est ignoré.
+
+- **Fenêtre** : à peu près carrée, donc 128,5 de large × 129 de haut (les « 128 » et « 129 » dictés sont des hauteurs). Elle est décalée vers le mur de la kitchenette, à ~47 cm de ce mur. Allège estimée à ~92 cm. Un coffre de volet roulant est au-dessus.
+- **Kitchenette** : évier à gauche, plaque à deux foyers à droite, réfrigérateur sous la plaque. Plan de travail et meubles blancs, faïence blanche, panneau orange avec bouche de ventilation au-dessus du meuble haut.
+- **Portes** : porte de la pièce principale orange, les autres crème.
+- **Sols** : lino beige dans la pièce et l'entrée, sol gris moucheté dans la salle de bain.
+- **Salle de bain** : le meuble lavabo est bien entre la cloison de douche et le mur de droite, avec miroir et placards hauts. La vasque est du côté de la cloison (marge de 13), les 32 sont côté mur. Cabine de douche en panneaux taupe avec rideau. WC dos au mur de la kitchenette.
+- Estimations tirées de la vidéo (position et allège de la fenêtre) : précision de l'ordre de ±10 cm, à confirmer au mètre.

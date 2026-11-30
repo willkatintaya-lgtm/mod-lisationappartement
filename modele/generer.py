@@ -97,52 +97,77 @@ def construire(p):
 
     pieces = [
         {"nom": "Pièce principale", "poly": [(0, 0), (L, 0), (L, y_niche), (x_fond_niche, y_niche), (x_fond_niche, W), (0, W)],
-         "couleur": "#c9b08a", "label": (L * 0.42, W * 0.5)},
+         "couleur": "#b3a78f", "tex": "lino", "label": (L * 0.42, W * 0.5)},
         {"nom": "Entrée", "poly": [(x_ent_bas0, 0), (x_ent_bas1, 0), (x_ent_haut1, y_ent), (x_k, y_ent), (x_k, y_plac), (x_ent_bas0, y_plac)],
-         "couleur": "#b9a98f", "label": ((x_k + x_ent_haut1) / 2, y_ent * 0.45)},
+         "couleur": "#b3a78f", "tex": "lino", "label": ((x_k + x_ent_haut1) / 2, y_ent * 0.45)},
         {"nom": "Salle de bain", "poly": [(x_k, y_sdb), (x_sdb, y_sdb), (x_sdb, W), (x_douche + diag, W), (x_douche, W), (x_k, W)],
-         "couleur": "#a9b6bb", "label": ((x_k + x_sdb) / 2 + 15, y_sdb + 55)},
+         "couleur": "#9a9893", "tex": "granite", "label": ((x_k + x_sdb) / 2 + 15, y_sdb + 55)},
         {"nom": "Placard", "poly": rect(x_ent_bas0, y_plac + C, x_fond_niche, y_niche - C),
-         "couleur": "#b3a48c", "label": ((x_ent_bas0 + x_fond_niche) / 2, (y_plac + y_niche) / 2)},
+         "couleur": "#b3a78f", "tex": "lino", "label": ((x_ent_bas0 + x_fond_niche) / 2, (y_plac + y_niche) / 2)},
     ]
     for pc in pieces:
         pc["aire"] = round(aire(pc["poly"]), 2)
 
     objets = []
 
-    def objet(nom, poly, z0, z1, couleur, cat="mobilier"):
-        objets.append({"nom": nom, "poly": poly, "z0": z0, "z1": z1, "couleur": couleur, "cat": cat})
+    def objet(nom, poly, z0, z1, couleur, cat="mobilier", tex=None):
+        objets.append({"nom": nom, "poly": poly, "z0": z0, "z1": z1, "couleur": couleur, "cat": cat, "tex": tex})
+
+    def disque(cx_, cy_, r, n=20):
+        return [(cx_ + r * math.cos(2 * math.pi * i / n), cy_ + r * math.sin(2 * math.pi * i / n)) for i in range(n)]
 
     dalle = [(-E, -E), (x_ent_bas1 + E, -E), (x_ent_haut1 + E, y_sdb - E), (x_sdb + E, y_sdb - E), (x_sdb + E, W + E), (-E, W + E)]
     objet("Dalle", dalle, -20, 0, "#8d8a84", "dalle")
-    objet("Pan coupé douche", [(x_douche, W), (x_muret, W), (x_muret, W - diag)], 0, H, "#e8e4dc", "mur")
+    objet("Pan coupé douche", [(x_douche, W), (x_muret, W), (x_muret, W - diag)], 0, H, "#8b7868", "mur")
 
     # Kitchenette
     z_plan = k["plan_hauteur"]
     z_sous = z_plan - k["plan_epaisseur"]
     x_plan0 = x_fond_niche - k["plan_profondeur"]
-    objet("Meuble bas cuisine", rect(x_plan0 + 2, y_niche, x_fond_niche, W), 0, z_sous, "#d9d4c8")
-    objet("Plan de travail", rect(x_plan0, y_niche, x_fond_niche, W), z_sous, z_plan, "#6f5a45")
+    ym_cuis = (y_niche + W) / 2
+    objet("Réfrigérateur (sous la plaque)", rect(x_plan0 + 2, y_niche, x_fond_niche, ym_cuis - 0.3), 0, z_sous, "#f2f0ea")
+    objet("Meuble sous évier", rect(x_plan0 + 2, ym_cuis + 0.3, x_fond_niche, W), 0, z_sous, "#f2f0ea")
+    objet("Plinthe et joint des meubles bas", rect(x_plan0 + 3, y_niche, x_fond_niche, W), 0, z_sous - 1, "#b9b6ae")
+    objet("Plan de travail", rect(x_plan0, y_niche, x_fond_niche, W), z_sous, z_plan, "#ecebe6")
     xc = (x_plan0 + x_fond_niche) / 2
     y_ev = W - k["evier_dist_mur"] - k["evier_longueur"]
     objet("Évier", rect(xc - k["evier_largeur"] / 2, y_ev, xc + k["evier_largeur"] / 2, y_ev + k["evier_longueur"]), z_plan, z_plan + 0.6, "#b8bec4")
+    objet("Évier (cuve)", rect(xc - k["evier_largeur"] / 2 + 4, y_ev + 4, xc + k["evier_largeur"] / 2 - 8, y_ev + k["evier_longueur"] - 14), z_plan + 0.6, z_plan + 0.8, "#878e94")
     y_pq = y_niche + k["plaque_dist_cloison"] + k["plaque_largeur"]
     objet("Plaque de cuisson", rect(xc - k["plaque_profondeur"] / 2, y_pq - k["plaque_largeur"], xc + k["plaque_profondeur"] / 2, y_pq), z_plan, z_plan + 0.6, "#26262a")
+    for i_, dx_ in enumerate((-12.5, 12.5)):
+        objet(f"Foyer électrique {i_ + 1}", disque(xc + dx_, y_pq - k["plaque_largeur"] / 2, 8.5), z_plan + 0.6, z_plan + 1.4, "#4a4a4e")
     z_fa = z_plan + k["faience_hauteur"]
-    objet("Faïence (fond)", rect(x_fond_niche - 0.9, y_niche, x_fond_niche, W), z_plan, z_fa, "#eef0ee")
-    objet("Faïence (retour côté placard, 61)", rect(x_fond_niche - k["faience_retour_droit"], y_niche, x_fond_niche, y_niche + 0.9), z_plan, z_fa, "#eef0ee")
-    objet("Faïence (retour côté mur, 59,5)", rect(x_fond_niche - k["faience_retour_gauche"], W - 0.9, x_fond_niche, W), z_plan, z_fa, "#eef0ee")
+    objet("Faïence (fond)", rect(x_fond_niche - 0.9, y_niche, x_fond_niche, W), z_plan, z_fa, "#f4f4f1", tex="carrelage")
+    objet("Faïence (retour côté placard, 61)", rect(x_fond_niche - k["faience_retour_droit"], y_niche, x_fond_niche, y_niche + 0.9), z_plan, z_fa, "#f4f4f1", tex="carrelage")
+    objet("Faïence (retour côté mur, 59,5)", rect(x_fond_niche - k["faience_retour_gauche"], W - 0.9, x_fond_niche, W), z_plan, z_fa, "#f4f4f1", tex="carrelage")
     objet("Robinet évier", rect(x_fond_niche - 9, y_ev + k["evier_longueur"] / 2 - 2, x_fond_niche - 5, y_ev + k["evier_longueur"] / 2 + 2), z_plan, z_plan + 22, "#b8bec4")
     z_et = z_plan + k["faience_hauteur"] + k["etagere_vide"]
-    objet("Étagère haute", rect(x_fond_niche - k["etagere_profondeur"], y_niche, x_fond_niche, W), z_et, z_et + k["etagere_hauteur"], "#d9d4c8")
+    objet("Étagère haute", rect(x_fond_niche - k["etagere_profondeur"], y_niche, x_fond_niche, W), z_et, z_et + k["etagere_hauteur"], "#f2f0ea")
+    x_et0 = x_fond_niche - k["etagere_profondeur"]
+    objet("Meuble haut (jonction des deux portes)", rect(x_et0 - 0.3, ym_cuis - 0.3, x_et0, ym_cuis + 0.3), z_et + 1, z_et + k["etagere_hauteur"] - 1, "#9c9a94")
+    z_haut = z_et + k["etagere_hauteur"]
+    objet("Panneau orange (fond)", rect(x_fond_niche - 0.8, y_niche, x_fond_niche, W), z_haut, H, "#de7f0e")
+    objet("Panneau orange (côté placard)", rect(L, y_niche, x_fond_niche, y_niche + 0.8), z_haut, H, "#de7f0e")
+    objet("Panneau orange (côté mur)", rect(L, W - 0.8, x_fond_niche, W), z_haut, H, "#de7f0e")
+    objet("Bouche de ventilation", disque(x_fond_niche - 1.2, ym_cuis, 7, 16), z_haut + 20, z_haut + 21, "#e4e2dc")
 
     # Salle de bain
-    objet("Receveur de douche", [(x_k, y_douche), (x_douche, y_douche), (x_douche, W), (x_k, W)], 0, 4, "#f2f2f0")
+    objet("Receveur de douche", [(x_k, y_douche), (x_douche, y_douche), (x_douche, W), (x_k, W)], 0, 2, "#9a9893", tex="granite")
+    # Habillage taupe de la cabine de douche (vu sur la vidéo)
+    objet("Douche (paroi du fond)", rect(x_k, W - 1, x_douche, W), 2, H, "#8b7868")
+    objet("Douche (paroi côté kitchenette)", rect(x_k, y_douche, x_k + 1, W), 2, H, "#8b7868")
+    objet("Douche (paroi côté WC)", rect(x_k, y_douche, x_k + sb["muret_bas_longueur"], y_douche + 1), 2, H, "#8b7868")
+    objet("Douche (paroi côté lavabo)", rect(x_muret - 1, W - sb["muret_cote_longueur"], x_muret, W - diag), 2, H, "#8b7868")
     y_wc = y_sdb + sb["zone_wc"] / 2
     objet("WC (cuvette)", rect(x_k + 16, y_wc - sb["wc_largeur"] / 2, x_k + sb["wc_longueur"], y_wc + sb["wc_largeur"] / 2), 0, 40, "#f7f7f5")
     objet("WC (réservoir)", rect(x_k, y_wc - 20, x_k + 16, y_wc + 20), 0, 78, "#f7f7f5")
     y_meu = W - sb["meuble_profondeur"]
-    objet("Meuble lavabo", rect(x_lav, y_meu, x_sdb, W), sb["meuble_dessous"], sb["meuble_dessus"], "#e6dcc0")
+    objet("Meuble lavabo", rect(x_lav, y_meu, x_sdb, W), sb["meuble_dessous"], sb["meuble_dessus"], "#f4f2ec")
+    objet("Panneau bois sous le lavabo", rect(x_lav, W - 3, x_sdb, W), 0, sb["meuble_dessous"], "#5a3b28")
+    objet("Miroir", rect(x_lav + 22, W - 1, x_lav + 78, W), 98, 185, "#c4d3da")
+    objet("Applique du miroir", rect(x_lav + 35, W - 9, x_lav + 65, W), 192, 204, "#fff6d8")
+    objet("Placards hauts SDB", rect(x_lav, W - 35, x_sdb, W), 215, H, "#efe6d2")
     cx = x_lav + sb["vasque_marge_muret"] + sb["vasque_longueur"] / 2
     cy = W - sb["meuble_profondeur"] / 2
     ell = [(cx + sb["vasque_longueur"] / 2 * math.cos(a), cy + sb["vasque_largeur"] / 2 * math.sin(a))
@@ -160,6 +185,8 @@ def construire(p):
           sb["evacuation_base"] - sb["evacuation_hauteur"], sb["meuble_dessous"], "#8f9499")
     objet("Radiateur SDB", rect(x_sdb - sb["radiateur_largeur"], y_sdb, x_sdb, y_sdb + 6), 50, 50 + sb["radiateur_hauteur"], "#dfe2e4")
     # Pièce principale
+    yf0_, zf1_ = pp["fenetre_dist_angle"], pp["fenetre_allege"] + pp["fenetre_hauteur"]
+    objet("Coffre de volet roulant", rect(0, yf0_ - 6, 14, yf0_ + pp["fenetre_largeur"] + 6), zf1_, min(H - 4, zf1_ + 24), "#f4f4f2")
     r0 = pp["radiateur_dist_angle"]
     objet("Radiateur", rect(r0, 0, r0 + pp["radiateur_largeur"], 10), 15, 15 + pp["radiateur_hauteur"], "#dfe2e4")
 
@@ -215,8 +242,8 @@ def construire(p):
     hz(1, yf0 + cf, 1, y_mt, za + 55, "61,2")
     hz(1, y_mt, 1, y_mt + pp["fenetre_montant"], za + 75, "12,5")
     hz(1, y_mt + pp["fenetre_montant"], 1, yf1 - cf, za + 55, "22,8", "deduit")
-    vt(1, yf0 + cf + 30, za + cf, za + hf - cf, "128")
-    vt(1, yf1 - cf - 11, za + cf, za + hf - cf, "129")
+    vt(1, yf0 + cf + 30, za, za + hf, "128")
+    vt(1, yf1 - cf - 11, za, za + hf, "129")
     hz(1, yf0 + cf - 8.3, 1, yf0 + cf, za + hf + 12, "volet 8,3")
     hz(1, yf1 - cf, 1, yf1 - cf + 8, za + hf + 12, "volet 8")
     # Kitchenette
@@ -279,8 +306,8 @@ def construire(p):
     ra, rb = sb["vasque_longueur"] / 2, sb["vasque_largeur"] / 2
     hz(cx - ra, cy + 2, cx + ra, cy + 2, zt, "56")
     hz(cx + 2, cy - rb, cx + 2, cy + rb, zt, "44,4")
-    hz(x_lav, cy - 4, cx - ra, cy - 4, zt, "32")
-    hz(cx + ra, cy - 4, cx + ra + 13, cy - 4, zt, "13")
+    hz(x_lav, cy - 4, cx - ra, cy - 4, zt, "13")
+    hz(cx + ra, cy - 4, x_sdb, cy - 4, zt, "32")
     hz(cx - r_b, cy - 1, cx + r_b, cy - 1, zt + 1, "Ø 6,3")
     hz(cx - 1.9, cy + 5, cx + 1.9, cy + 5, zt + 1, "trou 3,8")
     for dx, lettres, val in ((-19.4, "A-B", "32,5"), (-10, "C-D", "41,9"), (10, "E-F", "41"), (19.4, "G-H", "31")):
@@ -348,7 +375,7 @@ def menuiseries(m):
                 "côté 2": (x_v2 + v2, b, z0 + c, z1 - c), "montant central": (x_mt, x_v2, z0 + c, z1 - c)}.items():
                 out.append({"nom": f"{o['nom']} (menuiserie, {nom})", "poly": quad(m, qa, qb, mid - 3.5, mid + 3.5), "z0": za, "z1": zb, "couleur": "#f4f4f2", "cat": "menuiserie"})
         else:
-            couleur = "#8a6a4a" if o["nom"] == "Porte d'entrée" else "#e9e2d2"
+            couleur = "#de7f0e" if o["nom"] == "Porte pièce principale" else "#efe6d2"
             out.append({"nom": o["nom"], "poly": quad(m, a, b, mid - 2, mid + 2), "z0": 0, "z1": o["h"], "couleur": couleur, "cat": "porte"})
     return out
 
@@ -494,7 +521,7 @@ def ifc(geo):
         return el
 
     for m in geo["murs"]:
-        element("IfcWall", m["nom"], [prisme(q, z0, z1) for q, z0, z1 in volumes_mur(m)], "#e8e4dc")
+        element("IfcWall", m["nom"], [prisme(q, z0, z1) for q, z0, z1 in volumes_mur(m)], "#f3f0e9")
         for o in menuiseries(m):
             classe = {"vitre": "IfcWindow", "menuiserie": "IfcMember", "porte": "IfcDoor"}[o["cat"]]
             element(classe, o["nom"], [prisme(o["poly"], o["z0"], o["z1"])], o["couleur"], 0.6 if o["cat"] == "vitre" else 0.0)
@@ -513,11 +540,11 @@ def vue_3d(geo, table):
     solides = []
     for m in geo["murs"]:
         for q, z0, z1 in volumes_mur(m):
-            solides.append({"nom": m["nom"], "poly": q, "z0": z0, "z1": z1, "couleur": "#e8e4dc", "cat": "mur"})
+            solides.append({"nom": m["nom"], "poly": q, "z0": z0, "z1": z1, "couleur": "#f3f0e9", "cat": "mur"})
         solides += menuiseries(m) + debattements(m)
     solides += geo["objets"]
     for pc in geo["pieces"]:
-        solides.append({"nom": pc["nom"], "poly": pc["poly"], "z0": 0, "z1": 0.5, "couleur": pc["couleur"], "cat": "sol"})
+        solides.append({"nom": pc["nom"], "poly": pc["poly"], "z0": 0, "z1": 0.5, "couleur": pc["couleur"], "cat": "sol", "tex": pc.get("tex")})
     data = {"H": geo["H"], "cotes3d": geo["cotes3d"], "emprise": geo["emprise"], "solides": solides, "parametres": table, "controles": geo["controles"],
             "pieces": [{"nom": pc["nom"], "aire": pc["aire"], "label": pc["label"], "poly": pc["poly"]} for pc in geo["pieces"]]}
     modele = (ICI / "vue3d_modele.html").read_text()

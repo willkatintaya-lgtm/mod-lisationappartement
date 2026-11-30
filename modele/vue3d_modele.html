@@ -102,6 +102,7 @@
         <div class="groupe" role="group" aria-label="Point de vue">
           <button id="vue-3d" aria-pressed="true">Vue 3D</button>
           <button id="vue-dessus" aria-pressed="false">Vue de dessus</button>
+          <button id="vue-interieure" aria-pressed="false">Vue intérieure</button>
         </div>
         <button id="mesurer" aria-pressed="false">Mesurer</button>
         <button id="cotes" aria-pressed="false">Toutes mes mesures</button>
@@ -296,22 +297,45 @@ function distanceLibre(p, d, m) {
 const toile = $("scene");
 const rendu = new THREE.WebGLRenderer({ canvas: toile, antialias: true });
 rendu.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+rendu.outputEncoding = THREE.sRGBEncoding; rendu.shadowMap.enabled = true; rendu.shadowMap.type = THREE.PCFSoftShadowMap;
 const scene = new THREE.Scene();
 const [ex0, ey0, ex1, ey1] = D.emprise.map(v => v / 100);
 const centre = new THREE.Vector3((ex0 + ex1) / 2, 0.6, -(ey0 + ey1) / 2);
-const persp = new THREE.PerspectiveCamera(40, 1, 0.1, 100);
+const persp = new THREE.PerspectiveCamera(40, 1, 0.05, 100);
 const ortho = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 100);
 let camera = persp;
 const controle = new THREE.OrbitControls(camera, toile);
 controle.enableDamping = true; controle.dampingFactor = 0.12; controle.maxPolarAngle = Math.PI / 2 - 0.02;
-scene.add(new THREE.HemisphereLight(0xffffff, 0x8a8f96, 0.85));
-const soleil = new THREE.DirectionalLight(0xffffff, 0.55); soleil.position.set(-4, 8, 3); scene.add(soleil);
+scene.add(new THREE.HemisphereLight(0xffffff, 0xb9b3a8, 0.78));
+// Lumière du jour : elle vient du côté de la fenêtre et porte des ombres
+const soleil = new THREE.DirectionalLight(0xfff4e2, 0.5);
+soleil.position.set(centre.x - 3.2, 7.5, centre.z + 2.2); soleil.target.position.copy(centre); scene.add(soleil, soleil.target);
+soleil.castShadow = true; soleil.shadow.mapSize.set(2048, 2048); soleil.shadow.bias = -0.0006; soleil.shadow.normalBias = 0.02;
+Object.assign(soleil.shadow.camera, { left: -6, right: 6, top: 6, bottom: -6, near: 0.5, far: 22 });
 const V = (x, y, z) => new THREE.Vector3(x / 100, z / 100, -y / 100);
 
+// Matières dessinées d'après la vidéo : lino beige, sol gris moucheté de la salle de bain, faïence blanche
+const textures = {};
+function texture(nom, couleur) {
+  const cle = nom + couleur; if (textures[cle]) return textures[cle];
+  const c = document.createElement("canvas"); c.width = c.height = 256; const g = c.getContext("2d");
+  g.fillStyle = couleur; g.fillRect(0, 0, 256, 256);
+  let graine = 7, tuiles = 1; const alea = () => (graine = graine * 16807 % 2147483647) / 2147483647;
+  if (nom === "lino") { tuiles = 0.8;
+    for (let i = 0; i < 420; i++) { g.fillStyle = `rgba(${alea() < 0.5 ? "255,255,255" : "70,55,30"},${0.008 + alea() * 0.016})`; const r = 4 + alea() * 14;
+      g.beginPath(); g.ellipse(alea() * 256, alea() * 256, r, r * (0.5 + alea()), alea() * 3, 0, 7); g.fill(); } }
+  else if (nom === "granite") { tuiles = 2.2;
+    for (let i = 0; i < 5200; i++) { const v = alea(); g.fillStyle = v < 0.45 ? "rgba(40,40,44,.55)" : v < 0.8 ? "rgba(240,240,236,.6)" : "rgba(120,110,100,.5)";
+      g.fillRect(alea() * 256, alea() * 256, 1 + alea() * 2.2, 1 + alea() * 2.2); } }
+  else if (nom === "carrelage") { tuiles = 1 / 0.15; g.strokeStyle = "rgba(150,150,145,.9)"; g.lineWidth = 5; g.strokeRect(0, 0, 256, 256); }
+  const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(tuiles, tuiles); t.encoding = THREE.sRGBEncoding; t.anisotropy = 4;
+  return textures[cle] = t;
+}
 const materiaux = {};
 function materiau(o) {
-  const cle = o.couleur + o.cat;
+  const cle = o.couleur + o.cat + (o.tex || "");
   if (!materiaux[cle]) materiaux[cle] =
+    o.tex ? new THREE.MeshLambertMaterial({ map: texture(o.tex, o.couleur) }) :
     o.cat === "vitre" ? new THREE.MeshLambertMaterial({ color: o.couleur, transparent: true, opacity: 0.45 }) :
     o.cat === "debattement" ? new THREE.MeshBasicMaterial({ color: o.couleur, transparent: true, opacity: 0.16, depthWrite: false }) :
     new THREE.MeshLambertMaterial({ color: o.couleur });
@@ -334,7 +358,7 @@ function construireFixe() {
     if (o.cat === "mobilier" && !avecEquip) continue;
     const z1 = sol ? o.z1 : Math.min(o.z1, coupe);
     const maille = new THREE.Mesh(prisme(o.poly, o.z0, z1), materiau(o));
-    maille.userData.nom = o.nom; gFixe.add(maille);
+    maille.userData.nom = o.nom; maille.receiveShadow = o.cat !== "debattement"; maille.castShadow = !sol && o.cat !== "vitre"; gFixe.add(maille);
     if (o.cat === "mur") { const c = new THREE.Mesh(prisme(o.poly, z1, z1 + 0.4), matChape); c.userData.nom = o.nom; gFixe.add(c); }
   }
 }
@@ -342,7 +366,7 @@ function construireFixe() {
 // Étiquettes : un petit panneau de texte toujours face à la caméra
 function etiquette(largeur) {
   const c = document.createElement("canvas"); c.width = 512; c.height = 160;
-  const tex = new THREE.CanvasTexture(c);
+  const tex = new THREE.CanvasTexture(c); tex.encoding = THREE.sRGBEncoding;
   const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, depthTest: false, transparent: true }));
   s.scale.set(largeur, largeur * 160 / 512, 1); s.renderOrder = 10;
   s.ecrire = (l1, l2, fond) => {
@@ -384,7 +408,8 @@ const gCotes = new THREE.Group(); gCotes.visible = false; scene.add(gCotes);
     do { g.font = `500 ${police}px 'IBM Plex Mono', ui-monospace, monospace`; police -= 4; } while (g.measureText(c.t).width > 490 && police > 20);
     g.textAlign = "center"; g.textBaseline = "middle"; g.lineJoin = "round"; g.lineWidth = 14; g.strokeStyle = "rgba(255,255,255,.92)";
     g.strokeText(c.t, 256, 66); g.fillStyle = couleurs[o]; g.fillText(c.t, 256, 66);
-    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(cv), depthTest: false, transparent: true }));
+    const tx = new THREE.CanvasTexture(cv); tx.encoding = THREE.sRGBEncoding;
+    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tx, depthTest: false, transparent: true }));
     sp.scale.set(largeur, largeur / 4, 1); sp.renderOrder = 12;
     sp.position.copy(a).add(b).multiplyScalar(0.5); sp.position.y += largeur * 0.1;
     gCotes.add(sp);
@@ -395,7 +420,7 @@ const gCotes = new THREE.Group(); gCotes.visible = false; scene.add(gCotes);
 })();
 $("cotes").onclick = () => {
   gCotes.visible = !gCotes.visible; $("cotes").setAttribute("aria-pressed", String(gCotes.visible));
-  gNoms.visible = !gCotes.visible && $("etiquettes").checked;
+  gNoms.visible = !gCotes.visible && $("etiquettes").checked && !interieur;
   $("selection").textContent = gCotes.visible ? `${D.cotes3d.length} mesures affichées, en cm. Zoome pour lire les petites. En vert : valeur déduite.` : "Clique sur un élément pour l'identifier, ou attrape un meuble pour le déplacer.";
 };
 
@@ -431,7 +456,7 @@ function dessinerMeubles() {
     const geo = new THREE.BoxGeometry(m.l / 100, m.h / 100, m.p / 100);
     const maille = new THREE.Mesh(geo, matEtat[etat] || new THREE.MeshLambertMaterial({ color: m.couleur }));
     maille.position.copy(V(m.x, m.y, m.z + m.h / 2)); maille.rotation.y = m.rot * Math.PI / 180;
-    maille.userData = { id: m.id, nom: m.nom }; gMeubles.add(maille);
+    maille.userData = { id: m.id, nom: m.nom }; maille.castShadow = maille.receiveShadow = true; gMeubles.add(maille);
     if (m.id === selection) {
       const c = new THREE.LineSegments(new THREE.EdgesGeometry(geo), matContour);
       c.position.copy(maille.position); c.rotation.copy(maille.rotation); c.scale.setScalar(1.01); gMeubles.add(c);
@@ -534,7 +559,34 @@ function cadrer() {
   const k = Math.max(((ex1 - ex0) / 2 + 0.4) / (l / h), (ey1 - ey0) / 2 + 0.4);
   ortho.left = -k * l / h; ortho.right = k * l / h; ortho.top = k; ortho.bottom = -k; ortho.updateProjectionMatrix();
 }
+// Plafond : visible seulement en vue intérieure
+const gPlafond = new THREE.Group(); gPlafond.visible = false; scene.add(gPlafond);
+for (const p of D.pieces) { const m = new THREE.Mesh(prisme(p.poly, D.H, D.H + 1), new THREE.MeshBasicMaterial({ color: 0xf1eee7 })); m.userData.nom = "Plafond"; gPlafond.add(m); }
+let interieur = false, coupeAvant = 140;
+function quitterInterieur() {
+  if (!interieur) return; interieur = false;
+  gPlafond.visible = false; persp.fov = 40; persp.updateProjectionMatrix();
+  controle.maxPolarAngle = Math.PI / 2 - 0.02; controle.enableZoom = true; controle.rotateSpeed = 1; controle.minDistance = 0;
+  $("coupe").value = coupeAvant; $("coupe").disabled = false; $("coupe-val").textContent = coupeAvant + " cm"; construireFixe();
+  gNoms.visible = $("etiquettes").checked && !gCotes.visible;
+}
+function regarderDepuis(x, y, versX, versY) {  // en cm, à hauteur d'yeux
+  const oeil = V(x, y, 160), vers = V(versX, versY, 150), dir = vers.sub(oeil).normalize();
+  camera.position.copy(oeil); controle.target.copy(oeil).addScaledVector(dir, 0.05); controle.update();
+}
+function vueInterieure() {
+  if (!interieur) { coupeAvant = +$("coupe").value; }
+  interieur = true; camera = persp; controle.object = camera; controle.enableRotate = true; persp.up.set(0, 1, 0);
+  controle.mouseButtons.LEFT = THREE.MOUSE.ROTATE; controle.touches.ONE = THREE.TOUCH.ROTATE;
+  persp.fov = 72; persp.updateProjectionMatrix();
+  controle.maxPolarAngle = Math.PI * 0.93; controle.enableZoom = false; controle.rotateSpeed = -0.55; controle.minDistance = 0;
+  $("coupe").value = D.H; $("coupe").disabled = true; $("coupe-val").textContent = D.H + " cm"; construireFixe();
+  gPlafond.visible = true; gNoms.visible = false;
+  regarderDepuis(40, 40, 400, 230);
+  $("selection").textContent = "Vue intérieure : glisse pour regarder autour, clique sur le sol pour t'y déplacer.";
+}
 function vue3d() {
+  quitterInterieur();
   camera = persp; controle.object = camera; controle.enableRotate = true; persp.up.set(0, 1, 0);
   controle.mouseButtons.LEFT = THREE.MOUSE.ROTATE; controle.touches.ONE = THREE.TOUCH.ROTATE;
   const recul = toile.clientWidth < 600 ? 13 : 8.5;
@@ -542,17 +594,18 @@ function vue3d() {
   controle.target.copy(centre); controle.update();
 }
 function vueDessus() {
+  quitterInterieur();
   camera = ortho; controle.object = camera; controle.enableRotate = false;
   controle.mouseButtons.LEFT = THREE.MOUSE.PAN; controle.touches.ONE = THREE.TOUCH.PAN;
   camera.zoom = 1; camera.up.set(0, 0, -1);
   camera.position.set(centre.x, 20, centre.z); camera.lookAt(centre.x, 0, centre.z);
   controle.target.set(centre.x, 0, centre.z); camera.updateProjectionMatrix(); controle.update();
 }
-basculer(["vue-3d", "vue-dessus"], i => (i ? vueDessus() : vue3d()));
+basculer(["vue-3d", "vue-dessus", "vue-interieure"], i => [vue3d, vueDessus, vueInterieure][i]());
 function couleurFond() { scene.background = new THREE.Color(getComputedStyle(document.documentElement).getPropertyValue("--scene").trim()); }
 $("coupe").oninput = e => { $("coupe-val").textContent = e.target.value + " cm"; construireFixe(); };
 $("equipements").onchange = construireFixe;
-$("etiquettes").onchange = e => { gNoms.visible = e.target.checked && !gCotes.visible; };
+$("etiquettes").onchange = e => { gNoms.visible = e.target.checked && !gCotes.visible && !interieur; };
 
 // =================================================================== souris et doigts
 const rayon = new THREE.Raycaster(), planSol = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
@@ -608,6 +661,14 @@ toile.addEventListener("pointerup", e => {
     if (mesure.points.length >= 2) mesure.points = [];
     mesure.points.push(aimanter(p)); dessinerMesure();
     if (mesure.points.length === 2) $("selection").textContent = `Distance : ${fr(Math.hypot(mesure.points[1][0] - mesure.points[0][0], mesure.points[1][1] - mesure.points[0][1]))} cm.`;
+    return;
+  }
+  if (interieur) {  // clic sur le sol : on s'y déplace en gardant la direction du regard
+    const p = pointSol();
+    if (p && D.pieces.some(q => dedans(p, q.poly))) {
+      const dir = controle.target.clone().sub(camera.position).normalize(), oeil = V(p[0], p[1], 160);
+      camera.position.copy(oeil); controle.target.copy(oeil).addScaledVector(dir, 0.05); controle.update();
+    }
     return;
   }
   const touche = rayon.intersectObjects(gFixe.children)[0];
