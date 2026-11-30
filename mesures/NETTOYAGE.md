@@ -46,20 +46,25 @@ Cotes relues et confirmées : 375, 283, 284, 250, 100, 21,5, 86, 40, 89, 30, 98,
 - ⚠️ **Hauteur SDB** : 157 côté douche/WC contre ~174 côté droit, ~17 cm d'écart.
 - ⚠️ **Meuble SDB** : 101 côté mur contre 99 à l'avant.
 - ⚠️ **Entrée de douche 50** : ne colle pas avec la position des deux murets sur le croquis (~70).
-- ❌ **Fenêtre** : « petite vitre 129 » ne tient pas dans une largeur totale de 128,5.
+- ✅ **Fenêtre** : le « 129 » dicté pour la petite vitre est une hauteur, pas une largeur (la vidéo montre une fenêtre à peu près carrée). Petite vitre déduite : 22,8.
 
-## Questions ouvertes
+## Questions réglées
 
-1. **Hauteur sous plafond** : une mesure directe dans la pièce principale (estimation 267).
-2. **Le 31** près du placard : profondeur du placard, ou pan de mur entre l'angle de l'entrée et le placard ? Le placard s'ouvre de quel côté ?
-3. **Mur de la porte d'entrée** : il est vraiment en biais ?
-4. **Porte de la pièce principale** : largeur.
-5. **Fenêtre** : largeur de la 2ᵉ vitre (129 impossible), distance depuis l'angle, hauteur d'allège.
-6. **SDB** : hauteur totale du mur côté douche/WC, et le « 7 » au bout du muret de 36, c'est bien son épaisseur ?
-7. **Épaisseur des cloisons** : une mesure dans l'embrasure d'une porte suffit.
-8. Cuisine : le 76 (robinet sous l'évier → sol ?) et le 23 (hauteur de la canalisation depuis le sol ?).
-9. Vasque : de quel côté est la marge de 32 ? Est-ce que tu la gardes ?
-10. Radiateurs : dimensions et position.
+- Hauteur sous plafond : 260, re-mesurée.
+- Le 31 : bout de mur entre l'angle de l'entrée et le placard.
+- Mur de la porte d'entrée : légèrement en biais (6 cm dans le modèle).
+- Fenêtre : 128,5 × 129, petite vitre 22,8 déduite.
+- Kitchenette : évier à gauche, plaque à droite.
+- Vasque : 13 côté cloison de douche, 32 côté mur.
+
+## Questions encore ouvertes
+
+1. **Salle de bain** : le modèle donne 157 pour le mur droit (mesuré 153) et 84 pour l'entrée de douche (dictée 50). Forme réelle de la douche et du pan coupé à reprendre.
+2. **Meuble lavabo** : 101 au mur et 99 à l'avant mesurés, 98 dans le modèle. La « grande étagère » n'est pas modélisée.
+3. **Fenêtre** : position sur le mur et hauteur d'allège, estimées sur la vidéo à ±10 cm. Sens des mesures « volet roulant 8,3 et 8 ».
+4. **Cuisine** : le 76 est lu comme le fond de la cuve de l'évier, le 23 comme la hauteur du module d'évacuation. Position de l'évier et de la plaque le long du plan non mesurée.
+5. **Proxys** : épaisseur des cloisons (7) et des murs (20), largeur de la porte de la pièce (73), profondeur du placard, radiateurs, WC, robinets.
+6. **Non relevé** : prises, interrupteurs, plafonniers.
 
 ## Ce que la vidéo a apporté (30/11)
 

@@ -8,6 +8,7 @@
 #   croquis = mesures générales (brut/croquis_mesures_generales.jpg)
 #   dictee  = commande vocale du 30/11/2026 (brut/transcription_dictee.txt)
 #   deduit  = calculé à partir d'autres mesures
+#   video   = estimé à l'œil sur la vidéo du 30/11 (brut/video/)
 # statut :
 #   ok          = clair et cohérent
 #   a_confirmer = valeur lue, mais sens ou emplacement incertain
@@ -167,12 +168,12 @@ pieces:
         E_F: 41
         G_H: 31
       position_sur_plateau:
-        marge_cote_1: {valeur: 32, source: dictee, note: "repère 4 → bout du plateau"}
-        marge_cote_2: {valeur: 13, source: dictee, note: "repère 18 → bout du plateau"}
-        statut: a_confirmer
+        marge_cote_cloison_douche: {valeur: 13, source: dictee, note: "repère 18 → bout du plateau"}
+        marge_cote_mur_droit:      {valeur: 32, source: dictee, note: "repère 4 → bout du plateau"}
+        statut: ok
         note: >
-          Vérif : 32 + 56 + 13 = 101 = longueur du plateau ✓. La vasque est donc
-          décentrée. Reste à savoir de quel côté est le 32.
+          Vérif : 13 + 56 + 32 = 101 = longueur du plateau ✓. Côtés attribués
+          d'après la vidéo : la vasque est plus près de la cloison de douche.
       bonde:
         diametre_trou:          {valeur: 3.8, source: dictee}
         diametre_avec_anneau:   {valeur: 6.3, source: dictee}
@@ -222,39 +223,49 @@ pieces:
                             note: "Plus large que la niche (118,5) : au-dessus de la faïence, on gagne l'épaisseur des carreaux, ~0,9 cm de chaque côté ✓"}
       dessus_a_plafond:    {valeur: 55.5, source: dictee, statut: ok, note: "« 56, un tout petit peu moins »"}
     plomberie:
-      robinet_dessous_a_sol:
+      fond_de_cuve_a_sol:
         valeur: 76
         source: dictee
         statut: a_confirmer
-        note: "« base du robinet actuel, la base sous le meuble → sol ». Robinet d'arrivée sous l'évier ?"
-      canalisation:
+        note: >
+          « la base sous le meuble → sol, 76 ». Lu comme le fond de la cuve de
+          l'évier, par analogie avec la SDB (base de l'évacuation, puis hauteur
+          du module). Profondeur de cuve déduite : 89,5 − 76 = 13,5.
+      module_evacuation:
         valeur: 23
         source: dictee
         statut: a_confirmer
-        note: "« hauteur de la canalisation actuelle, du gros bout ». Hauteur depuis le sol, ou longueur du tuyau ?"
+        note: "« hauteur de la canalisation actuelle, du gros bout » : hauteur du module d'évacuation sous la cuve."
+      disposition:
+        statut: ok
+        note: "Évier à gauche, plaque à deux foyers à droite, réfrigérateur sous la plaque (confirmé par toi et par la vidéo)."
       chauffe_eau_filtre:
         statut: non_mesure
         note: "Évoqué dans la dictée, pas mesuré."
 
-  fenetre_a_attribuer:
-    note: "Probablement la fenêtre de la pièce principale (seule fenêtre du croquis)."
-    statut: a_confirmer
+  fenetre:
+    piece: pièce principale, mur opposé à la porte
+    statut: ok
     largeur_hors_tout:     {valeur: 128.5, source: dictee, note: "dernière arête droite → dernière arête gauche"}
-    profil_dormant:
-      note: "Depuis l'arête extérieure vers la vitre."
-      segments: [2, 7, 7]
-    hauteur_vitre:         {valeur: 128, source: dictee}
-    largeur_vitre_1:       {valeur: 61.2, source: dictee}
-    largeur_vitre_2:
-      valeur_dictee: 129
-      statut: incoherent
+    hauteur_hors_tout:
+      valeurs: [128, 129]
+      source: dictee
+      statut: a_confirmer
       note: >
-        « deuxième petite vitre 129 », impossible dans une fenêtre de 128,5.
-        Si 128,5 est la vraie largeur : 128,5 − 2×16 − 61,2 − 12,5 ≈ 22,8.
-        Peut-être « 29 » mal entendu ? À re-mesurer.
+        Dictés « hauteur vitre 128 » et « deuxième petite vitre 129 ». La vidéo
+        montre une fenêtre à peu près carrée : ce sont donc deux hauteurs
+        (une par vantail), pas une largeur de vitre. Hauteur retenue : 129.
+    profil_menuiserie:
+      note: "Depuis l'arête extérieure vers la vitre : 16 de chaque côté."
+      segments: [2, 7, 7]
+    largeur_grande_vitre:  {valeur: 61.2, source: dictee}
     montant_entre_vitres:  {valeur: 12.5, source: dictee, note: "approximatif"}
+    largeur_petite_vitre:  {valeur: 22.8, source: deduit, note: "128,5 − 2×16 − 61,2 − 12,5"}
+    position_sur_le_mur:
+      distance_mur_kitchenette: {valeur: 47, source: video, statut: a_confirmer, note: "Estimée à l'œil sur la vidéo, à ±10 cm."}
+      allege:                   {valeur: 92, source: video, statut: a_confirmer, note: "Estimée à l'œil sur la vidéo, à ±10 cm."}
     volet_roulant_a_menuiserie:
       valeurs: [8.3, 8]
       source: dictee
       statut: a_confirmer
-      note: "Distance du volet roulant au début de la menuiserie, des deux côtés ?"
+      note: "Sens de la mesure non compris, non modélisé. Un coffre de volet roulant est visible au-dessus de la fenêtre."
