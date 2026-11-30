@@ -168,7 +168,16 @@ def construire(p):
     objet("Faïence (fond)", rect(x_fond_niche - 0.9, y_niche, x_fond_niche, W), z_plan, z_fa, "#f4f4f1", tex="carrelage")
     objet("Faïence (retour côté placard, 61)", rect(x_fond_niche - k["faience_retour_droit"], y_niche, x_fond_niche, y_niche + 0.9), z_plan, z_fa, "#f4f4f1", tex="carrelage")
     objet("Faïence (retour côté mur, 59,5)", rect(x_fond_niche - k["faience_retour_gauche"], W - 0.9, x_fond_niche, W), z_plan, z_fa, "#f4f4f1", tex="carrelage")
-    objet("Robinet évier", rect(x_fond_niche - 9, y_ev + k["evier_longueur"] / 2 - 2, x_fond_niche - 5, y_ev + k["evier_longueur"] / 2 + 2), z_plan, z_plan + 22, "#b8bec4")
+    # Mitigeur de l'évier : corps au fond côté plaque, long bec horizontal au-dessus de la cuve, levier sur le côté (d'après ta capture)
+    rx, ry = x_fond_niche - 4, ey0 + 5
+    forme("Robinet évier (corps)", "cylindre", (rx, ry, z_plan + 4.5), 2.4, "#d5d8da", l=9)
+    forme("Robinet évier (tête)", "sphere", (rx, ry, z_plan + 9), 2.4, "#d5d8da")
+    vx, vy = xc + 4 - rx, (ey0 + ey1) / 2 - ry
+    nv = math.hypot(vx, vy)
+    bec = (vx / nv, vy / nv, 0.12)
+    forme("Robinet évier (bec)", "cylindre", (rx + bec[0] * 10.5, ry + bec[1] * 10.5, z_plan + 8.6 + bec[2] * 10.5), 1.15, "#d5d8da", axe=bec, l=21)
+    forme("Robinet évier (mousseur)", "cylindre", (rx + bec[0] * 20.5, ry + bec[1] * 20.5, z_plan + 8.6 + bec[2] * 20.5 - 1.6), 1.3, "#d5d8da", l=3.2)
+    forme("Robinet évier (levier)", "cylindre", (rx, ry - 4.2, z_plan + 11.6), 0.65, "#d5d8da", axe=(0, -0.82, 0.57), l=9)
     z_et = z_plan + k["faience_hauteur"] + k["etagere_vide"]
     objet("Étagère haute", rect(x_fond_niche - k["etagere_profondeur"], y_niche, x_fond_niche, W), z_et, z_et + k["etagere_hauteur"], "#f2f0ea")
     x_et0 = x_fond_niche - k["etagere_profondeur"]
@@ -217,7 +226,12 @@ def construire(p):
     r_b = sb["bonde_diametre"] / 2
     objet("Bonde (Ø 6,3)", disque(cx, cy, r_b), z_fond, z_fond + 0.7, "#9aa0a6")
     objet("Bonde (trou Ø 3,8)", disque(cx, cy, 1.9), z_fond + 0.7, z_fond + 0.8, "#3a3d40")
-    objet("Robinet lavabo", rect(cx - 2.5, W - 9, cx + 2.5, W - 4), z_meu, z_meu + 16, "#b8bec4")
+    # Mitigeur du lavabo : corps court, bec incliné vers la bonde, levier sur le dessus (d'après ta capture)
+    ty = cy + rb_v - 2.6
+    forme("Robinet lavabo (corps)", "cylindre", (cx, ty, z_meu + 5.5), 2.3, "#d5d8da", l=9)
+    forme("Robinet lavabo (bec)", "cylindre", (cx, ty - 5.6, z_meu + 6.6), 1.25, "#d5d8da", axe=(0, -1, -0.18), l=11)
+    forme("Robinet lavabo (levier)", "cylindre", (cx, ty - 2.6, z_meu + 12.4), 0.7, "#d5d8da", axe=(0, -0.85, 0.5), l=10)
+    forme("Robinet lavabo (tête)", "sphere", (cx, ty, z_meu + 10.2), 2.3, "#d5d8da")
     objet("Siphon lavabo (20 cm)", disque(cx, cy, 4), z_fond - sb["evacuation_hauteur"], z_fond, "#8f9499")
     objet("Radiateur SDB", rect(x_sdb - sb["radiateur_largeur"], y_sdb, x_sdb, y_sdb + 6), 50, 50 + sb["radiateur_hauteur"], "#dfe2e4")
     # Pièce principale

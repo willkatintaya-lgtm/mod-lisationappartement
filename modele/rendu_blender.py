@@ -172,6 +172,8 @@ def materiau(o):
         return principe("inox brossé", "#c4c8cb", 0.36, 1.0)
     if "trou" in n or n.startswith("Bouton"):
         return principe("noir", "#161618", 0.35)
+    if n.startswith("Robinet"):
+        return principe("chrome", "#e3e5e6", 0.07, 1.0)
     if n.startswith(("Évier", "Robinet", "Bonde", "Siphon")):
         return principe("inox", "#c9cdd0", 0.28, 1.0)
     if n.startswith(("Vasque", "WC")):
@@ -388,6 +390,8 @@ VUES = {  # nom : (position de l'œil, point regardé), en cm
     "fenetre": ((335, 62, 165), (0, 190, 122)),
     "salle_de_bain": ((522, 148, 160), (606, 266, 96)),
     "plaque": ((322, 214, 168), (408, 196, 92)),
+    "evier": ((338, 268, 150), (424, 247, 96)),
+    "lavabo": ((588, 208, 128), (601, 262, 88)),
     "radiateur": ((118, 100, 88), (54, 4, 33)),
     "plafonnier": ((290, 50, 150), (192, 142, 250)),
     "entree": ((398, 38, 160), (560, 68, 185)),
