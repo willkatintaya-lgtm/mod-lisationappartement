@@ -718,6 +718,19 @@ def cuire(tailles, echantillons):
         c = (1 - np.exp(-px * k)) * couleurs[nom]          # lumière × couleur : l'image finale, déjà éclairée
         c = np.where(c <= 0.0031308, c * 12.92, 1.055 * np.power(np.maximum(c, 0), 1 / 2.4) - 0.055)
         Image.fromarray((np.clip(c, 0, 1) * 255).astype(np.uint8)).save(sortie / f"eclaire_{nom}.jpg", quality=90)
+    # Mobilier : ses propres textures utilisent d'autres coordonnées que la lumière ; on passe directement à l'image
+    # « déjà éclairée » (couleur × lumière), avec un seul jeu de coordonnées, pour la visite comme pour les visionneuses
+    if "cuit_mobilier" in sc.objects:
+        g = sc.objects["cuit_mobilier"]
+        g.data.materials.clear()
+        g.data.materials.append(materiau_eclaire("eclaire_mobilier", sortie / "eclaire_mobilier.jpg"))
+        g.data.polygons.foreach_set("material_index", [0] * len(g.data.polygons))
+        for uv in [u.name for u in g.data.uv_layers if u.name != "lumiere"]:
+            g.data.uv_layers.remove(g.data.uv_layers[uv])
+        g.data.uv_layers["lumiere"].active = g.data.uv_layers["lumiere"].active_render = True
+    for g in [o for o in sc.objects if o.name in ("cuit_murs", "cuit_sols", "cuit_equipements", "cuit_plafond")]:
+        for uv in [u.name for u in g.data.uv_layers if u.name not in ("albedo", "lumiere")]:   # albedo puis lumiere, rien d'autre
+            g.data.uv_layers.remove(g.data.uv_layers[uv])
     # Export : objets cuits, lampes allumées et vitrages
     m = bpy.data.materials.get("verre")
     if m:
@@ -745,7 +758,7 @@ def cuire(tailles, echantillons):
     fond = chape.node_tree.nodes.new("ShaderNodeBackground")
     fond.inputs["Color"].default_value = lin("#4a5057")
     chape.node_tree.links.new(fond.outputs[0], chape.node_tree.nodes.new("ShaderNodeOutputMaterial").inputs["Surface"])
-    for nom in ("murs", "sols", "equipements", "mobilier"):
+    for nom in ("murs", "sols", "equipements"):   # le mobilier est déjà passé à l'image éclairée
         if "cuit_" + nom not in sc.objects:
             continue
         g = sc.objects["cuit_" + nom]
