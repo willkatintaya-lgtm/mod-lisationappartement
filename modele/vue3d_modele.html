@@ -171,6 +171,31 @@
           <label class="champ" for="m-h">Hauteur <input type="number" id="m-h" min="1" max="260" step="1"></label>
           <label class="champ" for="m-rot">Rotation (°) <input type="number" id="m-rot" min="-360" max="360" step="5"></label>
           <label class="champ" for="m-z">Posé à (cm du sol) <input type="number" id="m-z" min="0" max="259" step="1"></label>
+          <label class="champ" for="m-ecran" id="m-ecran-champ" hidden>Écran (pouces) <input type="number" id="m-ecran" min="24" max="85" step="1"></label>
+        </div>
+        <div id="m-levante" hidden style="display:flex;flex-direction:column;gap:8px">
+          <label class="ligne" for="lev-h">Hauteur du dessus <input type="range" id="lev-h" min="36" max="75" step="0.5" style="flex:1"> <output id="lev-hv">36 cm</output></label>
+          <div class="groupe" role="group" aria-label="Longueur du plateau" id="lev-longueurs">
+            <button data-lev-l="95">95 fermée</button><button data-lev-l="145">145 · 1 allonge</button><button data-lev-l="195">195 · 2 allonges</button>
+          </div>
+          <div style="display:flex;flex-wrap:wrap;gap:6px" role="group" aria-label="Configurations" id="lev-configs"></div>
+          <span class="sous" id="lev-info"></span>
+        </div>
+        <div id="m-litmural" hidden style="display:flex;flex-direction:column;gap:8px">
+          <div class="groupe" role="group" aria-label="Position du lit escamotable"><button id="lm-jour">Jour : lit rangé</button><button id="lm-nuit">Nuit : lit ouvert</button></div>
+          <label class="ligne" for="lm-meridienne" id="lm-meridienne-ligne"><input type="checkbox" id="lm-meridienne"> Méridienne sortie</label>
+          <span class="sous" id="lm-info"></span>
+        </div>
+        <div id="m-litplafond" hidden style="display:flex;flex-direction:column;gap:8px">
+          <div class="groupe" role="group" aria-label="Position du lit plafond"><button id="lp-nuit">Nuit (lit bas)</button><button id="lp-jour">Jour (au plafond)</button></div>
+          <label class="ligne" for="lp-h">Sommier <input type="range" id="lp-h" step="0.5" style="flex:1"> <output id="lp-hv"></output></label>
+          <span class="sous">Couchage</span><div class="groupe" role="group" aria-label="Couchage" data-lp="couchage"></div>
+          <span class="sous">Hauteur de structure (plafond mini)</span><div class="groupe" role="group" aria-label="Hauteur de structure" data-lp="S"></div>
+          <span class="sous">Arrêt bas (sommier la nuit)</span><div class="groupe" role="group" aria-label="Arrêt bas" data-lp="hNight"></div>
+          <span class="sous">Écran plat</span><div class="groupe" role="group" aria-label="Écran plat" data-lp="tv"></div>
+          <label class="ligne" for="lp-cab">Meuble TV <input type="range" id="lp-cab" min="25" max="60" step="1" style="flex:1"> <output id="lp-cabv"></output></label>
+          <label class="ligne" for="lp-matelas"><input type="checkbox" id="lp-matelas"> Matelas</label>
+          <div class="etat" id="lp-etat"></div>
         </div>
         <div class="rang">
           <button id="m-tourner">Tourner de 90°</button>
@@ -274,7 +299,7 @@ function chevauche(A, B) {
   }
   return mieux;
 }
-const memeHauteur = (m, o) => m.z < o.z1 - 0.5 && m.z + m.h > o.z0 + 0.5;
+const memeHauteur = (m, o) => m.z < o.z1 - 0.5 && m.z + hTot(m) > o.z0 + 0.5;
 const tapis = m => m.h <= 3;
 function dedans(pt, poly) {
   let c = false;
@@ -285,11 +310,11 @@ function dedans(pt, poly) {
   return c;
 }
 function diagnostiquer(m) {
-  const P = polyMeuble(m), heurts = new Set(), genes = new Set();
-  if (!tapis(m)) {
-    for (const o of OBSTACLES) if (memeHauteur(m, o) && chevauche(P, o.poly)) heurts.add(o.nom);
-    for (const n of meubles) if (n !== m && !tapis(n) && memeHauteur(m, { z0: n.z, z1: n.z + n.h }) && chevauche(P, polyMeuble(n))) heurts.add(n.nom);
-    if (m.z < 205) for (const o of DEBATTEMENTS) if (chevauche(P, o.poly)) genes.add(o.nom.replace("Débattement — ", ""));
+  const heurts = new Set(), genes = new Set(), croise = (a, b) => a.z0 < b.z1 - 0.5 && a.z1 > b.z0 + 0.5;
+  if (!tapis(m)) for (const a of volumes(m)) {   // un meuble peut avoir plusieurs volumes (lit plafond : structure + lit)
+    for (const o of OBSTACLES) if (croise(a, o) && chevauche(a.poly, o.poly)) heurts.add(o.nom);
+    for (const n of meubles) if (n !== m && !tapis(n)) for (const b of volumes(n)) if (croise(a, b) && chevauche(a.poly, b.poly)) heurts.add(n.nom);
+    if (a.z0 < 205) for (const o of DEBATTEMENTS) if (chevauche(a.poly, o.poly)) genes.add(o.nom.replace("Débattement — ", ""));
   }
   const hors = !D.pieces.some(p => dedans([m.x, m.y], p.poly));
   return { heurts: [...heurts], genes: [...genes], hors };
@@ -328,7 +353,7 @@ function distanceLibre(p, d, m) {
     }
   };
   for (const o of OBSTACLES) if (memeHauteur(m, o)) tester(o.poly);
-  for (const n of meubles) if (n !== m && !tapis(n) && memeHauteur(m, { z0: n.z, z1: n.z + n.h })) tester(polyMeuble(n));
+  for (const n of meubles) if (n !== m && !tapis(n)) for (const b of volumes(n)) if (memeHauteur(m, b)) tester(b.poly);
   return t;
 }
 
@@ -515,12 +540,14 @@ $("cotes").onclick = () => {
 // =================================================================== meubles
 const CATALOGUE = [
   ["Lit 140 × 190", 140, 190, 45, "#8fa3b8"], ["Lit 160 × 200", 160, 200, 45, "#8fa3b8"], ["Lit 90 × 190", 90, 190, 45, "#8fa3b8"],
-  ["Canapé 2 places", 150, 85, 80, "#9c8f7a"], ["Canapé convertible", 190, 90, 85, "#9c8f7a"], ["Fauteuil", 75, 80, 80, "#9c8f7a"],
+  ["Canapé 2 places", 165, 90, 82, "#7a8a84", "canape"], ["Canapé 3 places", 215, 92, 82, "#7a8a84", "canape"], ["Canapé convertible", 190, 92, 85, "#7a8a84", "canape"], ["Fauteuil", 80, 82, 80, "#7a8a84", "canape"],
   ["Table 120 × 70", 120, 70, 75, "#b08a5e"], ["Table bistrot 60 × 60", 60, 60, 75, "#b08a5e"], ["Bureau 120 × 60", 120, 60, 75, "#b08a5e"],
-  ["Chaise", 45, 50, 85, "#7d6a55"], ["Armoire 100 × 60", 100, 60, 200, "#c9bfa9"], ["Commode", 80, 45, 85, "#c9bfa9"],
-  ["Bibliothèque 80 × 30", 80, 30, 180, "#c9bfa9"], ["Meuble TV", 120, 40, 45, "#c9bfa9"], ["Table de chevet", 40, 35, 50, "#c9bfa9"],
+  ["Chaise", 45, 52, 82, "#a07b55", "chaise"], ["Armoire 100 × 60", 100, 60, 200, "#c9bfa9"], ["Commode", 80, 45, 85, "#c9bfa9"],
+  ["Bibliothèque 80 × 30", 80, 30, 180, "#c9bfa9"], ["Meuble TV fin avec télé", 140, 28, 32, "#c9b28f", "tv"], ["Table de chevet", 40, 35, 50, "#c9bfa9"],
   ["Réfrigérateur", 60, 60, 170, "#cfd4d8"], ["Lave-linge", 60, 60, 85, "#cfd4d8"], ["Étagère murale", 80, 25, 3, "#b08a5e"],
-  ["Tapis 160 × 230", 160, 230, 1, "#a89bb5"], ["Meuble sur mesure", 60, 60, 60, "#a3b39a"],
+  ["Télé écran plat murale 50\"", 112, 6, 64, "#1b1c1f", "tvmur"],
+  ["Piano Yamaha Clavinova (CLP-835/845)", 145, 46, 93, "#1f1d1c", "piano"], ["Banquette de piano", 60, 30, 50, "#1f1d1c", "banc"],
+  ["Table Levante (basse ↔ repas, 95 à 195 cm)", 95, 90, 36, "#9a6a3e", "levante"], ["Lit plafond Éclectique + niche TV", 165, 35, 246, "#f3f1ec", "litplafond"], ["Lit escamotable + canapé et méridienne", 160, 120, 225, "#d3b98f", "litmural"], ["Lit escamotable seul (armoire-lit)", 160, 40, 225, "#d3b98f", "litseul"], ["Tapis 160 × 230", 160, 230, 1, "#a89bb5"], ["Meuble sur mesure", 60, 60, 60, "#a3b39a"],
 ];
 $("catalogue").innerHTML = CATALOGUE.map((c, i) => `<option value="${i}">${c[0]}</option>`).join("");
 let meubles = [], selection = null, variante = "a";
@@ -531,23 +558,508 @@ function assainir(liste) {  // les données stockées ne sont jamais prises tell
     id: String(m.id || "m" + i + Date.now()).slice(0, 40), nom: String(m.nom || "Meuble").slice(0, 60),
     l: nombre(m.l, 1, 600, 60), p: nombre(m.p, 1, 600, 60), h: nombre(m.h, 1, 260, 60),
     x: nombre(m.x, -100, 800, 180), y: nombre(m.y, -100, 400, 140), z: nombre(m.z, 0, 259, 0), rot: nombre(m.rot, -360, 360, 0),
-    couleur: /^#[0-9a-f]{6}$/i.test(m.couleur) ? m.couleur : "#a3b39a" }));
+    couleur: /^#[0-9a-f]{6}$/i.test(m.couleur) ? m.couleur : "#a3b39a",
+    modele: ["tv", "tvmur", "piano", "banc", "levante", "canape", "chaise", "litplafond", "litmural", "litseul"].includes(m.modele) ? m.modele : (n => n.startsWith("Meuble TV") ? "tv" : /^(Canapé|Fauteuil)/.test(n) ? "canape" : n.startsWith("Chaise") ? "chaise" : "")(String(m.nom || "")),
+    ...(m.modele === "tv" && +m.p === 40 && +m.h === 45 ? { p: 28, h: 32 } : {}),
+    ecran: nombre(m.ecran, 24, 85, 50), lp: m.modele === "litplafond" ? sanLP(m.lp) : undefined, lm: ["litmural", "litseul"].includes(m.modele) ? sanLM(m.lm) : undefined }));
 }
 const matEtat = { ok: null, alerte: new THREE.MeshLambertMaterial({ color: 0xd9483b }), gene: new THREE.MeshLambertMaterial({ color: 0xe0a23a }) };
 const matContour = new THREE.LineBasicMaterial({ color: 0xa8402c });
 const matTrait = new THREE.LineBasicMaterial({ color: 0xa8402c, depthTest: false });
 function etatDe(d) { return d.heurts.length || d.hors ? "alerte" : d.genes.length ? "gene" : "ok"; }
+// Télé 16:9 : dimensions hors tout (cm) d'après la diagonale en pouces
+const dimsTele = pouces => ({ L: pouces * 2.214 + 1.6, H: pouces * 1.245 + 1.6 });
+const PIED_TELE = 7;   // le pied soulève l'écran de 7 cm au-dessus du meuble
+function hTot(m) { return m.h + (m.modele === "tv" ? PIED_TELE + dimsTele(m.ecran).H : m.modele === "piano" ? 15 : 0); }   // pupitre du piano : +15 cm
+const matsMeubles = {};
+function matMeuble(couleur, brillant) {
+  const cle = couleur + (brillant ? "b" : "");
+  return matsMeubles[cle] || (matsMeubles[cle] = brillant
+    ? new THREE.MeshPhongMaterial({ color: couleur, specular: 0x555a60, shininess: 90 })
+    : new THREE.MeshLambertMaterial({ color: couleur }));
+}
+// Pièce d'un meuble, en coordonnées locales : u le long de la longueur, v vers l'avant (la façade regarde +v), z depuis le bas du meuble
+function piece(g, u0, u1, v0, v1, z0, z1, mat, m) {
+  const b = new THREE.Mesh(new THREE.BoxGeometry((u1 - u0) / 100, (z1 - z0) / 100, (v1 - v0) / 100), mat);
+  b.position.set((u0 + u1) / 200, (z0 + z1) / 200, -(v0 + v1) / 200);
+  b.userData = { id: m.id, nom: m.nom }; b.castShadow = b.receiveShadow = true; g.add(b); return b;
+}
+function construireTele(g, m, u0, L, H, vDos, z0, matCorps) {
+  // dalle fine, écran noir brillant sur la face avant, bosse à l'arrière
+  piece(g, u0 - L / 2, u0 + L / 2, vDos, vDos + 2.5, z0, z0 + H, matCorps || matMeuble("#1b1c1f"), m);
+  piece(g, u0 - L / 2 + 0.9, u0 + L / 2 - 0.9, vDos + 2.5, vDos + 2.7, z0 + 1.6, z0 + H - 0.9, matMeuble("#0a0b0d", true), m);
+  piece(g, u0 - L * 0.3, u0 + L * 0.3, vDos - 4, vDos, z0 + H * 0.2, z0 + H * 0.8, matMeuble("#232427"), m);
+}
+// ------------------------------------------------------------------- table Levante (Altacom, réf. AT039) : basse ↔ repas, 36 → 75 cm, 95 / 145 / 195 cm
+// Cotes et cinématique reprises de la fiche « Levante 3D coté » : plateau officiel, piètement reconstitué (4 tubes goupillés sur un anneau, vérin à gaz).
+const LEV = {"top_depth": 90.0, "half_len": 47.5, "leaf_len": 50.0, "top_thk": 8.0, "h_min": 36.0, "h_max": 75.0, "lengths": [95.0, 145.0, 195.0], "band": 2.0, "skin": 2.0, "leaf_thk": 2.0, "rail_h": 2.0, "rail_w": 2.0, "rail_y": 42.0, "frame": [84.0, 80.0, 2.0], "leg_d": 5.5, "leg_L": 90.0, "leg_b": 50.0, "rho": 14.0, "theta0": 13.0, "foot_z": 4.0, "pivot_drop": 3.0, "wheel_d": 4.0, "wheel_w": 1.8, "ring_d": 19.5, "ring_h": 5.0, "col_d": 6.0, "rod_d": 3.0, "col_len": 8.0};
+const LEV_CONFIGS = [["Basse", 36, 95], ["Moyenne", 56, 95], ["Carrée haute", 75, 95], ["Dîner 145", 75, 145], ["Dîner 195", 75, 195]];
+const levH = m => Math.min(LEV.h_max, Math.max(LEV.h_min, m.h));
+const levL = m => LEV.lengths.reduce((a, b) => Math.abs(b - m.l) < Math.abs(a - m.l) ? b : a);
+function normaliserLevante(m) { m.l = levL(m); m.h = Math.round(levH(m) * 2) / 2; m.p = LEV.top_depth; }
+function levKin(H) {
+  const P = LEV, zu = H - P.top_thk - P.pivot_drop, zf = P.foot_z, L = P.leg_L, b = P.leg_b;
+  const s = (zu - zf) / L, c = Math.sqrt(1 - s * s), legs = [];
+  for (let k = 0; k < 4; k++) {
+    const th = (P.theta0 - 45 + 90 * k) * Math.PI / 180, n = [Math.cos(th), Math.sin(th)], u = [-n[1], n[0]];
+    const pin = [P.rho * n[0], P.rho * n[1]];
+    legs.push({ n, u, top: [pin[0] - (L - b) * c * u[0], pin[1] - (L - b) * c * u[1], zu], foot: [pin[0] + b * c * u[0], pin[1] + b * c * u[1], zf], pinz: zf + b * s });
+  }
+  return { legs, ringZ: zf + b * s, alpha: Math.asin(s) * 180 / Math.PI };
+}
+let levMats = null;
+function levMateriaux() {
+  if (levMats) return levMats;
+  const bois = dark => {
+    const c = document.createElement("canvas"); c.width = 1024; c.height = 256; const g = c.getContext("2d");
+    g.fillStyle = dark ? "#7d532f" : "#9a6a3e"; g.fillRect(0, 0, 1024, 256);
+    let seed = dark ? 7 : 3; const r = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    for (let i = 0; i < 260; i++) { const y = r() * 256; g.strokeStyle = `rgba(${40 + r() * 40},${22 + r() * 20},10,${0.08 + r() * 0.22})`; g.lineWidth = 0.5 + r() * 2.2; g.beginPath(); g.moveTo(0, y); for (let x = 0; x <= 1024; x += 64) g.lineTo(x, y + Math.sin(x / 140 + i) * 3 * r()); g.stroke(); }
+    const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; t.anisotropy = 4; return new THREE.MeshLambertMaterial({ map: t });
+  };
+  return levMats = { chene: bois(false), cheneF: bois(true), metal: new THREE.MeshPhongMaterial({ color: 0x4a4c4f, shininess: 40 }),
+    alu: new THREE.MeshPhongMaterial({ color: 0xaeb0b3, shininess: 80 }), caoutchouc: new THREE.MeshLambertMaterial({ color: 0x5a5a5c }) };
+}
+const levAnim = new Map();   // état affiché de chaque table (hauteur, écart des demi-plateaux, allonges), pour animer les dépliages
+function construireLevante(g, m, matEtatM) {
+  const P = LEV, M = levMateriaux(), chene = matEtatM || M.chene;
+  const t = new THREE.Group(); t.scale.setScalar(0.01); g.add(t);       // la table est construite en cm, repère de la fiche : x longueur, y profondeur, z haut
+  const Vt = (x, y, z) => new THREE.Vector3(x, z, -y);
+  const msh = (geo, mat, parent = t) => { const o = new THREE.Mesh(geo, mat); o.castShadow = o.receiveShadow = true; parent.add(o); return o; };
+  const bx = (sx, sy, sz, mat, parent, cx = 0, cy = 0, cz = 0) => { const o = msh(new THREE.BoxGeometry(sx, sz, sy), mat, parent); o.position.copy(Vt(cx, cy, cz)); return o; };
+  const demi = sign => {
+    const h = new THREE.Group(), L = P.half_len, D = P.top_depth, B = P.band, S = P.skin, T = P.top_thk;
+    bx(L, D, S, chene, h, sign * L / 2, 0, -S / 2);
+    bx(L, B, T - S, chene, h, sign * L / 2, D / 2 - B / 2, -S - (T - S) / 2);
+    bx(L, B, T - S, chene, h, sign * L / 2, -D / 2 + B / 2, -S - (T - S) / 2);
+    bx(B, D - 2 * B, T - S, chene, h, sign * (L - B / 2), 0, -S - (T - S) / 2);
+    t.add(h); return h;
+  };
+  const hL = demi(-1), hR = demi(1);
+  const allonges = [0, 1].map(() => { const h = new THREE.Group(); bx(P.leaf_len, P.top_depth - 2 * P.band - 0.4, P.leaf_thk, M.cheneF, h); t.add(h); return h; });
+  const rails = [-1, 1].map(s => { const h = new THREE.Group(); bx(1, P.rail_w, P.rail_h, M.alu, h); h.userData.y = s * P.rail_y; t.add(h); return h; });
+  const chassis = new THREE.Group(); bx(P.frame[0], P.frame[1], P.frame[2], M.metal, chassis); t.add(chassis);
+  const verin = msh(new THREE.CylinderGeometry(P.col_d / 2, P.col_d / 2, 1, 24), M.metal);
+  const tige = msh(new THREE.CylinderGeometry(P.rod_d / 2, P.rod_d / 2, 1, 16), M.alu);
+  const anneau = new THREE.Group(); t.add(anneau);
+  { const sh = new THREE.Shape(); sh.absarc(0, 0, P.ring_d / 2, 0, Math.PI * 2); const trou = new THREE.Path(); trou.absarc(0, 0, P.ring_d / 2 - 1.2, 0, Math.PI * 2); sh.holes.push(trou);
+    const rg = msh(new THREE.ExtrudeGeometry(sh, { depth: P.ring_h, bevelEnabled: false, curveSegments: 40 }), M.metal, anneau); rg.rotation.x = -Math.PI / 2; rg.position.y = -P.ring_h / 2;
+    const d = msh(new THREE.CylinderGeometry(P.ring_d / 2 - 1.2, P.ring_d / 2 - 1.2, 1, 40), M.metal, anneau); d.position.y = P.ring_h / 2 - 0.5; }
+  const gTube = new THREE.CylinderGeometry(P.leg_d / 2, P.leg_d / 2, 1, 20), gBout = new THREE.SphereGeometry(P.leg_d / 2, 16, 10);
+  const gRoue = new THREE.CylinderGeometry(P.wheel_d / 2, P.wheel_d / 2, P.wheel_w, 20), gGoupille = new THREE.CylinderGeometry(0.6, 0.6, 1, 10);
+  const pieds = [0, 1, 2, 3].map(() => ({ t: msh(gTube, M.metal), c1: msh(gBout, M.metal), c2: msh(gBout, M.metal), w: msh(gRoue, M.caoutchouc), p: msh(gGoupille, M.alu), s: bx(6, 4, P.pivot_drop, M.metal, t) }));
+  const haut = new THREE.Vector3(0, 1, 0);
+  const entre = (o, a, b) => { const d = b.clone().sub(a), l = d.length(); o.position.copy(a).add(b).multiplyScalar(0.5); o.quaternion.setFromUnitVectors(haut, d.normalize()); o.scale.set(1, l, 1); };
+  t.traverse(o => { if (o.isMesh) o.userData = { id: m.id, nom: m.nom }; });
+  if (!levAnim.has(m.id)) levAnim.set(m.id, { H: levH(m), gap: levL(m) - 2 * P.half_len, leaf: [levL(m) >= 145 ? 1 : 0, levL(m) >= 195 ? 1 : 0] });
+  const st = levAnim.get(m.id);
+  function maj() {
+    const H = st.H, K = levKin(H), xr = st.gap / 2, T = P.top_thk;
+    hL.position.copy(Vt(-xr, 0, H)); hR.position.copy(Vt(xr, 0, H));
+    allonges.forEach((h, i) => {   // 1re allonge au centre (145) ou à gauche (195) ; la 2e glisse à droite puis monte
+      const p = st.leaf[i], zRange = H - P.skin - P.leaf_thk * (i + 0.5), zPose = H - P.leaf_thk / 2;
+      let x, lift;
+      if (i === 0) { x = -Math.max(0, Math.min(25, st.gap / 2 - 25)); lift = p; } else { x = 25 * Math.min(1, p * 2); lift = Math.max(0, p * 2 - 1); }
+      h.position.copy(Vt(x, 0, zRange + (zPose - zRange) * lift));
+    });
+    const portee = 2 * (xr + P.half_len) - 2 * P.band;
+    rails.forEach(h => { h.scale.x = portee; h.position.copy(Vt(0, h.userData.y, H - T + P.rail_h / 2)); });
+    chassis.position.copy(Vt(0, 0, H - T + P.frame[2] / 2));
+    const zDessous = H - T, zAnneau = K.ringZ + P.ring_h / 2;
+    entre(verin, Vt(0, 0, zDessous), Vt(0, 0, zDessous - P.col_len)); entre(tige, Vt(0, 0, zDessous - P.col_len), Vt(0, 0, zAnneau));
+    anneau.position.copy(Vt(0, 0, K.ringZ));
+    K.legs.forEach((l, i) => {
+      const o = pieds[i], a = Vt(...l.top), b = Vt(...l.foot);
+      entre(o.t, a, b); o.c1.position.copy(a); o.c2.position.copy(b);
+      entre(o.p, Vt(l.n[0] * P.ring_d / 2, l.n[1] * P.ring_d / 2, l.pinz), Vt(l.n[0] * P.rho, l.n[1] * P.rho, l.pinz));
+      o.s.position.copy(Vt(l.top[0], l.top[1], H - T - P.pivot_drop / 2)); o.s.rotation.y = Math.atan2(l.u[1], l.u[0]);
+      const dh = [l.foot[0] - l.top[0], l.foot[1] - l.top[1]], dl = Math.hypot(...dh);
+      o.w.position.copy(Vt(l.foot[0] - dh[0] / dl * 0.5, l.foot[1] - dh[1] / dl * 0.5, P.wheel_d / 2));
+      o.w.quaternion.setFromUnitVectors(haut, Vt(l.n[0], l.n[1], 0).normalize());
+    });
+  }
+  maj();
+  g.userData.levante = { id: m.id, st, maj };
+}
+// Dépliage animé : d'abord la hauteur et les demi-plateaux, puis les allonges ; à la fermeture, l'inverse
+function animerLevantes(dt) {
+  for (const g of gMeubles.children) {
+    const L = g.userData.levante; if (!L) continue;
+    const m = parId(L.id); if (!m) continue;
+    const st = L.st, P = LEV, cibleH = levH(m), cibleGap = levL(m) - 2 * P.half_len, n = Math.round(cibleGap / P.leaf_len);
+    const voulu = [n >= 1 ? 1 : 0, n >= 2 ? 1 : 0];
+    if (st.H === cibleH && st.gap === cibleGap && st.leaf[0] === voulu[0] && st.leaf[1] === voulu[1]) continue;
+    const k = Math.min(1, dt * 4.5); st.H += (cibleH - st.H) * k; if (Math.abs(cibleH - st.H) < 0.02) st.H = cibleH;
+    const v = dt * 2.2;
+    if (st.leaf.some((p, i) => p > voulu[i] + 1e-3)) st.leaf = st.leaf.map((p, i) => p > voulu[i] ? Math.max(voulu[i], p - v) : p);
+    else if (Math.abs(st.gap - cibleGap) > 0.05) st.gap += Math.sign(cibleGap - st.gap) * Math.min(Math.abs(cibleGap - st.gap), dt * 90);
+    else { st.gap = cibleGap; st.leaf = st.leaf.map((p, i) => p < voulu[i] ? Math.min(voulu[i], p + v) : p); }
+    L.maj();
+  }
+}
+// ------------------------------------------------------------------- sièges détaillés : canapés, fauteuil, chaise
+// Tige entre deux points (cm, repère local u, v, z), cône si les rayons diffèrent
+function tige(g, a, b, r0, r1, mat, m, seg = 14) {
+  const A = new THREE.Vector3(a[0] / 100, a[2] / 100, -a[1] / 100), B = new THREE.Vector3(b[0] / 100, b[2] / 100, -b[1] / 100);
+  const d = B.clone().sub(A), o = new THREE.Mesh(new THREE.CylinderGeometry(r1 / 100, r0 / 100, d.length(), seg), mat);
+  o.position.copy(A).add(B).multiplyScalar(0.5); o.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize());
+  o.userData = { id: m.id, nom: m.nom }; o.castShadow = o.receiveShadow = true; g.add(o); return o;
+}
+const nuance = (couleur, dl) => "#" + new THREE.Color(couleur).offsetHSL(0, 0, dl).getHexString();
+function construireCanape(g, m, matEtatM) {
+  const l = m.l, p = m.p, h = m.h;
+  const tissu = matEtatM || matMeuble(m.couleur), coussin = matEtatM || matMeuble(nuance(m.couleur, 0.035));
+  const bois = matMeuble("#5a4632"), accent = matMeuble(nuance(m.couleur, -0.12));
+  const a = Math.min(20, Math.max(12, l * 0.09));             // largeur d'un accoudoir
+  const zPied = 12, zAssise = Math.min(46, h * 0.54), zBase = zPied + 2, zAcc = Math.min(zAssise + 18, h - 12);
+  const dos = 17, nb = Math.max(1, Math.round((l - 2 * a) / 65)), lp = (l - 2 * a) / nb;
+  // pieds fuselés en bois, six au-delà de 180 cm
+  const us = l > 180 ? [-l / 2 + 5, 0, l / 2 - 5] : [-l / 2 + 5, l / 2 - 5];
+  for (const u of us) for (const v of [-p / 2 + 5, p / 2 - 5]) tige(g, [u, v, 0], [u, v, zPied], 1.6, 2.2, bois, m);
+  // ceinture et plateau d'assise
+  piece(g, -l / 2, l / 2, -p / 2, p / 2 - 2.5, zPied, zBase + 8, tissu, m);
+  // accoudoirs à dessus arrondi
+  for (const s of [-1, 1]) {
+    const u0 = s < 0 ? -l / 2 : l / 2 - a, u1 = s < 0 ? -l / 2 + a : l / 2, uc = (u0 + u1) / 2, r = a / 2;
+    piece(g, u0, u1, -p / 2, p / 2 - 2, zPied, zAcc - r, tissu, m);
+    tige(g, [uc, -p / 2, zAcc - r], [uc, p / 2 - 2, zAcc - r], r, r, tissu, m, 24);
+    tige(g, [uc, p / 2 - 2, zPied + 2], [uc, p / 2 - 2, zAcc - r], r, r, tissu, m, 24);       // nez d'accoudoir galbé
+  }
+  // dossier fixe, arrondi en haut
+  const zDos = h - dos / 2;
+  piece(g, -l / 2 + 0.5, l / 2 - 0.5, -p / 2, -p / 2 + dos, zPied, zDos, tissu, m);
+  tige(g, [-l / 2 + 0.5, -p / 2 + dos / 2, zDos], [l / 2 - 0.5, -p / 2 + dos / 2, zDos], dos / 2, dos / 2, tissu, m, 24);
+  // coussins d'assise, nez arrondi
+  const vA0 = -p / 2 + dos + 15, vA1 = p / 2, r = (zAssise - zBase - 8) / 2;
+  for (let i = 0; i < nb; i++) {
+    const u0 = -l / 2 + a + i * lp + 0.6, u1 = u0 + lp - 1.2;
+    piece(g, u0, u1, vA0, vA1 - r, zBase + 8, zAssise, coussin, m);
+    tige(g, [u0, vA1 - r, zBase + 8 + r], [u1, vA1 - r, zBase + 8 + r], r, r, coussin, m, 20);
+    // coussin de dossier, incliné de 12°
+    const dosC = new THREE.Group(); dosC.position.set(0, zAssise / 100, -(vA0 - 1) / 100); dosC.rotation.x = 0.21; g.add(dosC);
+    piece(dosC, u0, u1, -15, 0, 0, h - 5 - zAssise, coussin, m);
+    tige(dosC, [u0, -7.5, h - 5 - zAssise], [u1, -7.5, h - 5 - zAssise], 7.5, 7.5, coussin, m, 20);
+  }
+  // deux coussins décoratifs dans les angles
+  if (l >= 140) for (const s of [-1, 1]) {
+    const dec = new THREE.Group(); dec.position.set(s * (l / 2 - a - 22) / 100, zAssise / 100, -(vA0 + 8) / 100); dec.rotation.set(0.35, -s * 0.35, s * 0.08); g.add(dec);
+    piece(dec, -21, 21, -6, 6, 0, 40, accent, m);
+  }
+}
+function construireChaise(g, m, matEtatM) {
+  // chaise de salle à manger en bois, façon scandinave : assise 45 cm, dossier à barrettes, entretoises
+  const l = m.l, p = m.p, h = m.h, zS = Math.min(45, h * 0.53), ep = 2.8;
+  const bois = matEtatM || matMeuble(m.couleur), assise = matEtatM || matMeuble(nuance(m.couleur, 0.06));
+  const uL = l / 2 - 2.6, vAv = p / 2 - 2.6, vArSol = -p / 2 + 2, vArS = -p / 2 + 4.5, vArH = -p / 2 + 1.2;
+  const vDos = z => vArS + (vArH - vArS) * (z - zS) / (h - zS);   // le dossier suit l'inclinaison des montants
+  for (const s of [-1, 1]) {
+    tige(g, [s * uL, vAv, 0], [s * uL, vAv, zS - ep], 1.3, 1.8, bois, m);                     // pied avant fuselé
+    tige(g, [s * uL, vArSol, 0], [s * uL, vArS, zS - ep], 1.3, 1.8, bois, m);                 // pied arrière…
+    tige(g, [s * uL, vArS, zS - ep], [s * uL, vArH, h], 1.8, 1.5, bois, m);                   // …qui devient montant du dossier
+    tige(g, [s * uL, vAv, 16], [s * uL, (vArSol + vArS) / 2, 16], 0.9, 0.9, bois, m, 10);     // entretoise latérale
+  }
+  tige(g, [-uL, 0.2 * vAv + 0.8 * vArSol, 16], [uL, 0.2 * vAv + 0.8 * vArSol, 16], 0.9, 0.9, bois, m, 10);
+  // ceinture sous l'assise
+  piece(g, -uL, uL, vAv - 1, vAv + 0.6, zS - ep - 6, zS - ep, bois, m);
+  piece(g, -uL, uL, vArS - 0.6, vArS + 1, zS - ep - 6, zS - ep, bois, m);
+  for (const s of [-1, 1]) piece(g, s * uL - 0.8, s * uL + 0.8, vArS, vAv, zS - ep - 6, zS - ep, bois, m);
+  // assise légèrement creusée : plateau + bord avant adouci
+  piece(g, -l / 2, l / 2, vArS - 1, p / 2 - 1.2, zS - ep, zS, assise, m);
+  tige(g, [-l / 2, p / 2 - 1.2, zS - ep / 2], [l / 2, p / 2 - 1.2, zS - ep / 2], ep / 2, ep / 2, assise, m, 12);
+  // dossier : traverse haute cintrée (trois facettes), traverse basse, trois barrettes
+  const zH0 = h - 12, zH1 = h - 2, zB = zS + 14;
+  for (const [u0, u1, dv] of [[-uL, -uL / 3, 1.2], [-uL / 3, uL / 3, 0], [uL / 3, uL, 1.2]]) {
+    const vm = vDos((zH0 + zH1) / 2) + dv - 1;
+    piece(g, u0, u1, vm - 1, vm + 1, zH0, zH1, bois, m);
+  }
+  piece(g, -uL, uL, vDos(zB) - 1.8, vDos(zB) + 0.2, zB - 2, zB + 2, bois, m);
+  for (const u of [-uL / 2.2, 0, uL / 2.2]) tige(g, [u, vDos(zB) - 0.8, zB + 2], [u, vDos(zH0) - 0.8, zH0], 0.8, 0.8, bois, m, 10);
+}
+// ------------------------------------------------------------------- lit plafond à montants muraux (type Espace Loggia Éclectique), avec niche TV
+// Géométrie reprise de la fiche « Lit plafond 3D coté ». Repère de la fiche : x le long du mur (0 au centre), y du mur vers la pièce, z vers le haut, en cm.
+// Dans la maquette, le meuble posé fait la largeur des montants × 35 cm (la niche) ; le lit déborde vers l'avant (+v) de 2,46 m environ en position nuit.
+const LP_DEF = { S: 246, mw: 140, ml: 200, mt: 20, hNight: 56, dayGap: 24, apron: 18, rim: 3, side: 3, pw: 8, pd: 35, gap: 1, carr: 4, topBeam: 10, back: 1.9,
+  legSec: 4, foldTravel: 20, cabH: 32, cabD: 26, tv: 55, tvGap: 10, tvDepth: 2.8, tvMount: 3.5 };
+const LP_TV = { 50: [112, 65], 55: [123, 71], 65: [145, 83] };     // encombrement des écrans avec cadre
+const LP_CHOIX = { S: [234, 246, 258], couchage: ["140x190", "140x200", "160x190", "160x200"], hNight: [40, 56, 75, 90, 120], tv: [50, 55, 65] };
+function lpParams(m) { return { ...LP_DEF, ...m.lp }; }
+function lpDerive(p) {
+  const Wp = p.mw + 1 + 2 * p.side, Lp = p.ml + 1 + 2 * p.side, Wn = Wp + 2 * p.gap, Wtot = Wn + 2 * p.pw, hDay = p.S - p.dayGap, y0 = p.pd + p.carr;
+  const [tw, th] = LP_TV[p.tv];
+  return { Wp, Lp, Wn, Wtot, hDay, y0, tw, th, tvZ: p.cabH + p.tvGap + th / 2, depthNight: y0 + Lp, underDay: hDay + p.rim - p.apron - p.legSec };
+}
+function sanLP(lp) {
+  const o = lp && typeof lp === "object" ? lp : {}, pick = (v, liste, d) => liste.includes(+v) ? +v : d;
+  const r = { S: pick(o.S, LP_CHOIX.S, 246), mw: pick(o.mw, [140, 160], 140), ml: pick(o.ml, [190, 200], 200), hNight: pick(o.hNight, LP_CHOIX.hNight, 56),
+    tv: pick(o.tv, LP_CHOIX.tv, 55), cabH: Math.round(nombre(o.cabH, 25, 60, 32)), matelas: o.matelas !== false };
+  r.cible = nombre(o.cible, r.hNight, r.S - LP_DEF.dayGap, r.S - LP_DEF.dayGap);
+  return r;
+}
+function normaliserLP(m) { m.lp = sanLP(m.lp); const d = lpDerive(lpParams(m)); m.l = d.Wtot; m.p = LP_DEF.pd; m.h = m.lp.S; }
+// pièces de la fiche, pour une hauteur de sommier h
+function lpPieces(p, h) {
+  const d = lpDerive(p), P = [], box = (name, sx, sy, sz, cx, cy, cz, mat, extra = {}) => P.push({ name, size: [sx, sy, sz], pos: [cx, cy, cz], mat, ...extra });
+  const xP = d.Wn / 2 + p.pw / 2;
+  for (const s of [-1, 1]) {
+    const n = s < 0 ? "g" : "d";
+    box("pilier_" + n, p.pw, p.pd, p.S, s * xP, p.pd / 2, p.S / 2, "struct");
+    box("rail_" + n, 2, 1, p.S - p.topBeam - 4, s * xP, p.pd + 0.5, (p.S - p.topBeam) / 2, "alu");
+  }
+  box("traverse_haute", d.Wtot, p.pd, p.topBeam, 0, p.pd / 2, p.S - p.topBeam / 2, "struct");
+  box("carter_moteur", 46, 18, 9, 0, p.back + 9 + 1, p.S - p.topBeam - 4.5, "struct");
+  box("fond_niche", d.Wn, p.back, p.S - p.topBeam, 0, p.back / 2, (p.S - p.topBeam) / 2, "niche");
+  // meuble TV fin, à la largeur de l'écran : plateau 2,5, tiroir 11, pieds 2 × 2
+  const cw = Math.min(d.Wn - 2, d.tw + 6), y1 = p.back + 0.5, zT = p.cabH - 13.5;
+  for (const sx of [-1, 1]) for (const [k, yy] of [["a", y1 + 3], ["b", y1 + p.cabD - 3]]) box(`meuble_tv_pied_${sx < 0 ? "g" : "d"}${k}`, 2, 2, zT, sx * (cw / 2 - 4), yy, zT / 2, "dark");
+  box("meuble_tv", cw - 4, p.cabD - 2, 11, 0, y1 + p.cabD / 2, zT + 5.5, "cab");
+  box("meuble_tv_plateau", cw, p.cabD, 2.5, 0, y1 + p.cabD / 2, p.cabH - 1.25, "cab");
+  box("meuble_tv_tiroir", cw - 5, 0.2, 0.4, 0, y1 + p.cabD - 0.9, p.cabH - 2.7, "cabFront");
+  box("tv_support", 30, p.tvMount, 22, 0, p.back + p.tvMount / 2, d.tvZ, "dark");
+  box("tv", d.tw, p.tvDepth, d.th, 0, p.back + p.tvMount + p.tvDepth / 2, d.tvZ, "tv");
+  box("tv_ecran", d.tw - 1.6, 0.2, d.th - 1.6, 0, p.back + p.tvMount + p.tvDepth + 0.1, d.tvZ, "screen");
+  const zTop = h + p.rim, zBot = zTop - p.apron, yc = d.y0 + d.Lp / 2;
+  for (const s of [-1, 1]) {
+    const n = s < 0 ? "g" : "d";
+    box("chariot_" + n, 7, p.carr, p.apron + 8, s * xP, p.pd + p.carr / 2, zTop - (p.apron + 8) / 2, "alu");
+    box("plateau_cote_" + n, p.side, d.Lp, p.apron, s * (d.Wp - p.side) / 2, yc, zTop - p.apron / 2, "bed");
+  }
+  box("plateau_tete", d.Wp - 2 * p.side, p.side, p.apron, 0, d.y0 + p.side / 2, zTop - p.apron / 2, "bed");
+  box("plateau_pied", d.Wp - 2 * p.side, p.side, p.apron, 0, d.y0 + d.Lp - p.side / 2, zTop - p.apron / 2, "bed");
+  box("plateau_dessous", d.Wp - 2 * p.side, d.Lp - 2 * p.side, 1.6, 0, yc, zBot + 0.8, "bed");
+  box("sommier_lattes", d.Wp - 2 * p.side, d.Lp - 2 * p.side, 2, 0, yc, h - 1, "slat");
+  box("matelas", p.mw, p.ml, p.mt, 0, yc, h + p.mt / 2, "mattress");
+  // béquilles côté pied : verticales la nuit, repliées vers le mur sur les 20 premiers cm de montée
+  const f = Math.min(1, Math.max(0, (h - p.hNight) / p.foldTravel)), ang = f * Math.PI / 2, legL = p.hNight + p.rim - p.apron;
+  const yh = d.y0 + d.Lp - p.side - p.legSec / 2 - 2;
+  for (const s of [-1, 1]) box("bequille_" + (s < 0 ? "g" : "d"), p.legSec, p.legSec, legL, s * (d.Wp / 2 - p.side - 8), yh - Math.sin(ang) * legL / 2, zBot - Math.cos(ang) * legL / 2, "struct", { rotX: -ang });
+  return P;
+}
+let lpMats = null;
+function lpMateriaux() {
+  if (lpMats) return lpMats;
+  const L = c => new THREE.MeshLambertMaterial({ color: c }), Ph = (c, s) => new THREE.MeshPhongMaterial({ color: c, shininess: s });
+  return lpMats = { struct: L(0xf3f1ec), alu: Ph(0xb6b9bd, 70), niche: L(0xe6e1d8), cab: L(0xc9ad84), cabFront: L(0xbb9c70), dark: L(0x2a2b2d),
+    tv: Ph(0x141516, 40), screen: Ph(0x0d1218, 90), bed: L(0xf6f4ef), slat: L(0xd6b483), mattress: L(0xe2ddd2) };
+}
+const lpAnim = new Map();   // hauteur de sommier affichée, par meuble
+function construireLitPlafond(g, m, matEtatM) {
+  const M = lpMateriaux(), t = new THREE.Group(), unite = new THREE.BoxGeometry(1, 1, 1), mailles = {};
+  t.scale.setScalar(0.01); g.add(t);
+  const p = lpParams(m), y0 = p.pd / 2;   // le mur est en v = −35/2 dans le repère du meuble
+  if (!lpAnim.has(m.id)) lpAnim.set(m.id, { h: m.lp.cible });
+  const st = lpAnim.get(m.id);
+  function maj() {
+    for (const q of lpPieces(p, st.h)) {
+      let o = mailles[q.name];
+      if (!o) {
+        o = mailles[q.name] = new THREE.Mesh(unite, matEtatM && ["struct", "bed"].includes(q.mat) ? matEtatM : M[q.mat]);
+        o.castShadow = o.receiveShadow = true; o.userData = { id: m.id, nom: m.nom }; t.add(o);
+      }
+      o.scale.set(q.size[0], q.size[2], q.size[1]); o.position.set(q.pos[0], q.pos[2], -(q.pos[1] - y0)); o.rotation.x = q.rotX || 0;
+      if (q.name === "matelas") o.visible = m.lp.matelas;
+    }
+  }
+  maj();
+  g.userData.litPlafond = { id: m.id, st, maj };
+}
+function animerLitsPlafond(dt) {
+  for (const g of gMeubles.children) {
+    const L = g.userData.litPlafond; if (!L) continue;
+    const m = parId(L.id); if (!m || L.st.h === m.lp.cible) continue;
+    const c = m.lp.cible; L.st.h += Math.sign(c - L.st.h) * Math.min(Math.abs(c - L.st.h), 45 * dt);   // 45 cm/s, comme sur la fiche
+    L.maj();
+  }
+}
+// Volumes pour les collisions : la structure, et le lit à sa position visée (posé au sol la nuit, au-dessus du passage le jour)
+function volumesLitPlafond(m) {
+  const p = lpParams(m), d = lpDerive(p), a = m.rot * Math.PI / 180, c = Math.cos(a), s = Math.sin(a);
+  const pt = (u, v) => [m.x + u * c - v * s, m.y + u * s + v * c], mur = -p.pd / 2;
+  const rect = (u0, u1, v0, v1) => [pt(u0, v0), pt(u1, v0), pt(u1, v1), pt(u0, v1)];
+  const h = m.lp.cible, jour = h > p.hNight + p.foldTravel;
+  const lit = { poly: rect(-d.Wp / 2, d.Wp / 2, mur + d.y0, mur + d.depthNight), z0: m.z + (jour ? h + p.rim - p.apron - p.legSec : 0), z1: m.z + h + (m.lp.matelas ? p.mt : 0) };
+  return [{ poly: polyMeuble(m), z0: m.z, z1: m.z + p.S }, lit];
+}
+function volumes(m) {
+  return m.modele === "litplafond" ? volumesLitPlafond(m) : estLitMural(m) ? volumesLitMural(m) : [{ poly: polyMeuble(m), z0: m.z, z1: m.z + hTot(m) }];
+}
+// ------------------------------------------------------------------- lit escamotable + canapé + méridienne, devenu un meuble : on l'attrape, on le tourne, on le pose où on veut
+// Il est construit dans son repère d'origine (mur en y = 284, caisson de x = 0 à 160), puis retourné dans le repère du meuble : façade vers +v, méridienne à gauche vue de face.
+// Meuble posé : 160 × 120 (caisson 40 + canapé 80) × 225. La méridienne sort de 70 cm, le lit ouvert avance à 2,25 m du mur.
+const LIT = { mur: 284, colonne: 244, avantCanape: 164, hauteur: 225, pivotY: 241, pivotZ: 36, litY0: 59, litY1: 271, merSortie: 94 };
+const COUL = { facade: "#d3b98f", structure: "#bfa47b", tissu: "#7f8d86", coussin: "#8f9c95", joint: "#5b5146", bouton: "#2f2f31",
+  matelas: "#f3f0e8", couette: "#b7c5d2", oreiller: "#f8f6f0", sangle: "#4a4d50", interieur: "#e9e1d0" };
+const lisse = t => t * t * (3 - 2 * t);
+const lmAnim = new Map();
+function sanLM(o) { o = o && typeof o === "object" ? o : {}; return { ouvert: !!o.ouvert, meridienne: !!o.meridienne }; }
+const estLitMural = m => m.modele === "litmural" || m.modele === "litseul";   // litseul : le même lit, sans canapé ni méridienne
+function normaliserLM(m) { m.lm = sanLM(m.lm); if (m.modele === "litseul") m.lm.meridienne = false; m.l = 160; m.p = m.modele === "litseul" ? 40 : 120; m.h = LIT.hauteur; }
+function reglerLM(id, maj) { const m = parId(id); if (!m || !estLitMural(m)) return; Object.assign(m.lm, maj); normaliserLM(m); modifie(); }
+function construireLitMural(g, m, matEtatM) {
+  const seul = m.modele === "litseul";   // sans canapé : le meuble ne fait que les 40 cm du caisson
+  const inner = new THREE.Group(); inner.rotation.y = Math.PI; inner.position.set(0.8, 0, seul ? -2.64 : -2.24); g.add(inner);
+  const F = COUL, mat = c => matEtatM && (c === F.facade || c === F.structure) ? matEtatM : matMeuble(c);
+  const boite = (grp, x0, x1, y0, y1, z0, z1, couleur, nom, action) => {
+    const o = new THREE.Mesh(new THREE.BoxGeometry((x1 - x0) / 100, (z1 - z0) / 100, (y1 - y0) / 100), mat(couleur));
+    o.position.copy(V((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2));
+    o.userData = { id: m.id, nom, action }; o.castShadow = o.receiveShadow = true; grp.add(o); return o;
+  };
+  const { mur, colonne, avantCanape: av, hauteur } = LIT, L1 = 0, C1 = 160, gi = inner;
+  const basculeLit = () => reglerLM(m.id, { ouvert: !m.lm.ouvert }), basculeMer = () => reglerLM(m.id, { meridienne: !m.lm.meridienne });
+  // caisson
+  boite(gi, L1, L1 + 2, colonne, mur, 0, hauteur, F.facade, "Caisson du lit (côté)");
+  boite(gi, C1 - 2, C1, colonne, mur, 0, hauteur, F.facade, "Caisson du lit (côté)");
+  boite(gi, L1 + 2, C1 - 2, colonne, mur, hauteur - 2, hauteur, F.facade, "Caisson du lit (dessus)");
+  boite(gi, L1 + 2, C1 - 2, mur - 2, mur, 0, hauteur - 2, F.interieur, "Caisson du lit (fond)");
+  const coussinsDos = []; let rallonge = null;
+  if (!seul) {
+  // canapé sous le lit : deux places, coussins de dossier retirés la nuit
+  boite(gi, L1, C1, av, colonne, 0, 28, F.structure, "Coffre sous l'assise");
+  for (const [x0, x1, nom] of [[L1, L1 + 80, "Assise gauche (la méridienne sort de dessous)"], [L1 + 80, C1, "Assise droite (se soulève : coffre)"]]) {
+    boite(gi, x0 + 0.5, x1 - 0.5, av + 1, colonne - 1, 28, 42, F.coussin, nom);
+    coussinsDos.push(boite(gi, x0 + 1, x1 - 1, colonne - 16, colonne - 1, 42, 80, F.tissu, "Coussin de dossier amovible (retiré la nuit)"));
+  }
+  // méridienne : une rallonge qui sort de sous l'assise gauche
+  rallonge = new THREE.Group(); gi.add(rallonge);
+  const ral = av - LIT.merSortie;
+  boite(rallonge, L1 + 2, L1 + 78, av, av + ral, 0, 26, F.structure, "Méridienne coulissante (sélectionne le meuble, puis clique pour la sortir)", basculeMer);
+  boite(rallonge, L1 + 2.5, L1 + 77.5, av + 1, av + ral - 1, 26, 40, F.coussin, "Méridienne coulissante (sélectionne le meuble, puis clique pour la sortir)", basculeMer);
+  }
+  // le lit, construit en position ouverte autour de son axe de rotation
+  const pivot = new THREE.Group(); pivot.position.copy(V(0, LIT.pivotY, LIT.pivotZ)); gi.add(pivot);
+  const P = (x0, x1, y0, y1, z0, z1, c, nom) => boite(pivot, x0, x1, y0 - LIT.pivotY, y1 - LIT.pivotY, z0 - LIT.pivotZ, z1 - LIT.pivotZ, c, nom, basculeLit);
+  const b0 = L1 + 3, b1 = C1 - 3, y0 = LIT.litY0, y1 = LIT.litY1, mx = (b0 + b1) / 2;
+  P(b0, b1, y0, y1, 45, 48, F.facade, "Façade du lit (sélectionne le meuble, puis clique pour l'ouvrir)");
+  P(b0, b0 + 6, y0, y1, 48, 60, F.facade, "Cadre du lit"); P(b1 - 6, b1, y0, y1, 48, 60, F.facade, "Cadre du lit");
+  P(b0 + 6, b1 - 6, y0, y0 + 6, 48, 60, F.facade, "Cadre du lit"); P(b0 + 6, b1 - 6, y1 - 6, y1, 48, 60, F.facade, "Cadre du lit");
+  P(b0 + 7, b1 - 7, y0 + 6, y1 - 6, 48, 67, F.matelas, "Matelas 140 × 200 (19 cm)");
+  P(b0 + 6, b1 - 6, y0 + 6, 218, 67, 71, F.couette, "Couette");
+  P(b0 + 12, mx - 4, 236, 262, 67, 78, F.oreiller, "Oreiller"); P(mx + 4, b1 - 12, 236, 262, 67, 78, F.oreiller, "Oreiller");
+  for (const ys of [130, 200]) P(b0 + 5, b1 - 5, ys, ys + 4, 71, 72, F.sangle, "Sangle de maintien de la literie");
+  P(mx - 25, mx + 25, 150, 153, 41.5, 45, F.bouton, "Poignée d'ouverture");
+  const pieds = [];
+  for (const x of [b0 + 8, b1 - 8]) {
+    const pied = new THREE.Group(); pied.position.copy(V(x, y0 + 4 - LIT.pivotY, 43 - LIT.pivotZ)); pivot.add(pied);
+    boite(pied, -2.5, 2.5, -2, 2, -43, 0, F.structure, "Pied rabattable", basculeLit); pieds.push(pied);
+  }
+  if (!lmAnim.has(m.id)) lmAnim.set(m.id, { litT: m.lm.ouvert ? 1 : 0, merT: m.lm.meridienne ? 1 : 0 });
+  const st = lmAnim.get(m.id);
+  function appliquer() {
+    const e = lisse(st.litT);
+    pivot.rotation.x = -Math.PI / 2 * (1 - e);
+    const ep = lisse(Math.min(1, Math.max(0, (st.litT - 0.55) / 0.45)));     // les pieds se déplient en fin de course
+    for (const p of pieds) { p.rotation.x = Math.PI / 2 * (1 - ep); p.visible = st.litT > 0.4; }
+    for (const c of coussinsDos) c.visible = st.litT < 0.12;
+    if (rallonge) rallonge.position.copy(V(0, -(LIT.avantCanape - LIT.merSortie) * lisse(st.merT), 0));
+  }
+  appliquer();
+  g.userData.litMural = { id: m.id, st, appliquer };
+}
+function animerLitsMuraux(dt) {
+  const pas = (a, b, v) => Math.abs(b - a) <= v ? b : a + Math.sign(b - a) * v;
+  for (const g of gMeubles.children) {
+    const L = g.userData.litMural; if (!L) continue;
+    const m = parId(L.id); if (!m) continue;
+    const viseL = m.lm.ouvert ? 1 : 0, viseM = m.lm.meridienne ? 1 : 0;
+    if (L.st.litT === viseL && L.st.merT === viseM) continue;
+    L.st.litT = pas(L.st.litT, viseL, dt / 1.8); L.st.merT = pas(L.st.merT, viseM, dt / 0.9);
+    L.appliquer();
+  }
+}
+function rectLocal(m, u0, u1, v0, v1) {
+  const a = m.rot * Math.PI / 180, c = Math.cos(a), s = Math.sin(a), pt = (u, v) => [m.x + u * c - v * s, m.y + u * s + v * c];
+  return [pt(u0, v0), pt(u1, v0), pt(u1, v1), pt(u0, v1)];
+}
+function volumesLitMural(m) {
+  if (m.modele === "litseul") {
+    const V = [{ poly: rectLocal(m, -80, 80, -20, 20), z0: m.z, z1: m.z + LIT.hauteur }];
+    if (m.lm.ouvert) V.push({ poly: rectLocal(m, -77, 77, 20, 205), z0: m.z, z1: m.z + 78 });
+    return V;
+  }
+  const z = m.z, V = [{ poly: rectLocal(m, -80, 80, -60, -20), z0: z, z1: z + LIT.hauteur }, { poly: rectLocal(m, -80, 80, -20, 60), z0: z, z1: z + 80 }];
+  if (m.lm.meridienne) V.push({ poly: rectLocal(m, 2, 78, 60, 130), z0: z, z1: z + 40 });
+  if (m.lm.ouvert) V.push({ poly: rectLocal(m, -77, 77, -20, 165), z0: z, z1: z + 78 });
+  return V;
+}
+// Ancien lit fixe : on le remet une fois dans l'aménagement, là où il était, sous forme de meuble
+function migrerLitMural() {
+  const cle = "lit-mural-migre-" + variante;
+  try { if (localStorage.getItem(cle)) return; localStorage.setItem(cle, "1"); } catch (e) { return; }
+  if (meubles.some(m => m.modele === "litmural")) return;
+  let ancien = { afficher: true, ouvert: false, meridienne: false, decalage: 80 };
+  try { Object.assign(ancien, JSON.parse(localStorage.getItem("lit-mural-v2") || "{}")); } catch (e) {}
+  if (!ancien.afficher) return;
+  const d = nombre(ancien.decalage, 0, 215, 80);
+  meubles.push({ id: "m" + Date.now().toString(36), nom: "Lit escamotable + canapé et méridienne", l: 160, p: 120, h: LIT.hauteur, x: d + 80, y: 224, z: 0, rot: 180,
+    couleur: COUL.facade, modele: "litmural", ecran: 50, lm: sanLM(ancien) });
+  dessinerMeubles(); sauver();
+}
+function construireMeuble(m, matEtatM) {
+  const g = new THREE.Group(), l = m.l, p = m.p, h = m.h;
+  if (m.modele === "tv") {
+    // meuble TV réduit au strict nécessaire : plateau de 2,5 cm, un tiroir de 11 cm, quatre pieds fins en métal
+    const corps = matEtatM || matMeuble(m.couleur), metal = matMeuble("#2a2a2c"), joint = matMeuble("#8a8277"), zT = h - 13.5;
+    for (const su of [-1, 1]) for (const sv of [-1, 1]) piece(g, su * (l / 2 - 4) - 1, su * (l / 2 - 4) + 1, sv * (p / 2 - 3) - 1, sv * (p / 2 - 3) + 1, 0, zT, metal, m);
+    piece(g, -l / 2 + 2, l / 2 - 2, -p / 2 + 1, p / 2 - 1, zT, h - 2.5, corps, m);                       // caisson du tiroir
+    piece(g, -l / 2, l / 2, -p / 2, p / 2, h - 2.5, h, corps, m);                                        // plateau
+    piece(g, -l / 2 + 2.5, l / 2 - 2.5, p / 2 - 1, p / 2 - 0.8, h - 2.9, h - 2.5, joint, m);            // fente du tiroir
+    piece(g, -l / 2 + 2.5, -l / 2 + 2.8, p / 2 - 1, p / 2 - 0.8, zT + 0.5, h - 2.9, joint, m);
+    piece(g, l / 2 - 2.8, l / 2 - 2.5, p / 2 - 1, p / 2 - 0.8, zT + 0.5, h - 2.9, joint, m);
+    const { L, H } = dimsTele(m.ecran), vDos = Math.min(-1, p / 2 - 12) - 2.5;
+    piece(g, -L * 0.17, L * 0.17, vDos - 7, vDos + 9, h, h + 1.4, matMeuble("#2a2b2e"), m); // pied
+    piece(g, -4, 4, vDos - 3.5, vDos, h + 1.4, h + PIED_TELE + H * 0.35, matMeuble("#2a2b2e"), m);
+    construireTele(g, m, 0, L, H, vDos, h + PIED_TELE);
+  } else if (m.modele === "tvmur") {
+    construireTele(g, m, 0, l, h, p / 2 - 2.7, 0, matEtatM);   // la face avant de l'écran affleure la façade du meuble
+  } else if (m.modele === "piano") {
+    // Piano numérique façon console : joues latérales, corps des haut-parleurs à l'arrière, clavier 88 touches vers l'avant (+v), pupitre, pédalier
+    const corps = matEtatM || matMeuble(m.couleur), k = h / 93, joue = 4;
+    const zClavier = 72 * k, kw = Math.min(122.5, l - 2 * joue - 6), vAv = p / 2, vCorps = -p / 2 + 0.45 * p;
+    for (const s of [-1, 1]) piece(g, s > 0 ? l / 2 - joue : -l / 2, s > 0 ? l / 2 : -l / 2 + joue, -p / 2, vAv, 0, 78 * k, corps, m);   // joues
+    piece(g, -l / 2, l / 2, -p / 2, vCorps, 6 * k, h - 2, corps, m);                                  // corps arrière
+    piece(g, -l / 2, l / 2, -p / 2, vCorps + 1, h - 2, h, corps, m);                                  // dessus
+    piece(g, -l / 2 + joue, l / 2 - joue, vCorps, vAv - 2, zClavier - 7 * k, zClavier, corps, m);     // sommier du clavier
+    piece(g, -l / 2 + joue, l / 2 - joue, vAv - 2, vAv, zClavier - 7 * k, zClavier + 1.5, corps, m); // liteau avant
+    piece(g, -l / 2 + joue, l / 2 - joue, vCorps, vCorps + 9, zClavier, zClavier + 9 * k, corps, m);  // couvercle replié derrière les touches
+    const blanc = matMeuble("#f3f1ea"), noir = matMeuble("#121212", true), vT0 = vCorps + 9, vT1 = vAv - 2.5, kb = kw / 52;
+    piece(g, -kw / 2, kw / 2, vT0, vT1, zClavier, zClavier + 2, blanc, m);                            // 52 touches blanches
+    for (let i = 0; i < 52; i++) piece(g, -kw / 2 + i * kb - 0.06, -kw / 2 + i * kb + 0.06, vT0 + 0.5, vT1, zClavier + 1.98, zClavier + 2.02, matMeuble("#9a968d"), m);
+    for (let i = 0; i < 51; i++) if ("ACDFG".includes("ABCDEFG"[i % 7]))                               // 36 touches noires
+      piece(g, -kw / 2 + (i + 1) * kb - 0.65, -kw / 2 + (i + 1) * kb + 0.65, vT0, vT0 + (vT1 - vT0) * 0.62, zClavier + 2, zClavier + 3.1, noir, m);
+    piece(g, -30, 30, vCorps - 4, vCorps - 2.5, h, h + 15, corps, m);                                 // pupitre levé
+    piece(g, -30, 30, vCorps - 2.5, vCorps + 2, h, h + 1.5, corps, m);
+    piece(g, -14, 14, vCorps - 2, vCorps + 6, 0, 9, corps, m);                                        // pédalier
+    for (const u of [-7, 0, 7]) piece(g, u - 1.6, u + 1.6, vCorps + 6, vCorps + 16, 4, 5.5, matMeuble("#c9a54a", true), m);
+  } else if (m.modele === "canape") {
+    construireCanape(g, m, matEtatM);
+  } else if (m.modele === "chaise") {
+    construireChaise(g, m, matEtatM);
+  } else if (estLitMural(m)) {
+    construireLitMural(g, m, matEtatM);
+  } else if (m.modele === "litplafond") {
+    construireLitPlafond(g, m, matEtatM);
+  } else if (m.modele === "levante") {
+    construireLevante(g, m, matEtatM);
+  } else if (m.modele === "banc") {
+    const corps = matEtatM || matMeuble(m.couleur);
+    piece(g, -l / 2, l / 2, -p / 2, p / 2, h - 9, h - 5, corps, m);                                   // ceinture
+    piece(g, -l / 2 + 0.5, l / 2 - 0.5, -p / 2 + 0.5, p / 2 - 0.5, h - 5, h, matMeuble("#1a1918"), m); // coussin
+    for (const su of [-1, 1]) for (const sv of [-1, 1])
+      piece(g, su * (l / 2 - 1.5) - 2, su * (l / 2 - 1.5) + 2, sv * (p / 2 - 1.5) - 2, sv * (p / 2 - 1.5) + 2, 0, h - 9, corps, m);
+  } else {
+    piece(g, -l / 2, l / 2, -p / 2, p / 2, 0, h, matEtatM || matMeuble(m.couleur), m);
+  }
+  g.position.copy(V(m.x, m.y, m.z)); g.rotation.y = m.rot * Math.PI / 180;
+  return g;
+}
 function dessinerMeubles() {
-  vider(gMeubles);
+  gMeubles.traverse(o => { if (o.geometry) o.geometry.dispose(); });
+  while (gMeubles.children.length) gMeubles.remove(gMeubles.children[0]);
   for (const m of meubles) {
     const etat = etatDe(diagnostiquer(m));
-    const geo = new THREE.BoxGeometry(m.l / 100, m.h / 100, m.p / 100);
-    const maille = new THREE.Mesh(geo, matEtat[etat] || new THREE.MeshLambertMaterial({ color: m.couleur }));
-    maille.position.copy(V(m.x, m.y, m.z + m.h / 2)); maille.rotation.y = m.rot * Math.PI / 180;
-    maille.userData = { id: m.id, nom: m.nom }; maille.castShadow = maille.receiveShadow = true; gMeubles.add(maille);
+    const g = construireMeuble(m, matEtat[etat]); gMeubles.add(g);
     if (m.id === selection) {
-      const c = new THREE.LineSegments(new THREE.EdgesGeometry(geo), matContour);
-      c.position.copy(maille.position); c.rotation.copy(maille.rotation); c.scale.setScalar(1.01); gMeubles.add(c);
+      const ht = hTot(m), c = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(m.l / 100, ht / 100, m.p / 100)), matContour);
+      c.position.copy(V(m.x, m.y, m.z + ht / 2)); c.rotation.y = g.rotation.y; c.scale.setScalar(1.01); gMeubles.add(c);
     }
   }
   dessinerAides(); dessinerListe();
@@ -556,7 +1068,7 @@ const etiquettesDist = [0, 1, 2, 3].map(() => etiquette(0.8));
 function dessinerAides() {
   vider(gAides);
   const m = parId(selection); if (!m || tapis(m)) return;
-  const a = m.rot * Math.PI / 180, c = Math.cos(a), s = Math.sin(a), h = Math.min(m.z + m.h, 259) + 2;
+  const a = m.rot * Math.PI / 180, c = Math.cos(a), s = Math.sin(a), h = Math.min(m.z + hTot(m), 259) + 2;
   [[1, 0, m.l / 2], [-1, 0, m.l / 2], [0, 1, m.p / 2], [0, -1, m.p / 2]].forEach(([u, v, demi], i) => {
     const d = [u * c - v * s, u * s + v * c], p = [m.x + d[0] * demi, m.y + d[1] * demi];
     const t = distanceLibre(p, d, m); if (!Number.isFinite(t) || t < 0.5) return;
@@ -570,13 +1082,33 @@ function dessinerListe() {
   $("liste-vide").hidden = meubles.length > 0;
   for (const m of meubles) {
     const b = document.createElement("button"), n = document.createElement("span"), d = document.createElement("span");
-    n.textContent = m.nom; d.textContent = `${fr(m.l)} × ${fr(m.p)} × ${fr(m.h)}`;
+    n.textContent = m.nom; d.textContent = `${fr(m.l)} × ${fr(m.p)} × ${fr(m.h)}` + (m.modele === "tv" ? ` · ${fr(m.ecran)}"` : "");
     b.append(n, d); b.setAttribute("aria-pressed", String(m.id === selection));
     const etat = etatDe(diagnostiquer(m)); if (etat !== "ok") b.classList.add(etat);
     b.onclick = () => selectionner(m.id); liste.append(b);
   }
   const m = parId(selection); $("editeur").hidden = !m; if (!m) return;
-  const champs = { "m-nom": m.nom, "m-l": m.l, "m-p": m.p, "m-h": m.h, "m-rot": m.rot, "m-z": m.z };
+  const champs = { "m-nom": m.nom, "m-l": m.l, "m-p": m.p, "m-h": m.h, "m-rot": m.rot, "m-z": m.z, "m-ecran": m.ecran };
+  $("m-ecran-champ").hidden = m.modele !== "tv";
+  $("m-levante").hidden = m.modele !== "levante";
+  $("m-litplafond").hidden = m.modele !== "litplafond";
+  $("m-litmural").hidden = !estLitMural(m);
+  if (estLitMural(m)) {
+    const seul = m.modele === "litseul";
+    $("lm-meridienne-ligne").hidden = seul;
+    $("lm-info").textContent = seul ? "160 × 40 × 225 cm posé. Lit ouvert : 2,25 m depuis le mur. Une fois le meuble sélectionné, un clic sur le lit l'ouvre et le ferme."
+      : "160 × 120 × 225 cm posé. Méridienne sortie : 1,90 m depuis le mur. Lit ouvert : 2,25 m depuis le mur. Une fois le meuble sélectionné, un clic sur le lit ou la méridienne les ouvre et les ferme.";
+    $("lm-jour").setAttribute("aria-pressed", String(!m.lm.ouvert)); $("lm-nuit").setAttribute("aria-pressed", String(m.lm.ouvert));
+    $("lm-meridienne").checked = m.lm.meridienne;
+  }
+  if (m.modele === "litplafond") majEditeurLP(m);
+  if (m.modele === "levante") {
+    if (document.activeElement !== $("lev-h")) $("lev-h").value = m.h;
+    $("lev-hv").textContent = fr(m.h) + " cm";
+    document.querySelectorAll("[data-lev-l]").forEach(b => b.setAttribute("aria-pressed", String(+b.dataset.levL === m.l)));
+    document.querySelectorAll("[data-lev-cfg]").forEach(b => { const c = LEV_CONFIGS[+b.dataset.levCfg]; b.setAttribute("aria-pressed", String(c[1] === m.h && c[2] === m.l)); });
+    $("lev-info").textContent = `${m.l} × 90 × ${fr(m.h)} cm · tubes à ${fr(levKin(m.h).alpha)}°. Hauteur réglable au demi-centimètre, sans crans.`;
+  }
   for (const [id, v] of Object.entries(champs)) if (document.activeElement !== $(id)) $(id).value = v;
   const diag = diagnostiquer(m), etat = etatDe(diag), e = $("m-etat");
   e.className = "etat " + etat;
@@ -586,19 +1118,69 @@ function dessinerListe() {
 function selectionner(id) { selection = id; dessinerMeubles(); }
 function modifie() { dessinerMeubles(); sauver(); }
 $("ajouter").onclick = () => {
-  const [nom, l, p, h, couleur] = CATALOGUE[+$("catalogue").value];
-  const m = { id: "m" + Date.now().toString(36), nom, l, p, h, x: 190, y: 140, z: nom === "Étagère murale" ? 150 : 0, rot: 0, couleur };
+  const [nom, l, p, h, couleur, modele = ""] = CATALOGUE[+$("catalogue").value];
+  const m = { id: "m" + Date.now().toString(36), nom, l, p, h, x: 190, y: 140, z: nom === "Étagère murale" ? 150 : modele === "tvmur" ? 90 : 0, rot: 0, couleur, modele, ecran: 50 };
+  if (modele === "litplafond") { m.lp = sanLP({}); normaliserLP(m); }
+  if (modele === "litmural" || modele === "litseul") { m.lm = sanLM({}); normaliserLM(m); Object.assign(m, { x: 160, y: 284 - m.p / 2, rot: 180 }); plaquer(m); }   // contre le mur du fond, façade vers la pièce
   meubles.push(m); selection = m.id; modifie();
 };
-for (const [id, cle] of [["m-l", "l"], ["m-p", "p"], ["m-h", "h"], ["m-rot", "rot"], ["m-z", "z"]]) $(id).oninput = e => {
+for (const [id, cle] of [["m-l", "l"], ["m-p", "p"], ["m-h", "h"], ["m-rot", "rot"], ["m-z", "z"], ["m-ecran", "ecran"]]) $(id).oninput = e => {
   const m = parId(selection); if (!m || e.target.value === "") return;
-  const lim = { l: [1, 600], p: [1, 600], h: [1, 260], rot: [-360, 360], z: [0, 259] }[cle];
-  m[cle] = nombre(e.target.value, lim[0], lim[1], m[cle]); modifie();
+  const lim = { l: [1, 600], p: [1, 600], h: [1, 260], rot: [-360, 360], z: [0, 259], ecran: [24, 85] }[cle];
+  m[cle] = nombre(e.target.value, lim[0], lim[1], m[cle]);
+  if (m.modele === "levante" && ["l", "p", "h"].includes(cle)) normaliserLevante(m);
+  if (m.modele === "litplafond" && ["l", "p", "h"].includes(cle)) normaliserLP(m);
+  if (estLitMural(m) && ["l", "p", "h"].includes(cle)) normaliserLM(m);   // les cotes viennent des options du lit
+  modifie();
 };
+// réglages du lit plafond
+const LP_LIB = { couchage: v => v.replace("x", "×"), S: v => `${v} (${+v + 4})`, hNight: v => v, tv: v => v + "″" };
+document.querySelectorAll("[data-lp]").forEach(gr => { const k = gr.dataset.lp; gr.innerHTML = LP_CHOIX[k].map(v => `<button data-val="${v}">${LP_LIB[k](String(v))}</button>`).join(""); });
+function majEditeurLP(m) {
+  const p = lpParams(m), d = lpDerive(p), lp = m.lp, r = $("lp-h");
+  r.min = lp.hNight; r.max = d.hDay; if (document.activeElement !== r) r.value = lp.cible;
+  $("lp-hv").textContent = fr(lp.cible) + " cm"; $("lp-cab").value = lp.cabH; $("lp-cabv").textContent = lp.cabH + " cm"; $("lp-matelas").checked = lp.matelas;
+  $("lp-nuit").setAttribute("aria-pressed", String(lp.cible === lp.hNight)); $("lp-jour").setAttribute("aria-pressed", String(lp.cible === d.hDay));
+  document.querySelectorAll("[data-lp]").forEach(gr => gr.querySelectorAll("button").forEach(b => {
+    const k = gr.dataset.lp, v = k === "couchage" ? `${lp.mw}x${lp.ml}` : String(lp[k]);
+    b.setAttribute("aria-pressed", String(b.dataset.val === v));
+    if (k === "S") { b.disabled = +b.dataset.val + 4 > D.H; b.title = b.disabled ? `Il faut ${+b.dataset.val + 4} cm sous plafond, tu en as ${D.H}.` : ""; }
+  }));
+  const ecranOk = d.tvZ + d.th / 2 <= d.underDay - 3 && d.tw <= d.Wn - 2, plafondOk = lp.S + 4 <= D.H, e = $("lp-etat");
+  e.className = "etat " + (ecranOk && plafondOk ? "ok" : "alerte");
+  e.textContent = `${fr(d.Wtot)} × ${fr(d.depthNight)} × ${lp.S} cm. Passage sous le lit relevé : ${fr(d.underDay)} cm. Écran ${lp.tv}″ de ${lp.cabH + p.tvGap} à ${lp.cabH + p.tvGap + d.th} cm. ` +
+    (!plafondOk ? `Il faut ${lp.S + 4} cm sous plafond, tu en as ${D.H}.` : !ecranOk ? "L'écran touche le lit relevé : baisse le meuble TV ou prends un écran plus petit." : `Plafond requis ${lp.S + 4} cm, tu en as ${D.H} : ça passe.`);
+}
+function reglerLP(maj) {
+  const m = parId(selection); if (!m || m.modele !== "litplafond") return;
+  const avant = lpDerive(lpParams(m)), etaitJour = m.lp.cible === avant.hDay, etaitNuit = m.lp.cible === m.lp.hNight;
+  Object.assign(m.lp, maj); normaliserLP(m);
+  const d = lpDerive(lpParams(m));
+  if (!("cible" in maj)) m.lp.cible = etaitJour ? d.hDay : etaitNuit || "hNight" in maj ? m.lp.hNight : Math.min(Math.max(m.lp.cible, m.lp.hNight), d.hDay);
+  const st = lpAnim.get(m.id); if (st) st.h = Math.min(Math.max(st.h, m.lp.hNight), d.hDay);
+  plaquer(m); modifie();
+}
+document.querySelectorAll("[data-lp]").forEach(gr => gr.querySelectorAll("button").forEach(b => b.onclick = () => {
+  const k = gr.dataset.lp;
+  if (k === "couchage") { const [w, l] = b.dataset.val.split("x").map(Number); reglerLP({ mw: w, ml: l }); } else reglerLP({ [k]: +b.dataset.val });
+}));
+$("lp-nuit").onclick = () => { const m = parId(selection); if (m && m.lp) reglerLP({ cible: m.lp.hNight }); };
+$("lp-jour").onclick = () => { const m = parId(selection); if (m && m.lp) reglerLP({ cible: lpDerive(lpParams(m)).hDay }); };
+$("lp-h").oninput = e => reglerLP({ cible: +e.target.value });
+$("lp-cab").oninput = e => reglerLP({ cabH: +e.target.value });
+$("lp-matelas").onchange = e => reglerLP({ matelas: e.target.checked });
+$("lm-jour").onclick = () => reglerLM(selection, { ouvert: false });
+$("lm-nuit").onclick = () => reglerLM(selection, { ouvert: true });
+$("lm-meridienne").onchange = e => reglerLM(selection, { meridienne: e.target.checked });
+$("lev-configs").innerHTML = LEV_CONFIGS.map((c, i) => `<button data-lev-cfg="${i}">${c[0]}</button>`).join("");
+function reglerLevante(maj) { const m = parId(selection); if (!m || m.modele !== "levante") return; Object.assign(m, maj); normaliserLevante(m); plaquer(m); modifie(); }
+$("lev-h").oninput = e => reglerLevante({ h: +e.target.value });
+document.querySelectorAll("[data-lev-l]").forEach(b => b.onclick = () => reglerLevante({ l: +b.dataset.levL }));
+document.querySelectorAll("[data-lev-cfg]").forEach(b => b.onclick = () => { const c = LEV_CONFIGS[+b.dataset.levCfg]; reglerLevante({ h: c[1], l: c[2] }); });
 $("m-nom").oninput = e => { const m = parId(selection); if (m) { m.nom = e.target.value.slice(0, 60) || "Meuble"; modifie(); } };
 $("m-tourner").onclick = () => { const m = parId(selection); if (m) { m.rot = (m.rot + 90) % 360; plaquer(m); modifie(); } };
 $("m-dupliquer").onclick = () => { const m = parId(selection); if (!m) return;
-  const n = { ...m, id: "m" + Date.now().toString(36), x: m.x + 20, y: m.y - 20 }; meubles.push(n); selection = n.id; modifie(); };
+  const n = { ...JSON.parse(JSON.stringify(m)), id: "m" + Date.now().toString(36), x: m.x + 20, y: m.y - 20 }; meubles.push(n); selection = n.id; modifie(); };
 $("m-supprimer").onclick = () => { meubles = meubles.filter(m => m.id !== selection); selection = null; modifie(); };
 addEventListener("keydown", e => {
   const m = parId(selection); if (!m || /INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)) return;
@@ -608,8 +1190,9 @@ addEventListener("keydown", e => {
   else if (e.key === "Delete") $("m-supprimer").onclick();
 });
 
+
 // =================================================================== enregistrement
-let base = null, minuterie = null, ecriture = false, enAttente = false;
+let base = null, baseConnue = false, minuterie = null, ecriture = false, enAttente = false;
 const cleLocale = () => "amenagement-" + variante;
 function annoncer(t) { $("sauvegarde").textContent = t; }
 function lireLocal() { try { return assainir(JSON.parse(localStorage.getItem(cleLocale()) || "[]")); } catch (e) { return []; } }
@@ -627,7 +1210,7 @@ async function ecrire() {
 }
 async function charger() {
   selection = null; meubles = lireLocal(); dessinerMeubles();
-  if (!base) { annoncer("Enregistré sur cet appareil seulement."); return; }
+  if (!base) { annoncer("Enregistré sur cet appareil seulement."); if (baseConnue) migrerLitMural(); return; }
   const cible = variante; annoncer("Chargement…");
   try {
     const doc = await base.doc("amenagements/" + cible).get();
@@ -636,6 +1219,7 @@ async function charger() {
     if (d && Array.isArray(d.meubles)) { meubles = assainir(d.meubles); dessinerMeubles(); }
     annoncer("Enregistré.");
   } catch (e) { annoncer("Enregistré sur cet appareil seulement."); }
+  if (cible === variante) migrerLitMural();
 }
 basculer(["var-a", "var-b", "var-c"], i => { variante = "abc"[i]; charger(); });
 
@@ -664,7 +1248,7 @@ function avancer(dx, dy) {
     for (let tour = 0; tour < 4; tour++) {
       const P = corps(visite.x, visite.y); let c = null;
       for (const o of OBSTACLES) if (o.z1 > 8 && o.z0 < 172 && (c = chevauche(P, o.poly))) break;
-      if (!c) for (const m of meubles) if (!tapis(m) && m.z < 172 && m.z + m.h > 8 && (c = chevauche(P, polyMeuble(m)))) break;
+      if (!c) for (const m of meubles) { if (tapis(m)) continue; for (const b of volumes(m)) if (b.z0 < 172 && b.z1 > 8 && (c = chevauche(P, b.poly))) break; if (c) break; }
       if (!c) break;
       visite.x += c.nx * c.prof; visite.y += c.ny * c.prof;
     }
@@ -810,11 +1394,12 @@ toile.addEventListener("pointerdown", e => {
   }
   viser(e); geste = { type: "clic", x: e.clientX, y: e.clientY };
   if (mesure.actif) return;
-  const touche = rayon.intersectObjects(gMeubles.children.filter(o => o.isMesh))[0];
+  const touche = rayon.intersectObjects(gMeubles.children, true).filter(t => t.object.userData.id)[0];
   if (!touche) return;
   const m = parId(touche.object.userData.id), p = pointSol(); if (!m || !p) return;
-  if (selection !== m.id) selectionner(m.id);
-  geste = { type: "glisser", id: m.id, dx: m.x - p[0], dy: m.y - p[1] };
+  const dejaSel = selection === m.id;
+  if (!dejaSel) selectionner(m.id);
+  geste = { type: "glisser", id: m.id, dx: m.x - p[0], dy: m.y - p[1], x: e.clientX, y: e.clientY, action: dejaSel ? touche.object.userData.action : null };
   controle.enabled = false; toile.setPointerCapture(e.pointerId);
 }, { capture: true });
 toile.addEventListener("pointermove", e => {
@@ -834,12 +1419,18 @@ toile.addEventListener("pointerup", e => {
     viser(e);   // clic sans glisser : une porte sous le pointeur s'ouvre ; sinon la souris est capturée, ou au doigt on marche vers le point touché
     const tp = rayon.intersectObjects(gPortes.children, true)[0];
     if (tp && tp.distance < 2.6) { basculerPorte(tp.object.userData.porte); return; }
+    const tl = rayon.intersectObjects(gMeubles.children, true).filter(t => t.object.userData.id)[0];   // visite : un clic sur le lit ou la méridienne les manœuvre
+    if (tl && tl.distance < 3 && tl.object.userData.action) { tl.object.userData.action(); return; }
     if (!v.tactile) { try { const r = toile.requestPointerLock(); if (r && r.catch) r.catch(() => {}); } catch (err) {} return; }
     const p = pointSol(); if (p && D.pieces.some(q => dedans(p, q.poly))) avancer(p[0] - visite.x, p[1] - visite.y);
     return;
   }
   const g = geste; geste = null; if (!g) return;
-  if (g.type === "glisser") { controle.enabled = true; sauver(); return; }
+  if (g.type === "glisser") {
+    controle.enabled = true;
+    if (g.action && Math.hypot(e.clientX - g.x, e.clientY - g.y) <= 5) { g.action(); return; }
+    sauver(); return;
+  }
   if (Math.hypot(e.clientX - g.x, e.clientY - g.y) > 5) return;
   viser(e);
   if (mesure.actif) {
@@ -869,12 +1460,14 @@ let dernier = performance.now();
 (function boucle(t) {
   requestAnimationFrame(boucle);
   const maintenant = t || performance.now(), dt = Math.min(0.05, (maintenant - dernier) / 1000); dernier = maintenant;
-  animerPortes(dt);
+  animerPortes(dt); animerLitsMuraux(dt); animerLevantes(dt); animerLitsPlafond(dt);
   if (interieur) pasVisite(dt); else controle.update();
   rendu.render(scene, camera);
 })();
 (async () => {
   try { base = window.claude && window.claude.use ? await window.claude.use("db") : null; } catch (e) { base = null; }
-  if (base) charger();
+  baseConnue = true;
+  if (base) charger(); else migrerLitMural();
 })();
 </script>
+
