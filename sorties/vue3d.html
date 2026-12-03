@@ -1358,7 +1358,7 @@ function chargerVisite() {
     g.scene.traverse(o => {
       if (!o.isMesh) return;
       const groupe = /cuit_(murs|sols|equipements|plafond|mobilier)/.exec(o.name + " " + (o.parent ? o.parent.name : "")), a = o.material;
-      if (groupe && groupe[1] === "mobilier") MOB.cuit.push(o);
+      if (groupe && groupe[1] === "mobilier") { MOB.cuit.push(o); o.material = new THREE.MeshBasicMaterial({ map: a.map }); o.userData.nom = "Mobilier retenu"; return; }   // déjà éclairé
       if (groupe && o.geometry.attributes.uv2) o.material = new THREE.MeshBasicMaterial({ color: a.color, map: a.map, lightMap: lumiere(groupe[1]) });
       else if (a.transparent || a.opacity < 1) o.material = new THREE.MeshBasicMaterial({ color: a.color, transparent: true, opacity: 0.3, depthWrite: false });
       else o.material = new THREE.MeshBasicMaterial({ color: 0xfff1cf });   // lampes allumées

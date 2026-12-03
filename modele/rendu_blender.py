@@ -633,6 +633,20 @@ def materiau_eclaire(nom, fichier):
     return m
 
 
+def materiau_dessus():
+    """Dessus des murs et des meubles coupés au plafond : gris foncé uni, comme les murs coupés sur un plan."""
+    if "dessus des murs" in bpy.data.materials:
+        return bpy.data.materials["dessus des murs"]
+    m = bpy.data.materials.new("dessus des murs")
+    m.use_nodes = True
+    m.node_tree.nodes.clear()
+    fond = m.node_tree.nodes.new("ShaderNodeBackground")
+    fond.inputs["Color"].default_value = lin("#4a5057")
+    m.node_tree.links.new(fond.outputs[0], m.node_tree.nodes.new("ShaderNodeOutputMaterial").inputs["Surface"])
+    m.use_backface_culling = True
+    return m
+
+
 def cuire(tailles, echantillons):
     """Éclairage cuit : la lumière de Cycles est enregistrée dans des images plaquées sur les murs, les sols et les équipements.
 
@@ -724,7 +738,8 @@ def cuire(tailles, echantillons):
         g = sc.objects["cuit_mobilier"]
         g.data.materials.clear()
         g.data.materials.append(materiau_eclaire("eclaire_mobilier", sortie / "eclaire_mobilier.jpg"))
-        g.data.polygons.foreach_set("material_index", [0] * len(g.data.polygons))
+        g.data.materials.append(materiau_dessus())   # dessus du rangement, à 2 cm du plafond : sans lumière, donc gris foncé
+        g.data.polygons.foreach_set("material_index", [1 if p.normal.z > 0.9 and p.center.z > H / 100 - 0.035 else 0 for p in g.data.polygons])
         for uv in [u.name for u in g.data.uv_layers if u.name != "lumiere"]:
             g.data.uv_layers.remove(g.data.uv_layers[uv])
         g.data.uv_layers["lumiere"].active = g.data.uv_layers["lumiere"].active_render = True
@@ -752,12 +767,7 @@ def cuire(tailles, echantillons):
     bpy.ops.export_scene.gltf(filepath=str(sortie / "visite.glb"), export_format="GLB", use_selection=True, export_apply=True)
     glb_vers_json(sortie / "visite.glb", sortie / "visite.json")
     # Fichier pour les visionneuses en ligne : surfaces déjà éclairées, sans plafond pour voir l'intérieur d'en haut
-    chape = bpy.data.materials.new("dessus des murs")
-    chape.use_nodes = True
-    chape.node_tree.nodes.clear()
-    fond = chape.node_tree.nodes.new("ShaderNodeBackground")
-    fond.inputs["Color"].default_value = lin("#4a5057")
-    chape.node_tree.links.new(fond.outputs[0], chape.node_tree.nodes.new("ShaderNodeOutputMaterial").inputs["Surface"])
+    chape = materiau_dessus()
     for nom in ("murs", "sols", "equipements"):   # le mobilier est déjà passé à l'image éclairée
         if "cuit_" + nom not in sc.objects:
             continue
