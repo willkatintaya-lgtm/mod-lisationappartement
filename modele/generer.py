@@ -26,6 +26,51 @@ def charger():
     return vals, table
 
 
+# ---------------------------------------------------------------- mobilier acté (conversation « Lit-canapé hybride »)
+MOBILIER = {  # groupe de la page source → libellé et couleur sur le plan
+    "armoire": ("Armoire-lit", "#c9b48f"), "canape": ("Canapé", "#a7b6a2"), "table": ("Table Levante", "#b08a5e"),
+    "rangement": ("Rangement mural", "#a3b296"), "bureau": ("Bureau rabattable", "#a3b296"), "bureau2": ("Table de cuisine rabattable", "#a3b296"),
+}
+
+
+def charger_mobilier():
+    """Boîtes d'encombrement des meubles actés, converties dans le repère de l'appartement (cm).
+
+    La page source a son propre repère : x le long du mur de l'armoire (wallR = coin fenêtre), y depuis ce mur.
+    Ici : x = wallR − x_source (0 au mur de la fenêtre), y = 284 − y_source (0 au mur du radiateur)."""
+    f = ICI / "mobilier_boites.json"
+    if not f.exists():
+        return None
+    src = json.loads(f.read_text())
+    wR, rD = src["repere"]["wallR"], src["repere"]["roomD"]
+
+    def conv(liste):
+        out = []
+        for b in liste:
+            x0, x1, y0, y1 = wR - b["hi"][0], wR - b["lo"][0], rD - b["hi"][1], rD - b["lo"][1]
+            g = b["groupe"]
+            g = "armoire" if g in ("meuble", "lit", "meca", "mur") else g.replace("_vis", "")
+            out.append({"nom": b["nom"], "groupe": g, "poly": rect(x0, y0, x1, y1), "z0": b["lo"][2], "z1": b["hi"][2]})
+        return out
+    return {"modes": {m: conv(l) for m, l in src["modes"].items()}, "fixes": {k: conv(l) for k, l in src["fixes"].items()}}
+
+
+def emprises(boites):
+    """Emprise au sol de chaque meuble (union des boîtes d'un même groupe ; colonnes du rangement à part)."""
+    res = {}
+    for b in boites:
+        if b["nom"].startswith("rail") or b["nom"].startswith("butee"):
+            continue
+        cle = b["nom"] if b["groupe"] == "rangement" and b["nom"] != "rangement_bandeau" else b["groupe"]
+        if b["nom"] == "rangement_bandeau":
+            continue
+        xs, ys = [p_[0] for p_ in b["poly"]], [p_[1] for p_ in b["poly"]]
+        r = res.setdefault(cle, {"groupe": b["groupe"], "x0": 1e9, "y0": 1e9, "x1": -1e9, "y1": -1e9, "z1": 0})
+        r["x0"], r["y0"], r["x1"], r["y1"] = min(r["x0"], *xs), min(r["y0"], *ys), max(r["x1"], *xs), max(r["y1"], *ys)
+        r["z1"] = max(r["z1"], b["z1"])
+    return res
+
+
 # ---------------------------------------------------------------- géométrie
 def rect(x0, y0, x1, y1):
     return [(x0, y0), (x1, y0), (x1, y1), (x0, y1)]
@@ -243,6 +288,9 @@ def construire(p):
     objet("Radiateur SDB", rect(x_sdb - sb["radiateur_largeur"], y_sdb, x_sdb, y_sdb + 6), 50, 50 + sb["radiateur_hauteur"], "#dfe2e4")
     # Pièce principale
     yf0_, zf1_ = pp["fenetre_dist_angle"], pp["fenetre_allege"] + pp["fenetre_hauteur"]
+    yc_f = yf0_ + pp["fenetre_largeur"] / 2
+    objet("Tablette de fenêtre", rect(0, yc_f - pp["tablette_longueur"] / 2, pp["tablette_profondeur"], yc_f + pp["tablette_longueur"] / 2),
+          pp["fenetre_allege"] - pp["tablette_epaisseur"], pp["fenetre_allege"], "#f7f5f0")
     objet("Coffre de volet roulant", rect(0, yf0_ - 6, 14, yf0_ + pp["fenetre_largeur"] + 6), zf1_, min(H - 4, zf1_ + 24), "#f4f4f2")
     r0 = pp["radiateur_dist_angle"]
     # Convecteur Tresco : corps lisse en bas, grille à lames en haut (d'après ta photo)
@@ -531,6 +579,31 @@ def plan_2d(geo, table):
             else:
                 q = quad(m, a, b, m["ep"] / 2, m["ep"] / 2)
                 ax.plot([q[0][0], q[1][0]], [q[0][1], q[1][1]], color="#555555", lw=1.2, ls="--", zorder=5)
+    mob = geo.get("mobilier")
+    if mob:
+        vus = set()
+        for cle, r in emprises(mob["modes"]["salon"] + mob["fixes"]["fermes"]).items():
+            nom, coul = MOBILIER.get(r["groupe"], (r["groupe"], "#cccccc"))
+            ax.add_patch(Polygon(rect(r["x0"], r["y0"], r["x1"], r["y1"]), closed=True, fc=coul, ec="#4a4a4a", lw=0.8, alpha=0.55, zorder=5))
+            if r["groupe"] in vus:
+                continue
+            vus.add(r["groupe"])
+            if r["groupe"] == "rangement":
+                tous = [v for v in emprises(mob["fixes"]["fermes"]).values() if v["groupe"] == "rangement"]
+                gx0, gx1 = min(v["x0"] for v in tous), max(v["x1"] for v in tous)
+                ax.text((gx0 + gx1) / 2, 17, f"Rangement mural {gx1 - gx0:.0f} × 35".replace(".", ","), ha="center", va="center", fontsize=7.5, color="#2b2b2b", zorder=8)
+                continue
+            lx, ly = (r["x0"] + r["x1"]) / 2, (r["y0"] + r["y1"]) / 2
+            texte = f"{nom}\n{r['x1'] - r['x0']:.0f} × {r['y1'] - r['y0']:.0f}"
+            if r["groupe"] in ("bureau", "bureau2"):
+                texte = nom.replace(" rabattable", "\nrabattable")
+                lx += 22 if r["groupe"] == "bureau" else -26
+            ax.text(lx, ly, texte, ha="center", va="center", fontsize=7, color="#2b2b2b", zorder=8,
+                    rotation=90 if r["groupe"] in ("bureau", "bureau2") else 0)
+        # bureaux ouverts : plan rabattu, en pointillés
+        for b in mob["fixes"]["ouverts"]:
+            if b["nom"].endswith("_abattant"):
+                ax.add_patch(Polygon(b["poly"], closed=True, fc="none", ec="#4a4a4a", lw=0.8, ls="--", zorder=5))
     for (ax1, ay1), (ax2, ay2), txt, dec in geo["cotes"]:
         lg = math.hypot(ax2 - ax1, ay2 - ay1)
         nx, ny = -(ay2 - ay1) / lg, (ax2 - ax1) / lg
@@ -544,7 +617,7 @@ def plan_2d(geo, table):
     ax.set_aspect("equal")
     ax.axis("off")
     total = sum(pc["aire"] for pc in geo["pieces"])
-    ax.set_title(f"Plan coté, en cm. Surface au sol ≈ {str(round(total, 1)).replace('.', ',')} m², hauteur sous plafond {geo['H']:g} cm.",
+    ax.set_title(("Plan coté avec le mobilier retenu (mode salon), en cm." if mob else "Plan coté, en cm.") + f" Surface au sol ≈ {str(round(total, 1)).replace('.', ',')} m², hauteur sous plafond {geo['H']:g} cm.",
                  fontsize=11, loc="left")
     fig.tight_layout()
     for ext in ("png", "pdf", "svg"):
@@ -616,6 +689,11 @@ def ifc(geo):
             continue
         classe = classes.get(o["cat"]) or ("IfcSanitaryTerminal" if o["nom"].startswith(sanitaires) else "IfcFurniture")
         element(classe, o["nom"], [prisme(o["poly"], o["z0"], o["z1"])], o["couleur"])
+    if geo.get("mobilier"):
+        for cle, r in emprises(geo["mobilier"]["modes"]["salon"] + geo["mobilier"]["fixes"]["fermes"]).items():
+            nom = MOBILIER.get(r["groupe"], (r["groupe"],))[0] + ("" if r["groupe"] != "rangement" else f" ({cle.replace('rangement_', '')})")
+            element("IfcFurniture", nom + " (encombrement)", [prisme(rect(r["x0"], r["y0"], r["x1"], r["y1"]), 0, r["z1"])],
+                    MOBILIER.get(r["groupe"], ("", "#cccccc"))[1])
     for pc in geo["pieces"]:
         element("IfcCovering", f"Sol — {pc['nom']} ({pc['aire']} m²)", [prisme(pc["poly"], 0, 0.5)], pc["couleur"])
     f.write(str(SORTIES / "appartement.ifc"))
@@ -632,7 +710,8 @@ def vue_3d(geo, table):
     for pc in geo["pieces"]:
         solides.append({"nom": pc["nom"], "poly": pc["poly"], "z0": 0, "z1": 0.5, "couleur": pc["couleur"], "cat": "sol", "tex": pc.get("tex")})
     data = {"H": geo["H"], "cotes3d": geo["cotes3d"], "emprise": geo["emprise"], "solides": solides, "parametres": table, "controles": geo["controles"],
-            "pieces": [{"nom": pc["nom"], "aire": pc["aire"], "label": pc["label"], "poly": pc["poly"]} for pc in geo["pieces"]]}
+            "pieces": [{"nom": pc["nom"], "aire": pc["aire"], "label": pc["label"], "poly": pc["poly"]} for pc in geo["pieces"]],
+            "mobilier": geo.get("mobilier")}
     (SORTIES / "scene.json").write_text(json.dumps(data, ensure_ascii=False))  # lu par rendu_blender.py
     modele = (ICI / "vue3d_modele.html").read_text()
     (SORTIES / "vue3d.html").write_text(modele.replace("/*__DONNEES__*/null", json.dumps(data, ensure_ascii=False)))
@@ -642,6 +721,7 @@ def main():
     SORTIES.mkdir(exist_ok=True)
     p, table = charger()
     geo = construire(p)
+    geo["mobilier"] = charger_mobilier()
     plan_2d(geo, table)
     import fiches
     fiches.generer(p)

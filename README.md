@@ -14,6 +14,25 @@ Objectif : un modèle précis de l'appartement pour préparer des travaux.
   - `plan_2d.pdf` / `.png` / `.svg` : plan coté.
   - `vue3d.html` : vue 3D pour navigateur.
 
+## Mobilier retenu
+
+Les meubles conçus dans la conversation « Lit-canapé hybride » sont repris tels quels, à leurs cotes exactes :
+armoire-lit sur rail avec canapé escamotable (modes salon, salle à manger, nuit), rangement mural avec niche télé,
+bureau rabattable côté fenêtre, table de cuisine rabattable sur le petit mur près de la porte, table Levante.
+
+- `mobilier/source/lit-canape-hybride.html` : la page d'origine, avec tous ses mécanismes. C'est la référence pour modifier ces meubles.
+- `modele/extraire_mobilier.js` : fait tourner cette page sans écran et exporte ses meubles en glTF, déjà replacés dans l'appartement.
+- `sorties/mobilier/*.json` : les meubles exportés (armoire-lit dans ses trois modes ; rangement, bureaux et table fermés ou ouverts).
+- `modele/mobilier_boites.json` : leurs encombrements, utilisés pour le plan, les collisions et la maquette FreeCAD.
+
+Après une modification de la page d'origine :
+
+```bash
+node modele/extraire_mobilier.js
+python3 modele/generer.py
+python3 modele/rendu_blender.py --export
+```
+
 ## Rendus photoréalistes (Blender)
 
 `modele/rendu_blender.py` reconstruit la scène dans Blender à partir de `sorties/scene.json` et calcule des vues avec le moteur Cycles : matériaux physiques, lumière du jour par la fenêtre, lampes, reflets.

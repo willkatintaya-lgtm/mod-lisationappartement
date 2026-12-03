@@ -1,0 +1,1637 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Lit-canapé hybride 3D</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;700&family=Archivo+Narrow:wght@500;600&display=swap" rel="stylesheet">
+<style>
+/* Tableau de bord : vue 3D à gauche (collante), panneau de réglages à droite, organisé en onglets.
+   Couleurs : blanc mat, chêne, sauge, accent terracotta ; Archivo / Archivo Narrow */
+:root{color-scheme:light dark;--bg:light-dark(#f3f1ed,#16171a);--ink:light-dark(#1c1d1f,#ecebe8);--mute:light-dark(#66686c,#9a9b9e);--line:light-dark(#dcd7ce,#2f3134);--card:light-dark(#fffdf9,#202225);--soft:light-dark(#f7f4ef,#1b1c1f);--acc:#c4572a;--sage:#6f7f72;--ok:light-dark(#eef3ee,#1e2a22);--ko:light-dark(#fbeae5,#3a2420);--koink:light-dark(#a33a22,#f0a089)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Archivo,system-ui,sans-serif;overflow-x:clip}
+header.top{padding:18px max(3vw,14px) 10px;display:flex;align-items:baseline;gap:14px;flex-wrap:wrap}
+h1{font-size:clamp(22px,3vw,30px);line-height:1.1;margin:0;text-wrap:balance}
+.sub{color:var(--mute);margin:0;font-size:14px}
+.app{display:grid;grid-template-columns:minmax(0,1fr) minmax(330px,420px);gap:16px;padding:0 max(3vw,14px) 24px;align-items:start}
+.stage{position:sticky;top:12px}
+.viewer{position:relative;height:min(calc(100vh - 96px),80vw);min-height:420px;border-radius:14px;overflow:hidden;background:light-dark(#e8e4dc,#1f2124);border:1px solid var(--line)}
+.viewer canvas{display:block;width:100%;height:100%}
+.lbl{position:absolute;transform:translate(-50%,-50%);font:600 13px/1 "Archivo Narrow",sans-serif;background:var(--card);color:var(--ink);padding:3px 6px;border-radius:5px;border:1px solid var(--line);pointer-events:none;white-space:nowrap}
+.readout{position:absolute;left:8px;top:8px;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:3px 8px;font:600 12px/1.3 "Archivo Narrow",sans-serif;max-width:60%;opacity:.9;cursor:pointer;color:inherit;text-align:left;min-height:28px}
+.readout b{font-size:13px;font-family:Archivo}.readout #ro2{display:none}.readout.open #ro2{display:block}.readout b::after{content:" ⓘ";font-weight:400;opacity:.6}.readout.open b::after{content:" ×"}
+.views{position:absolute;right:8px;top:8px;display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end;max-width:55%;background:color-mix(in srgb,var(--card) 70%,transparent);padding:4px;border-radius:10px;border:1px solid var(--line)}
+.views button{min-height:32px;font-size:13px;padding:0 9px;border:0;background:transparent}.views button:hover{background:var(--soft)}
+.views button#mBtn{color:var(--acc)}.views button#mBtn[aria-pressed=true]{background:var(--acc);color:#fff}
+.mpanel{position:absolute;left:8px;bottom:8px;max-width:min(380px,calc(100% - 16px));background:var(--card);border:2px solid var(--acc);border-radius:10px;padding:8px 10px;font-size:13px;line-height:1.4;box-shadow:0 4px 16px rgba(0,0,0,.12)}
+.mpanel[hidden]{display:none}.mpanel b{color:var(--acc)}.mpanel ul{margin:4px 0 0;padding-left:16px}.mpanel li{margin:2px 0}
+.lbl.m{background:var(--acc);color:#fff;border-color:var(--acc);font-size:14px;z-index:2}.lbl.m.s{background:var(--card);color:var(--ink);border-color:var(--acc);font-size:12px}
+.hint{position:absolute;left:8px;bottom:8px;font-size:12px;color:var(--mute);background:color-mix(in srgb,var(--card) 80%,transparent);padding:4px 8px;border-radius:8px;pointer-events:none}
+.loading{position:absolute;inset:0;display:grid;place-items:center;color:var(--mute)}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.modes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;padding:12px}
+.modes button{min-height:52px;font-size:16px}
+.status{padding:0 12px 10px}
+#seq{min-height:1.5em;margin:0;color:var(--mute);font-size:13px}
+.tabs{display:flex;gap:2px;padding:0 8px;border-bottom:1px solid var(--line);overflow-x:auto;scrollbar-width:none;background:var(--soft)}
+.tabs button{flex:1 0 auto;border:0;border-bottom:3px solid transparent;border-radius:0;background:transparent;min-height:44px;padding:0 8px;font-size:14px;color:var(--mute);white-space:nowrap}
+.tabs button[aria-selected=true]{color:var(--ink);border-bottom-color:var(--acc)}
+.tabp{padding:6px 14px 16px}
+.sec{padding:12px 0;border-bottom:1px solid var(--line)}.sec:last-child{border-bottom:0}
+.sec h3{font-size:15px;margin:0 0 8px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.row{margin:8px 0}.row:first-child{margin-top:0}
+.t{display:block;font:600 12px/1.3 Archivo,sans-serif;letter-spacing:.04em;text-transform:uppercase;color:var(--mute);margin-bottom:5px}
+.seg{display:flex;gap:5px;flex-wrap:wrap}
+button{font:600 14px Archivo,sans-serif;min-height:40px;padding:0 12px;border-radius:9px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+button:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+button:disabled{opacity:.45;cursor:default}
+.chips{display:flex;flex-wrap:wrap;gap:6px}.chips button{border-radius:999px;min-height:36px;font-size:13px;padding:0 12px}
+.chips button::before{content:"＋ ";opacity:.6}.chips button[aria-pressed=true]::before{content:"✓ ";opacity:1}
+.slide{display:flex;align-items:center;gap:10px;font-size:13px;color:var(--mute)}.slide input{flex:1;min-height:40px;accent-color:var(--sage)}
+.val{font:600 13px "Archivo Narrow",sans-serif;color:var(--ink);white-space:nowrap}
+.alerts{list-style:none;padding:0;margin:8px 0 0;display:grid;gap:5px}.alerts:empty{display:none}.alerts li{padding:7px 9px;border-radius:8px;font-size:13px;line-height:1.35;background:var(--ok)}.alerts li.ko{background:var(--ko)}.alerts b{margin-right:4px}
+.warn{color:var(--koink);font-weight:600;font-size:13px;margin:6px 0 0}.warn:empty{display:none}
+.chk{display:flex;gap:16px;flex-wrap:wrap}.chk label{display:flex;align-items:center;gap:8px;min-height:40px}
+.chk input{width:20px;height:20px;accent-color:var(--sage)}
+details{border:1px solid var(--line);border-radius:10px;margin-top:8px;background:var(--soft)}details>summary{cursor:pointer;padding:9px 11px;font-weight:600;font-size:13px;list-style:none}details>summary::after{content:"▾";float:right;opacity:.6}details[open]>summary::after{content:"▴"}details>div{padding:0 11px 10px}
+table{width:100%;border-collapse:collapse;font-size:13px}
+td{padding:6px 4px;border-bottom:1px solid var(--line);vertical-align:top}
+td:first-child{width:40%;color:var(--mute)}td.n{font-family:"Archivo Narrow";font-size:14px}
+.note{color:var(--mute);font-size:13px;margin:4px 0 0}ul{padding-left:18px;margin:6px 0}li{margin:3px 0}a{color:inherit}
+pre{overflow-x:auto;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px;font-size:12px;max-height:220px}
+.help{font-size:13px}.help li{margin:4px 0}
+@media(max-width:920px){.app{grid-template-columns:1fr}.stage{position:static}.viewer{height:58vh;min-height:340px}.views{max-width:70%}}
+@media(max-width:700px){.modes button{font-size:14px;min-height:46px}.hint{display:none}.views{left:8px;right:8px;max-width:none;flex-wrap:nowrap;overflow-x:auto;justify-content:flex-start;scrollbar-width:none}.views button{flex:0 0 auto}.readout{top:auto;bottom:8px}}
+</style>
+</head>
+<body>
+<header class="top">
+  <h1>Lit-canapé hybride</h1>
+  <p class="sub">Armoire-lit sur rail, canapé qui s’escamote, et les meubles de la pièce (375 × 284, plafond 267).</p>
+</header>
+<main class="app">
+  <div class="stage">
+    <div class="viewer" id="viewer">
+      <div class="loading" id="loading">Chargement du moteur 3D…</div>
+      <button class="readout" id="ro" aria-expanded="false" aria-label="Cotes principales (afficher le détail)"><b id="ro1"></b><span id="ro2"></span></button>
+      <div class="views" role="group" aria-label="Vues"><button data-v="iso">3/4</button><button data-v="side">Côté</button><button data-v="front">Face</button><button id="deskView">Bureau</button><button id="wall2View">Cuisine</button><button id="tvView">Rangement</button><button id="mBtn" aria-pressed="false" title="Cliquer ensuite sur deux meubles (ou un meuble et un mur)">Mesurer</button></div>
+      <div class="mpanel" id="mPanel" hidden aria-live="polite"></div>
+      <div class="hint">Glisser un meuble pour le déplacer · double-clic pour le tourner ou l’ouvrir</div>
+    </div>
+  </div>
+
+  <aside class="panel" aria-label="Réglages">
+    <div class="modes" role="group" aria-label="Mode">
+      <button data-m="salon" aria-pressed="true">Salon</button><button data-m="repas">Salle à manger</button><button data-m="nuit">Nuit</button>
+    </div>
+    <div class="status">
+      <p id="seq" aria-live="polite"></p>
+      <ul id="sceneAlerts" class="alerts"></ul>
+      <p class="note" id="deskWarn2" hidden></p>
+    </div>
+    <div class="tabs" role="tablist" aria-label="Réglages">
+      <button role="tab" id="tab-arm" aria-controls="p-arm" aria-selected="true">Armoire</button>
+      <button role="tab" id="tab-meu" aria-controls="p-meu" aria-selected="false">Meubles</button>
+      <button role="tab" id="tab-bur" aria-controls="p-bur" aria-selected="false">Bureaux</button>
+      <button role="tab" id="tab-aff" aria-controls="p-aff" aria-selected="false">Affichage</button>
+      <button role="tab" id="tab-fic" aria-controls="p-fic" aria-selected="false">Fiche</button>
+    </div>
+
+    <!-- ARMOIRE -->
+    <section class="tabp" role="tabpanel" id="p-arm" aria-labelledby="tab-arm">
+      <div class="sec" id="poss">
+        <h3 id="lr">Position sur le rail</h3>
+        <div class="slide"><span id="slL">← vers le piano</span><input type="range" id="posR" min="0" max="91" step="1" aria-labelledby="lr"><span>cuisine →</span></div>
+        <div class="seg" style="margin-top:6px"><button id="posDef">Position par défaut</button></div>
+        <p class="note" id="rnote"></p>
+      </div>
+      <div class="sec">
+        <div class="row"><span class="t" id="lb">Couchage</span><div class="seg" role="group" aria-labelledby="lb" data-k="bed">
+          <button data-val="140x190">140×190</button><button data-val="140x200">140×200</button><button data-val="160x200">160×200</button></div></div>
+        <div class="row"><span class="t" id="lc">Façade du lit</span><div class="seg" role="group" aria-labelledby="lc" id="facs">
+          <button data-fac="chene" aria-pressed="true">Chêne</button><button data-fac="noyer">Noyer</button><button data-fac="blanc">Blanc mat</button></div></div>
+      </div>
+      <div class="sec">
+        <h3>Mécanisme : coulisse en L</h3>
+        <p class="note" id="mnote">Le lit bascule puis descend à plat par-dessus le canapé rangé. L’armoire ne glisse que lit fermé et canapé rangé. Détail dans l’onglet Fiche.</p>
+      </div>
+    </section>
+
+    <!-- MEUBLES -->
+    <section class="tabp" role="tabpanel" id="p-meu" aria-labelledby="tab-meu" hidden>
+      <div class="sec">
+        <h3>Dans la pièce</h3>
+        <div class="chips" role="group" aria-label="Meubles affichés">
+          <button data-chip="piano">Piano</button><button data-chip="table">Table Levante</button><button data-chip="desk">Bureau</button><button id="rmD2" data-chip="desk2">Table de cuisine</button><button id="rmOv" data-chip="oven">Four</button><button data-chip="wallStore">Rangement mural</button><button data-chip="window">Fenêtre</button><button data-chip="radiator">Radiateur</button>
+        </div>
+      </div>
+      <div class="sec">
+        <h3>Canapé</h3>
+        <div class="row"><span class="t" id="lf">Tissu</span><div class="seg" role="group" aria-labelledby="lf" id="fabs">
+          <button data-fab="boucle" aria-pressed="true">Bouclé écru</button><button data-fab="lin">Lin sauge</button><button data-fab="velours">Velours terracotta</button><button data-fab="chine">Chiné anthracite</button></div></div>
+        <div class="row"><button id="fBack">Remettre le canapé en place</button><p class="note" id="fnote" aria-live="polite"></p></div>
+      </div>
+      <div class="sec" id="wsCard">
+        <h3>Rangement mural + télé</h3>
+        <p class="note">Mur d’en face : 315 × 258 × 35, de 60 cm du mur de la porte jusqu’à l’angle de la fenêtre. 4 colonnes : penderie (40), niche télé 55″ (C + D), colonne au-dessus du radiateur (E). 60 cm libres devant la porte d’entrée.</p>
+        <div class="row"><span class="t" id="lwp">Couleurs</span><div class="seg" role="group" aria-labelledby="lwp" id="wsPals"></div></div>
+        <div class="seg" style="margin:8px 0"><button id="wsAll">Tout ouvrir</button><button id="wsNone">Tout fermer</button><button id="wsTog" hidden>Ouvrir</button></div>
+        <p class="note" id="wsInfo" aria-live="polite"></p>
+        <p class="warn" id="wsWarn"></p>
+      </div>
+      <div class="sec" id="tvCard" hidden>
+        <h3>Meuble TV + Panasonic 55″</h3>
+        <p class="note" id="tvInfo"></p>
+        <div class="seg" style="margin-top:6px"><button id="tvBack">Contre le mur d’en face</button></div>
+        <p class="warn" id="tvWarn" aria-live="polite"></p>
+      </div>
+      <div class="sec" id="tableCard">
+        <h3>Table Levante <span class="val" id="tableInfo"></span></h3>
+        <div class="row"><span class="t" id="ltl">Longueur</span><div class="seg" role="group" aria-labelledby="ltl"><button data-tl="95" aria-pressed="true">95</button><button data-tl="145">145</button><button data-tl="195">195</button></div></div>
+        <div class="row"><span class="t" id="lth">Hauteur</span><div class="seg" role="group" aria-labelledby="lth"><button data-th="36" aria-pressed="true">Basse 36</button><button data-th="56">Moyenne 56</button><button data-th="75">Dîner 75</button></div>
+          <div class="slide"><span>36</span><input type="range" id="tH" min="36" max="75" step="0.5" aria-labelledby="lth"><span class="val" id="thV"></span></div></div>
+        <p class="warn" id="tableWarn" aria-live="polite"></p>
+      </div>
+    </section>
+
+    <!-- BUREAUX -->
+    <section class="tabp" role="tabpanel" id="p-bur" aria-labelledby="tab-bur" hidden>
+      <div class="sec" id="deskCard">
+        <h3>Bureau rabattable (mur du piano)</h3>
+        <div class="row"><span class="t" id="ldo">Abattant</span><div class="seg" role="group" aria-labelledby="ldo"><button data-do="0" aria-pressed="true">Fermé</button><button data-do="90">Ouvert</button></div></div>
+        <div class="row"><span class="t" id="ldw">Mur</span><div class="seg" role="group" aria-labelledby="ldw"><button data-dw="gauche">Piano</button><button data-dw="face">En face</button><button data-dw="droite">Cuisine</button><button data-dw="armoire">Armoire</button></div></div>
+        <div class="row"><span class="t" id="ldp">Position le long du mur</span><div class="slide"><span id="dpL">40</span><input type="range" id="dPos" min="40" max="335" step="1" aria-labelledby="ldp"><span class="val" id="dpV"></span></div></div>
+        <div class="row"><span class="t" id="ldh">Dessus du plan ouvert</span><div class="slide"><span>45</span><input type="range" id="dH" min="45" max="120" step="0.5" aria-labelledby="ldh"><span class="val" id="dhV"></span></div></div>
+        <div class="row"><span class="t" id="ldf">Finition</span><div class="seg" role="group" aria-labelledby="ldf"><button data-df="rangement" aria-pressed="true">Comme le rangement</button><button data-df="bleu">Aigue-marine / chêne</button><button data-df="noir">Noir / chêne noir</button></div></div>
+        <p class="warn" id="deskWarn" aria-live="polite"></p>
+        <details><summary>Contrôles du bureau</summary><div><ul id="deskAlerts" class="alerts" aria-live="polite"></ul></div></details>
+      </div>
+      <div class="sec" id="wall2Card">
+        <h3>Table de cuisine (petit mur près de la porte)</h3>
+        <div class="row"><span class="t" id="ld2o">Abattant</span><div class="seg" role="group" aria-labelledby="ld2o"><button data-d2o="0" aria-pressed="true">Fermé</button><button data-d2o="90">Ouvert</button></div></div>
+        <p class="note" id="w2Note"></p>
+        <p class="warn" id="desk2Warn" aria-live="polite"></p>
+        <details><summary>Contrôles de la table de cuisine</summary><div><ul id="desk2Alerts" class="alerts" aria-live="polite"></ul></div></details>
+      </div>
+    </section>
+
+    <!-- AFFICHAGE -->
+    <section class="tabp" role="tabpanel" id="p-aff" aria-labelledby="tab-aff" hidden>
+      <div class="sec">
+        <div class="chk"><label><input type="checkbox" id="dims"> Cotes</label><label><input type="checkbox" id="xray"> Meubles transparents</label></div>
+      </div>
+      <div class="sec help">
+        <h3>Utilisation</h3>
+        <ul>
+          <li><b>Armoire</b> : glisser le long du mur (son rail) ; le lit se referme et le canapé se range avant.</li>
+          <li><b>Canapé</b> : glisser (lit fermé) ; double-clic = 15°.</li>
+          <li><b>Piano</b> : glisser n’importe où ; double-clic = 15° ; double-clic sur la banquette = la sortir / la ranger.</li>
+          <li><b>Table Levante</b> : glisser sur ses roulettes ; double-clic = 15°.</li>
+          <li><b>Rangement mural</b> : clic sur une porte, un tiroir ou une niche = sa fiche (onglet Meubles) ; double-clic = ouvrir / fermer.</li>
+          <li><b>Bureau, table de cuisine</b> : glisser le long d’un mur, en long et en hauteur ; double-clic = ouvrir / fermer.</li>
+          <li>Un meuble qui en touche un autre passe en <b>rouge</b>, visible à travers.</li>
+          <li><b>Mesurer</b> (sur la vue) : cliquer sur deux meubles, ou un meuble et un mur, pour voir les distances. Un 3e clic recommence ; recliquer sur « Mesurer » efface tout.</li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- FICHE TECHNIQUE -->
+    <section class="tabp" role="tabpanel" id="p-fic" aria-labelledby="tab-fic" hidden>
+      <div class="sec"><h3>Cotes de la configuration</h3><table><tbody id="tc"></tbody></table></div>
+      <details><summary>Mécanique</summary><div><ul>
+        <li id="mli"></li>
+        <li>Canapé complet et indépendant. Coussin de 18 cm, assise à 44. Dossier de 10 cm qui monte à 85 et descend dans un caisson arrière de 12.</li>
+        <li>Les 24 cm avant de l’assise rentrent en gigogne : profondeur utile 55 cm en salon. Accoudoirs télescopiques de 44 à 64. Rangé : 43 × 44 cm.</li>
+        <li>Le lit tient seul (mécanisme + pieds). Le canapé ne porte jamais le lit.</li>
+        <li id="rli"></li>
+        <li><b>Verrous</b> : lit bloqué tant que le canapé n’est pas compact et rangé, ou si le lit ouvert toucherait le piano.</li>
+      </ul></div></details>
+      <details><summary>Contrôles automatiques</summary><div><ul>
+        <li>3 tailles de lit, avec et sans piano : aucune configuration en défaut.</li>
+        <li>Mouvement complet du lit au 1/180e de course, glissement du canapé au demi-centimètre, rail au centimètre : aucune collision.</li>
+        <li>Bureaux (mécanisme de base, charnière en bas) : fermé tout dans le caisson, ouvert = plan à 62 du mur, abattant jamais sous la charnière ni dans le caisson ; balayage de l’abattant, zone d’usage de 120 cm.</li>
+        <li>Hauteur du meuble calculée sur tout le mouvement du lit ; pieds au sol ; cotes des fichiers 3D identiques aux cotes calculées.</li>
+      </ul></div></details>
+      <details><summary>Paramètres (JSON) et sources</summary><div>
+        <div class="seg" style="margin:4px 0 8px"><button id="copy">Copier les paramètres</button><span class="note" id="copied" aria-live="polite"></span></div>
+        <pre id="json"></pre>
+        <p class="note">Recoupé sur : <a href="https://www.vente-unique.com/p/lit-escamotable-horizontal-140x190-klika-avec-matelas-encadrement-blanc-facade-blanche">KLIKA (Vente-unique)</a> · <a href="https://www.leroymerlin.fr/produits/lit-escamotable-horizontal-klika-sommier-a-lattes-poignee-acier-brosse-54cm-160x200-cadre-vison-facade-vison-90811915.html">KLIKA (Leroy Merlin)</a> · <a href="https://www.html5-ecards.thecomfortshop.com.au/_assets/wallbed-specs/circe_standard.pdf">Clei Circe</a> · <a href="https://issuu.com/cleiuk/docs/penelope_tec">Clei Penelope</a> · <a href="https://resourcefurniture.com/products/diana">Resource Diana</a> · Yamaha CLP-735 · Altacom Levante</p>
+      </div></details>
+    </section>
+  </aside>
+</main>
+
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+<script type="module">
+import * as THREE from 'three';
+import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
+import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js';
+import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
+{
+// LIT-CANAPÉ HYBRIDE : lit escamotable transversal + canapé indépendant entièrement escamotable.
+// Mécanisme retenu : coulisse en L (galet du lit dans une coulisse des flancs : bascule + avance, puis descente verticale).
+// Armoire sur rail mural (décalable le long du mur).
+// Source unique de géométrie (page 3D + export). Unités cm.
+// Repère : x le long du mur (0 = centre), y du mur vers la pièce (0 = mur), z vers le haut (0 = sol).
+// R = recoupé sur produits réels (KLIKA, Clei…), H = hypothèse de conception.
+const DEFAULTS = {
+  ceiling: 267,                  // R  hauteur sous plafond (mesurée ; le plan indique 260)
+  mw: 140, ml: 200, mt: 18,      // couchage + matelas (18 cm, R)
+  panel: 3.5,                    // R  dessus 35 mm
+  panelMeca: 8,                  // H  flancs épaissis 80 mm : logent la coulisse, les galets et les roulettes
+  D: 45,                         // H  profondeur armoire (le canapé rangé fait 43)
+  backP: 1, topClear: 2,         // H
+  Bd: 28,                        // H  profondeur du caisson-lit
+  facade: 1.9,                   // R  façade 19 mm
+  slat: 9,                       // H  sommier 9 cm au-dessus du dessous du lit ouvert
+  legSec: 3,                     // H  pieds acier 3x3 (réglable jusqu'à 5 : repliés, ils doivent tenir entre la façade et les lattes)
+  headLegs: true,                // 2 pieds de plus côté armoire (dépliés en fin de course)
+  sofaFoot: 3.5, sofaFootD: 3.2, feltT: 0.5,  // canapé : 6 pieds bois Ø3,2 dont 0,5 de patin feutre (compris dans la hauteur d'assise)
+  tqGap: 0.2,                    // H  jeu entre ergot du canapé et taquet du flanc : le canapé décolle de 8 - 2 = 6 mm avec l'armoire
+  gapMin: 2,                     // H  jeu mini pendant les mouvements
+  mech: 'coulisse',
+  zuLow: 31,                     // H  dessous du lit ouvert à 31 -> sommier 40, matelas 58
+  yFront: 1,                     // H  lit ouvert à 1 cm devant l'armoire
+  // coulisse en L : galet sur le lit en (4, 4) local ; bascule + avance (60 % de la course), puis descente verticale
+  cPin: [4, 4], cSplit: 0.6,
+  // rail mural : rail acier en C vissé au mur sous le dessus, chariots prisonniers ; roulettes escamotables à levier dans les flancs
+  railTravel: 999,               // H  course demandée : le plus possible (limitée par le mur et, s'il est là, par le piano)
+  railH: 6, railD: 3.2,          // H  profil C 60 × 32 mm, vissé tous les 30 cm (R : principe des rayonnages mobiles à rail anti-basculement)
+  castD: 8, castLift: 0.8,       // R  roulette PU Ø80, 150 kg, levier + patin fixe ; l'armoire décolle de 8 mm
+  // pièce : mur de 375 cm, piano Yamaha Clavinova CLP-735 blanc à gauche (R : 146,1 × 92,7 × 45,9 cm, fiche Yamaha), banquette rangée dessous dépassant de 9 cm
+  wallLen: 375, roomD: 284,      // pièce 375 × 284 (mur de l'armoire × profondeur)
+  pianoW: 146.1, pianoH: 92.7, pianoD: 45.9, benchOut: 9, benchW: 76, benchD: 35, benchH: 50,
+  benchPlayGap: 15, playClear: 60,  // H  banquette sortie : 15 cm devant le clavier, 35 de profondeur ; pour jouer il faut 60 cm libres devant le piano
+  piano: false,                  // piano présent (masqué par défaut) (option : un autre occupant peut ne pas en avoir)
+  pianoRX: 22.95, pianoRY: 159.05, pianoYaw: 90,  // piano décalé le long de son mur : le bureau prend sa place près de l'angle   // piano libre : centre à pianoRX du mur de gauche et pianoRY du mur de l'armoire ; yaw 90 = clavier vers l'armoire
+  pianoRot: true,                // piano tourné à 90° : dos contre le mur de gauche, clavier vers l'armoire ; le long du mur il prend 45,9 + 9 = 54,9 cm
+  railMinTravel: 20,
+  slideDef: 30,                  // position par défaut de l'armoire : 30 cm côté cuisine             // H  en dessous de 20 cm de course, le rail ne sert à rien : il n'est pas posé
+  // bureau mural rabattable, inspiré du NUBO (Ligne Roset / GamFratesi) — cotes hors-tout officielles (R), géométrie simplifiée (H)
+  desk: true,
+  deskWall: 'gauche',            // mur du piano ('face' en face de l'armoire, 'armoire', 'gauche' mur du piano, 'droite' côté kitchenette)
+  deskPos: 68.35,                // centre du bureau depuis l'angle du mur d'en face : au milieu entre le début de la fenêtre (cadre à 175,5 du mur de l'armoire) et le chant de la niche en retrait (255,8) → 215,65 ; 8,15 cm de chaque côté, 2,4 cm après la tablette
+  deskZ0: 72.5,                  // bas du caisson : plan ouvert à 75 (personne de 1,80 m sur une chaise de 46 : coudes ≈ 72–75, cuisses ≤ 65 sous 72,5) ; caisson 72,5 → 127,5
+  deskFinish: 'rangement',       // 'rangement' (couleurs du rangement mural, suit sa palette) | 'bleu' (tissu aigue-marine sur chêne) | 'noir'
+  deskW: 64, deskHt: 55, deskD: 14, deskOpen: 62, deskKg: 12,   // H  largeur 64 (80 d'origine : la place libre entre tablette et rangement n'est que de 67,75) ; R  caisson 55 × 14, ouvert 62 depuis le mur, 12 kg
+  deskT: 1.5, deskR: 8, leafT: 2.5, deskBand: 7,                // H  chêne 1,5 · rayon des coins 8 · abattant 2,5 · bande fixe 7
+  deskBar: 1.5, deskBarUp: 12, deskBarBack: 3, slotW: 30, slotD: 1.5, strutD: 1.5,
+  deskZone: 120,                 // H  zone d'usage libre devant le mur (plan + chaise)
+  // fenêtre (mur du bureau = mur du piano) et radiateur (mur d'en face) : relevés de la pièce
+  window: true, winY0: 47, windowW: 128.5, windowH: 160, windowSill: 78,   // R  de 47 à 175,5 depuis le mur de l'armoire (≈ 109 jusqu'au mur d'en face), bas à 78, haut à 238, cadre compris
+  sillLen: 140, sillD: 13, sillT: 2.5,                                     // R  tablette intérieure 140 × 13, dessus au bas de la fenêtre (épaisseur 2,5 supposée), centrée sur la fenêtre
+  radiator: true, radX: 20, radW: 80, radH: 60, radD: 10, radZ0: 12,       // R  radiateur 80 × 60 × 10, à 20 cm de l'angle avec le mur de la fenêtre, bas à 12
+  // table Altacom LEVANTE (réf. AT039), reprise du modèle coté : plateau 95 × 90 (2 × 47,5) → 145 / 195 avec 2 allonges de 50 ; épaisseur 8 ; hauteur 36 → 75 continue ; 4 tubes Ø 5,5 × 90 sur anneau, roulettes
+  table: true, tableRX: 142.5, tableRY: 190, tableYaw: 0,   // centre à tableRX du mur côté kitchenette et tableRY du mur de l'armoire ; yaw 0 = longueur parallèle au mur
+  tableH: 36, tableLen: 95,
+  // côté kitchenette (mur 'droite', depuis l'angle avec le mur de l'armoire) — plan coté + mesures
+  kitW: 118.5, kitD: 60,         // R  encastrement cuisine : 118,5 le long du mur, 60 de profondeur
+  ctrD: 59, ctrT: 2.9, ctrTop: 89.5,   // R  plan de travail 118,5 × 59 × 2,9, dessus à 89,5
+  sinkW: 47, sinkD: 43.5, hobW: 51, hobD: 28.8,   // R  découpes (sens du lavabo à confirmer)
+  tileH: 60.5, lowH: 86.6, shelfZ0: 151, shelfH: 60.5, shelfD: 30,   // R  faïence, meubles bas, étagères hautes (H : profondeur 30)
+  smallWall: 87,                 // déduit du plan (échelle : 87,6 ; 284 − 118,5 − porte − dormant : 86,4–87,9) : petit mur entre l'encastrement et la porte
+  doorW: 74, doorH: 204,         // porte d'entrée (74 mesuré à l'échelle du plan ; H 204 standard), ouvre côté entrée
+  // table escamotable n° 2 (mêmes cotes que la 1re), sur le petit mur, plan relevé au niveau du plan de travail
+  desk2: false, desk2Wall: 'droite', desk2Pos: 162, desk2Z0: 87,   // 162 = milieu du petit mur ; plan à 87 + 2,5 = 89,5 (hauteur du plan de travail), caisson 87 → 142 sous le four
+  // four (provisoire) : simple bloc 50 × 40 × 30 au-dessus, bas aligné sur les étagères de la cuisine
+  oven: false, ovenW: 50, ovenD: 40, ovenH: 30, ovenZ0: 151, ovenPos: 162,
+  // meuble TV sur mesure + TV Panasonic TV-55W90AEG posée sur son pied : un seul meuble, libre (glisser, double-clic = 15°)
+  tv: false, tvRX: 142.5, tvRY: 266.5, tvYaw: 0,   // centre (depuis le mur côté cuisine / le mur de l'armoire) ; yaw 0 = contre le mur d'en face, écran vers le canapé
+  tvcW: 160, tvcD: 35, tvcH: 55, tvcKg: 30,        // R  meuble : 160 × 35 × 55, plateau 30 kg mini
+  tvcT: 1.9, tvcTop: 2.5, tvcPlinth: 5, tvcBack: 0.8, tvcIn: 29.5,   // H  panneaux 19, plateau 25, socle 5, fond 8 ; intérieur 29,5 → passe-câbles de 2,8 derrière le fond
+  tvW: 123.1, tvHs: 78.5, tvDs: 26.9, tvH: 71.7, tvD: 8.4, tvKg: 16.5, tvVesa: [40, 30],   // R  TV avec pied 123,1 × 78,5 × 26,9 ; sans pied 123,1 × 71,7 × 8,4 ; VESA 400 × 300
+  // rangement mural (fichier « Modélisation rangement mural ajout télé ») sur le mur d'en face + prolongement sur le mur de la fenêtre
+  wallStore: true, wsD: 35, wsTop: 258, wsBand: 260, wsX0: 60,   // R  258 × 35, bandeau jusqu'à 260 ; commence à 60 du mur de la porte (60 cm libres en entrant), va jusqu'à l'angle de la fenêtre
+  wsCols: [[60, 40, 0], [100, 75, 0], [175, 90, 0], [265, 110, 95, 160, 28.2]],   // E : niche du bas (95 → 160) en retrait, chants à 28,2 du mur (6,8 derrière les façades)   // colonnes B (penderie, réduite à 40), C, D (niche télé C + D), E (suspendue au-dessus du radiateur) ; A supprimée : x depuis l'angle côté cuisine, largeur, bas
+  tvStandW: 48,                                     // H  largeur du pied central (non communiquée : forme simplifiée)
+  // canapé (pièce indépendante)
+  blkBase: 26, blkCush: 18,      // H  socle 26 + coussin 18 -> assise à 44
+  houseC: 12, backTC: 10, backHC: 41, // H  caisson arrière 12 ; dossier 10, dessus à 85
+  flapD: 24,                     // H  avant d'assise gigogne relevable
+  armC: 13, armCup: 20,          // H  accoudoirs télescopiques 44 -> 64
+};
+const MECHS = { coulisse: 'Coulisse en L' };
+
+const ease = t => t < 0 ? 0 : t > 1 ? 1 : t * t * (3 - 2 * t);
+const lerp = (a, b, t) => a + (b - a) * t;
+
+// pose du lit (s = 0 fermé .. 1 ouvert) : rotation phi (90° fermé -> 0 ouvert) autour du point local 'anchor' placé en P
+function bedPose(p, d, s) {
+  const deg = Math.PI / 180, [ya, za] = p.cPin, sp = p.cSplit, yEnd = d.y0 + ya;
+  if (s <= sp) { const u = ease(s / sp); return { phi: (1 - u) * 90 * deg, P: [lerp(d.Df - za, yEnd, u), d.zb + ya], anchor: [ya, za], legLen: d.zu, lam: 1 }; }
+  const v = ease((s - sp) / (1 - sp)); return { phi: 0, P: [yEnd, lerp(d.zb + ya, d.zu + za, v)], anchor: [ya, za], legLen: d.zu, lam: ease((1 - s) / 0.12) };
+}
+// point local du lit -> monde
+function bedPoint(pose, yl, zl) { const c = Math.cos(pose.phi), s = Math.sin(pose.phi), u = yl - pose.anchor[0], v = zl - pose.anchor[1]; return [pose.P[0] + u * c - v * s, pose.P[1] + u * s + v * c]; }
+
+function derive(p) {
+  const m = 'coulisse', meca = true, panelT = p.panelMeca;
+  const D = p.D, Df = D, inner = p.ml + 16 - 2 * p.panel, W = inner + 2 * panelT, Ls = inner - 1, Bw = p.mw + 6;
+  const sTop = p.blkBase + p.blkCush, [ya, za] = p.cPin;
+  const zb = Math.ceil((sTop + p.gapMin + Math.hypot(ya, za) - za) * 2) / 2, zu = p.zuLow, y0 = D + p.yFront;
+  const d = { m, meca, panelT, D, Df, inner, W, Ls, Bw, sTop, zb, zu, y0 };
+  // dessus du meuble : au-dessus du lit replié ET de tout point du lit pendant le mouvement
+  let zMax = zb + Bw + p.topClear;
+  for (let i = 0; i <= 200; i++) { const pose = bedPose(p, d, i / 200);
+    for (const [yl, zl] of [[0, 0], [Bw, 0], [0, p.Bd], [Bw, p.Bd]]) { const w = bedPoint(pose, yl, zl); if (w[0] < D + 2) zMax = Math.max(zMax, w[1] + 0.5); } }
+  const top = Math.ceil(zMax * 2) / 2 + p.panel;
+  // place le long du mur (vu depuis la pièce) : armoire calée dans l'angle de droite (côté kitchenette, x négatif), piano éventuel au bout à gauche (x positif)
+  // le rail est posé sur presque tout le mur, une fois pour toutes ; avec le piano, une butée amovible limite la course
+  const wallL = -W / 2, wallR = wallL + p.wallLen, railX0 = -W / 2 + 1, railX1 = wallR - 1;
+  // course : tout le mur, moins le piano s'il est sur le passage (butée amovible à 4 cm de la banquette rangée)
+  const travelWall = Math.floor(p.wallLen - W - 4), rail = travelWall >= p.railMinTravel, railZ0 = top - p.panel - 1 - p.railH, yFlank = d.y0 + ya + 4;
+  const cabAt = (sl, m = 0) => ({ size: [W + 2 * m, yFlank + 1, top], pos: [sl, (yFlank + 1) / 2, top / 2] });
+  // le bureau est indépendant : il ne modifie ni la course ni la position par défaut (s'il gêne, il s'affiche en rouge)
+  let travelLim = travelWall, playOk = [], reason = 'mur';
+  const PB = p.piano ? pianoBoxes(p, wallR, 0) : null;
+  // l'armoire ne doit jamais pouvoir aller là où le lit ouvert ou le canapé sorti toucheraient le piano : on teste toute leur emprise au sol
+  // course : l'armoire (fermée, canapé rangé) ne doit pas toucher le piano ; le lit ne s'ouvre / le canapé ne sort que là où ils ne le toucheraient pas (verrou)
+  const zoneAt = (sl, yy) => ({ size: [W, yy, top], pos: [sl, yy / 2, top / 2] });
+  if (PB) for (let sl = 0; sl <= travelWall; sl++) { const c = cabAt(sl, 4); if (overlap(c, PB.piano, 0) || overlap(c, PB.bench, 0)) { travelLim = sl - 1; reason = 'piano'; break; } }
+  if (p.window) { const S = sillPart(p, wallR); for (let sl = 0; sl <= travelLim; sl++) if (overlap(cabAt(sl, 4), S, 0)) { travelLim = sl - 1; reason = 'tablette de fenêtre'; break; } }
+  const bedOk = [[], []], salonOk = [[], []], PB1 = p.piano ? pianoBoxes(p, wallR, 1) : null;   // [banquette rangée, banquette sortie]
+  for (let sl = 0; sl <= travelWall; sl++) { const zb = zoneAt(sl, d.y0 + Bw + 1), zs = zoneAt(sl, D + 1 + (D - 2) + p.flapD + 1);
+    for (const bo of [0, 1]) { const obs = PB ? [PB.piano, bo ? PB1.bench : PB.bench] : []; bedOk[bo][sl] = !obs.some(q => overlap(zb, q, 0)); salonOk[bo][sl] = !obs.some(q => overlap(zs, q, 0)); } }
+  for (let sl = 0; sl <= travelWall; sl++) playOk[sl] = !PB || !overlap(cabAt(sl), PB.play, 0);
+  const railTravel = rail ? Math.max(0, Math.min(p.railTravel, travelLim)) : 0, idx = sl => Math.max(0, Math.min(travelWall, Math.round(sl)));
+  const okAt = sl => !p.piano || !!playOk[idx(sl)], deskOkAt = () => true, bedOkAt = (sl, bo = 0) => !!bedOk[bo > .5 ? 1 : 0][idx(sl)], salonOkAt = (sl, bo = 0) => !!salonOk[bo > .5 ? 1 : 0][idx(sl)];
+  let def = 0; for (let sl = Math.min(p.slideDef, railTravel); sl >= 0; sl--) if (okAt(sl) && bedOkAt(sl, 1) && salonOkAt(sl, 1)) { def = sl; break; }   // défaut : 30 cm côté cuisine (moins si le piano l'exige)
+  let rightX = wallR, rightName = 'mur';
+  if (PB) { const bb = bounds([PB.piano]); if (bb.lo[1] < yFlank + 5 && bb.lo[0] > -W / 2) { rightX = Math.min(wallR, bb.lo[0]); rightName = rightX < wallR ? 'piano' : 'mur'; } }
+  const rightIsPiano = rightName === 'piano';
+  Object.assign(d, { rail, railTravel, travelWall, travelReason: railTravel < travelWall ? reason : 'mur', railZ0, railX0, railX1, railLen: railX1 - railX0, yFlank,
+    positions: rail ? [def, railTravel, 0] : [0], posNames: ['Par défaut', 'Cuisine dégagée', 'Côté cuisine'], wallL, wallR, okAt, deskOkAt, bedOkAt, salonOkAt, rightX, rightName, rightIsPiano, freeRight: rightX - W / 2,
+    stopX: rail && railTravel < travelWall ? d.inner / 2 - 12 + railTravel + 1 : null });
+  const body = inner - 2, blkD = D - 2, ySalon = D + 1;
+  return Object.assign(d, { top, body, blkD, sofaW: body, seatW: body - 2 * p.armC,
+    openDepth: y0 + Bw, sommier: zu + p.slat, mattressTop: zu + p.slat + p.mt, ceilingMin: top + 5,
+    underOpen: zu, ySalon, yRecess: 1, sofaDepthUse: blkD + p.flapD, sofaDepthStored: blkD,
+    salonDepth: ySalon + blkD + p.flapD, repasDepth: Math.max(D, 1 + blkD) });
+}
+
+// ---------- piano (libre : position + rotation autour de la verticale) ----------
+function pianoBoxes(p, wallR, bo = 0) {
+  const ps = p.pianoYaw * Math.PI / 180, c = Math.cos(ps), s = Math.sin(ps), cx = wallR - p.pianoRX, cy = p.pianoRY;
+  const at = (lx, ly) => [cx + lx * c - ly * s, cy + lx * s + ly * c];
+  const uc = (p.benchOut - p.benchD / 2) + bo * (p.benchPlayGap + p.benchD - p.benchOut), b = at(0, p.pianoD / 2 + uc);
+  return { piano: { name: 'piano', size: [p.pianoW, p.pianoD, p.pianoH], pos: [cx, cy, p.pianoH / 2], rotZ: ps, lsz: [p.pianoW, p.pianoD, p.pianoH], mat: 'piano', group: 'piece' },
+    bench: { name: 'banquette_piano', size: [p.benchW, p.benchD, p.benchH], pos: [b[0], b[1], p.benchH / 2], rotZ: ps, mat: 'piano', group: 'piece' },
+    play: (() => { const z = at(0, p.pianoD / 2 + p.playClear / 2); return { name: 'zone_jeu', size: [p.benchW + 20, p.playClear, 110], pos: [z[0], z[1], 55], rotZ: ps }; })() };
+}
+
+// ---------- table LEVANTE (cinématique du modèle coté : tubes goupillés sur l'anneau à 50 cm du pied, patin en haut, roulette en bas) ----------
+const LV = { half: 47.5, depth: 75,   // largeur réduite de 15 cm (90 → 75), faisabilité à vérifier
+  leaf: 50, T: 8, legL: 90, legB: 50, legD: 5.5, rho: 14, theta0: 13, footZ: 4, pivotDrop: 3, ringD: 19.5, ringH: 5 };
+function levKin(H) {
+  const zu = H - LV.T - LV.pivotDrop, zf = LV.footZ, s = (zu - zf) / LV.legL, c = Math.sqrt(1 - s * s), legs = [];
+  for (let k = 0; k < 4; k++) { const th = (LV.theta0 - 45 + 90 * k) * Math.PI / 180, n = [Math.cos(th), Math.sin(th)], u = [-n[1], n[0]], pin = [LV.rho * n[0], LV.rho * n[1]];
+    legs.push({ n, u, top: [pin[0] - (LV.legL - LV.legB) * c * u[0], pin[1] - (LV.legL - LV.legB) * c * u[1], zu], foot: [pin[0] + LV.legB * c * u[0], pin[1] + LV.legB * c * u[1], zf], pinz: zf + LV.legB * s }); }
+  return { legs, ringZ: zf + LV.legB * s, alpha: Math.asin(s) * 180 / Math.PI };
+}
+function tableParts(p, wallL, ts) {   // ts = { H, gap } (état courant) ; enveloppes pour les contrôles : plateau + piètement
+  const H = ts && ts.H !== undefined ? ts.H : p.tableH, gap = ts && ts.gap !== undefined ? ts.gap : p.tableLen - 2 * LV.half, Lt = 2 * LV.half + gap;
+  const yaw = p.tableYaw * Math.PI / 180, cx = wallL + p.tableRX, cy = p.tableRY, K = levKin(H);
+  const xs = K.legs.flatMap(l => [l.top[0], l.foot[0]]), ys = K.legs.flatMap(l => [l.top[1], l.foot[1]]), r = LV.legD / 2 + 1;
+  const bx0 = Math.min(...xs) - r, bx1 = Math.max(...xs) + r, by0 = Math.min(...ys) - r, by1 = Math.max(...ys) + r, c = Math.cos(yaw), s = Math.sin(yaw);
+  const at = (lx, ly) => [cx + lx * c - ly * s, cy + lx * s + ly * c], bc = at((bx0 + bx1) / 2, (by0 + by1) / 2);
+  return [{ name: 'table_plateau', size: [Lt, LV.depth, LV.T], pos: [cx, cy, H - LV.T / 2], rotZ: yaw, mat: 'oak', group: 'table' },
+    { name: 'table_pietement', size: [bx1 - bx0, by1 - by0, H - LV.T], pos: [bc[0], bc[1], (H - LV.T) / 2], rotZ: yaw, mat: 'steel', group: 'table' }];
+}
+
+// ---------- bureau mural ----------
+// repère d'un mur vu depuis la pièce : O = bout gauche, e = vers la droite, n = vers la pièce
+function wallFrame(p, d, key) {
+  const L = p.wallLen, R = p.roomD;
+  if (key === 'armoire') return { O: [d.wallR, 0], e: [-1, 0], n: [0, 1], len: L, name: 'mur de l’armoire' };
+  if (key === 'face') return { O: [d.wallL, R], e: [1, 0], n: [0, -1], len: L, name: 'mur d’en face' };
+  if (key === 'gauche') return { O: [d.wallR, R], e: [0, -1], n: [-1, 0], len: R, name: 'mur du piano' };
+  return { O: [d.wallL, 0], e: [0, 1], n: [1, 0], len: R, name: 'mur côté kitchenette' };
+}
+// une boîte du bureau dans son repère local (u le long du mur depuis le centre, v depuis le mur, w hauteur, alpha : rotation dans le plan v-w) -> pièce monde
+function deskBox(p, F, name, lsz, u, v, w, alpha, mat, group) {
+  const [ex, ey] = F.e, [nx, ny] = F.n, a = p.deskPos + u, x = F.O[0] + a * ex + v * nx, y = F.O[1] + a * ey + v * ny;
+  const q = { name, pos: [x, y, w], mat, group, lsz, alpha, yaw: Math.atan2(-nx, ny) };
+  if (Math.abs(ex) > 0.5) { q.size = [lsz[0], lsz[1], lsz[2]]; q.rotX = ny > 0 ? alpha : -alpha; }
+  else { q.size = [lsz[1], lsz[0], lsz[2]]; q.rotX = 0; q.rotY = nx > 0 ? -alpha : alpha; }
+  return q;
+}
+function deskGeom(p) {   // version de base (NUBO) : caisson au-dessus du plan, charnière en bas, l'abattant se rabat vers soi
+  const zb = p.deskZ0, zt = zb + p.deskHt;
+  return { zb, zt, H: zb + p.leafT, hinge: [p.deskD, zb], vFront: p.deskD - p.leafT };
+}
+// abattant à l'angle phi (0 fermé : debout devant le caisson ; 90 ouvert : plan de travail) — rotation autour de l'arête avant-basse
+function deskLeaf(p, F, phi) {
+  const g = deskGeom(p), th = -phi * Math.PI / 180, L = p.deskHt - p.deskBand, dv = -p.leafT / 2, dw = L / 2, c = Math.cos(th), s = Math.sin(th);
+  return deskBox(p, F, 'bureau_abattant', [p.deskW, p.leafT, L], 0, g.hinge[0] + dv * c - dw * s, g.hinge[1] + dv * s + dw * c, th, 'deskLeaf', 'bureau');
+}
+function deskP(p, i) { return i ? { ...p, deskWall: p.desk2Wall, deskPos: p.desk2Pos, deskZ0: p.desk2Z0 } : p; }
+function desk2Parts(p, d, phi) { return deskParts(deskP(p, 1), d, phi).parts.map(q => ({ ...q, name: q.name.replace('bureau_', 'bureau2_'), group: q.group === 'bureau' ? 'bureau2' : 'bureau2_vis' })); }
+function ovenPart(p, d) { const F = wallFrame(p, d, p.desk2Wall), pp = { ...p, deskPos: p.ovenPos };
+  return deskBox(pp, F, 'four', [p.ovenW, p.ovenD, p.ovenH], 0, p.ovenD / 2, p.ovenZ0 + p.ovenH / 2, 0, 'oven', 'four'); }
+function deskParts(p, d, phi) {
+  const F = wallFrame(p, d, p.deskWall), g = deskGeom(p), P = [], W = p.deskW, t = p.deskT;
+  const box = (...a) => P.push(deskBox(p, F, ...a));
+  box('bureau_caisson', [W, g.vFront, p.deskHt], 0, g.vFront / 2, (g.zb + g.zt) / 2, 0, 'deskOak', 'bureau');                          // coque chêne 1,5 + fond (collision : volume plein)
+  box('bureau_bandeau', [W, p.leafT, p.deskBand], 0, g.vFront + p.leafT / 2, g.zt - p.deskBand / 2, 0, 'deskLeaf', 'bureau');          // bande fixe 7 cm en haut, tissu
+  P.push(deskLeaf(p, F, phi));
+  box('bureau_barre', [W - 2 * t, p.deskBar, p.deskBar], 0, t + p.deskBarBack, g.H + p.deskBarUp, 0, 'deskOak', 'bureau_vis');           // barre de retenue dans la niche
+  box('bureau_fente', [p.slotW, p.slotD, 0.2], 0, g.vFront - 2 - p.slotD / 2, g.zb + t + 0.1, 0, 'groove', 'bureau_vis');              // passe-câble dans le fond de la niche
+  // compas à gaz : du flanc (v 3, 30 cm au-dessus de la charnière) à l'abattant (14 cm de la charnière, face intérieure), purement visuels
+  const th = -phi * Math.PI / 180, c = Math.cos(th), s = Math.sin(th);
+  const A = [3, g.hinge[1] + 30], bl = [-p.leafT - p.strutD / 2, 14], B = [g.hinge[0] + bl[0] * c - bl[1] * s, g.hinge[1] + bl[0] * s + bl[1] * c];
+  const Lg = Math.hypot(B[0] - A[0], B[1] - A[1]), al = Math.atan2(B[1] - A[1], B[0] - A[0]);
+  for (const k of [-1, 1]) box(`bureau_verin_${k < 0 ? 'g' : 'd'}`, [p.strutD, Lg, p.strutD], k * (W / 2 - t - p.strutD), (A[0] + B[0]) / 2, (A[1] + B[1]) / 2, al, 'steel', 'bureau_vis');
+  return { parts: P, F, g, strut: { closed: null, len: Lg } };
+}
+
+// ---------- contrôles du bureau ----------
+const CAT = { meuble: 'armoire', lit: 'lit', canape: 'canapé', piece: 'piano', mur: 'rail mural', table: 'table', tv: 'meuble TV', tablette: 'tablette de fenêtre', radiateur: 'radiateur', rangement: 'rangement mural' };
+function aabb(q) { return bounds([q]); }
+function hitA(a, b) { for (let m = 0; m < 3; m++) if (Math.min(a.hi[m], b.hi[m]) - Math.max(a.lo[m], b.lo[m]) <= 0.05) return false; return true; }
+function deskChecks(p, opts = {}) {
+  const d = derive(p), F = wallFrame(p, d, p.deskWall), g = deskGeom(p), res = [], q0 = { ...p, desk: false };
+  const add = (ok, label, msg) => res.push({ ok, label, msg });
+  { // tests de la version de base (repère local : v = distance au mur, w = hauteur)
+    const loc = q => { const C = corners(q); return C.map(c => [(c[0] - F.O[0]) * F.n[0] + (c[1] - F.O[1]) * F.n[1], c[2]]); };
+    const all = phi => deskParts(p, d, phi).parts.filter(q => q.group === 'bureau'), ext = P => { const C = P.flatMap(loc); return { vMax: Math.max(...C.map(c => c[0])), zMin: Math.min(...C.map(c => c[1])), zMax: Math.max(...C.map(c => c[1])) }; };
+    const e0 = ext(all(0)), lo = ext([deskLeaf(p, F, 90)]);
+    add(e0.vMax <= p.deskD + 1e-6 && e0.zMin >= g.zb - 1e-6 && e0.zMax <= g.zt + 1e-6, '1 · Fermé', `tout tient dans le caisson : ${p.deskW} × ${p.deskD} cm, de z = ${g.zb.toFixed(1)} à ${g.zt.toFixed(1)}`);
+    add(Math.abs(lo.zMax - g.H) < 1e-6 && Math.abs(lo.vMax - p.deskOpen) < 1e-6, '2 · Ouvert', `dessus du plan à ${lo.zMax.toFixed(1)}, bout du plan à ${lo.vMax.toFixed(1)} cm du mur`);
+    let minZ = 1e9; const cais = deskParts(p, d, 0).parts.find(q => q.name === 'bureau_caisson'); let inside = false;
+    for (let k = 0; k <= 90; k++) { const L = deskLeaf(p, F, k); minZ = Math.min(minZ, ...loc(L).map(c => c[1])); if (k && overlap(L, cais)) inside = true; }
+    add(minZ >= g.zb - 1e-6 && !inside, '3 · Pendant l’ouverture', `abattant jamais sous la charnière (z ≥ ${minZ.toFixed(1)}) ni dans le caisson`);
+    if (p.window && p.deskWall === 'gauche') { const W = winGeom(p, F.O[0]), u0 = p.deskPos - p.deskW / 2, u1 = p.deskPos + p.deskW / 2, y0 = p.roomD - u1, y1 = p.roomD - u0;   // mur du piano : u compté depuis le mur d'en face
+      if (y1 > W.sy0 && y0 < W.sy1) { const lim = p.windowSill - p.sillT, ok = g.zt <= lim; add(ok, '4 · Fenêtre', ok ? `sous la tablette : haut du caisson ${g.zt.toFixed(1)} ≤ ${lim.toFixed(1)}` : `devant la fenêtre : haut du caisson à ${g.zt.toFixed(1)}, dessous de la tablette à ${lim.toFixed(1)} (le bureau est sur ${(Math.min(y1, W.sy1) - Math.max(y0, W.sy0)).toFixed(0)} cm de la fenêtre)`); }
+      else add(true, '4 · Fenêtre', `bureau à côté de la fenêtre (${y0.toFixed(0)} → ${y1.toFixed(0)} depuis le mur de l'armoire, tablette ${W.sy0.toFixed(1)} → ${W.sy1.toFixed(1)})`); }
+  }
+  // 0. sur le mur, sous le plafond
+  const half = p.deskW / 2, inWall = p.deskPos - half >= 0 && p.deskPos + half <= F.len;
+  add(inWall, 'Place sur le mur', inWall ? `${F.name} : de ${(p.deskPos - half).toFixed(0)} à ${(p.deskPos + half).toFixed(0)} cm sur ${F.len}` : `le bureau dépasse du ${F.name} (${F.len} cm)`);
+  // volumes du bureau : caisson + bandeau fixes, abattant au 1/90e de course (quart de cylindre r 48, l 80)
+  const fixed = deskParts(p, d, 0).parts.filter(q => q.group === 'bureau' && q.name !== 'bureau_abattant');
+  const sweep = []; for (let k = 0; k <= 90; k++) sweep.push(deskLeaf(p, F, k));
+  const deskAll = [...fixed, ...sweep], env = bounds(deskAll);
+  // états du reste : armoire à chaque cm de la course (repas, roulettes sorties), lit en mouvement aux positions de garage, canapé en salon
+  const states = [], slides = d.rail ? [...new Set([...Array.from({ length: Math.floor(d.railTravel) + 1 }, (_, i) => i), ...d.positions])] : [0];
+  const M = MODES(d);
+  for (const sl of slides) states.push({ st: { theta: 0, sofaY: d.yRecess, back: 0, flap: 0, slide: sl, roll: d.positions.includes(sl) ? 0 : 1, bench: 0 }, tag: d.positions.includes(sl) ? 'garée' : 'en glissement' });
+  for (const sl of d.positions) { if (d.bedOkAt(sl)) for (let th = 0; th <= 90; th += 3) states.push({ st: { ...M.nuit, theta: th, slide: sl }, tag: 'lit en mouvement' }); if (d.salonOkAt(sl)) states.push({ st: { ...M.salon, slide: sl }, tag: 'salon' });
+    if (p.piano && d.okAt(sl)) states.push({ st: { ...M.repas, slide: sl, bench: 1 }, tag: 'banquette sortie' }); }
+  const conflicts = {}, railHits = [];
+  for (const { st, tag } of states) {
+    const P = parts(q0, st).parts.filter(q => q.group !== 'canape' || true);
+    for (const q of P) { if (!CAT[q.group]) continue; const bq = aabb(q); if (!hitA(bq, env)) continue;
+      for (const r of deskAll) if (overlap(r, q)) { const k = CAT[q.group]; (conflicts[k] = conflicts[k] || new Set()).add(`${q.name} (${tag}${d.rail ? `, décalage ${st.slide}` : ''})`);
+        if (q.group === 'meuble' || q.group === 'mur') railHits.push(st.slide); break; } }
+  }
+  const keys = Object.keys(conflicts);
+  add(!keys.length, 'Balayage de l’abattant', keys.length ? 'touche : ' + keys.map(k => `${k} — ${[...conflicts[k]].slice(0, 2).join(', ')}`).join(' ; ') : 'quart de cylindre r 48 × 80 au 1/90e : ne touche ni l’armoire, ni le canapé, ni le lit en mouvement, ni le piano');
+  // rail : jamais dans la course de l'armoire
+  if (d.rail) add(!railHits.length, 'Course de l’armoire', railHits.length ? `conflit : l’armoire touche le bureau à ${Math.min(...railHits)}–${Math.max(...railHits)} cm de décalage (course 0–${d.railTravel})` : `bureau hors de la course (0–${d.railTravel} cm), garée et en glissement`);
+  // zone d'usage : 120 cm libres devant le mur, bureau ouvert (largeur du bureau, du sol à 110)
+  const zoneHit = (depth, st) => { const z = deskBox(p, F, 'zone', [p.deskW, depth, 110], 0, depth / 2, 55, 0, '', 'zone'), bz = aabb(z);
+    return parts(q0, st).parts.filter(q => CAT[q.group] && q.group !== 'mur' && hitA(aabb(q), bz) && overlap(q, z)).map(q => CAT[q.group]); };
+  const zr = [];
+  for (const [m, st] of Object.entries(M)) { const s2 = { ...st, slide: opts.slide !== undefined ? opts.slide : st.slide, bench: st.bench };
+    const hits = zoneHit(p.deskZone, s2); if (!hits.length) continue;
+    let lo = 0, hi = p.deskZone; for (let k = 0; k < 12; k++) { const mid = (lo + hi) / 2; if (zoneHit(mid, s2).length) hi = mid; else lo = mid; }
+    zr.push(`${{ salon: 'salon', repas: 'salle à manger', nuit: 'nuit' }[m]} : ${[...new Set(hits)].join(', ')} — ${lo.toFixed(0)} cm libres`); }
+  const roomFree = F.len === p.roomD ? p.wallLen : p.roomD;   // profondeur de pièce devant ce mur
+  if (roomFree < p.deskZone) zr.push(`la pièce ne fait que ${roomFree} cm devant ce mur`);
+  add(!zr.length, `Zone d’usage (${p.deskZone} cm)`, zr.length ? zr.join(' ; ') : `${p.deskZone} cm libres devant le bureau ouvert dans les 3 modes`);
+  return { res, ok: res.every(r => r.ok), g, F, env };
+}
+
+// state : { theta 0 (fermé)..90 (ouvert) = avancement du mécanisme, sofaY, back 0..1 (dossier + accoudoirs), flap 0..1 (avant gigogne) }
+// ---------- meuble TV (repère local : x en largeur, y = 0 au milieu de la profondeur, façade en y = −D/2, z depuis le sol) ----------
+function tvGeom(p) {
+  const W = p.tvcW, D = p.tvcD, H = p.tvcH, t = p.tvcT, zTop = H - p.tvcTop, yF = -D / 2 + t, yB = yF + p.tvcIn, bay = (W - 4 * t) / 3;
+  const zPanel = H + (p.tvHs - p.tvH);   // bas de la dalle : la dalle (71,7) est posée sur un pied de 6,8
+  return { W, D, H, t, zTop, yF, yB, bay, xDiv: bay / 2 + t / 2, zPanel, zCenter: zPanel + p.tvH / 2, zTv: H + p.tvHs,
+    margeCote: (W - p.tvW) / 2, margeProf: D - p.tvDs, chase: D / 2 - yB - p.tvcBack };
+}
+function tvDetail(p) {   // panneaux (cotes de fabrication simplifiées) + TV, en local
+  const g = tvGeom(p), { W, D, H, t } = g, P = [], b = (name, size, pos, mat, group = 'tv') => P.push({ name, size, pos, mat, group });
+  const zb = p.tvcPlinth, hIn = g.zTop - zb - t, cyC = (g.yF + D / 2) / 2, dC = D / 2 - g.yF;   // corps : de la façade (derrière les portes) au mur
+  b('tv_plateau', [W, D, p.tvcTop], [0, 0, H - p.tvcTop / 2], 'tvBody');
+  b('tv_socle', [W - 4, D - 5, zb], [0, 1.5, zb / 2], 'tvBody');
+  b('tv_fond_bas', [W - 2 * t, dC, t], [0, cyC, zb + t / 2], 'tvBody');
+  for (const k of [-1, 1]) b(`tv_cote_${k < 0 ? 'g' : 'd'}`, [t, dC, g.zTop - zb], [k * (W / 2 - t / 2), cyC, (zb + g.zTop) / 2], 'tvBody');
+  for (const k of [-1, 1]) b(`tv_montant_${k < 0 ? 'g' : 'd'}`, [t, g.yB - g.yF, hIn], [k * g.xDiv, (g.yF + g.yB) / 2, zb + t + hIn / 2], 'tvBody');
+  b('tv_dos', [W - 2 * t, p.tvcBack, hIn], [0, g.yB + p.tvcBack / 2, zb + t + hIn / 2], 'tvBack');
+  b('tv_tablette', [g.bay, g.yB - g.yF - 1, t], [0, (g.yF + g.yB) / 2 - .5, zb + t + hIn / 2], 'tvBody');
+  const gap = .3, dz0 = zb + gap, dz1 = g.zTop - gap;
+  for (const k of [-1, 1]) { const x0 = k * (g.xDiv - t / 2 + gap / 2), x1 = k * (W / 2 - gap / 2);
+    b(`tv_porte_${k < 0 ? 'g' : 'd'}`, [Math.abs(x1 - x0), t, dz1 - dz0], [(x0 + x1) / 2, -D / 2 + t / 2, (dz0 + dz1) / 2], 'tvFront'); }
+  // TV : pied central + dalle
+  b('tv_pied', [p.tvStandW, p.tvDs, g.zPanel - H], [0, 0, (H + g.zPanel) / 2], 'tvBlack', 'tv_tv');
+  b('tv_dalle', [p.tvW, p.tvD, p.tvH], [0, 0, g.zCenter], 'tvBlack', 'tv_tv');
+  return { parts: P, g };
+}
+function tvParts(p, wallL) {   // enveloppes pour les contrôles : meuble plein, pied, dalle
+  const g = tvGeom(p), yaw = p.tvYaw * Math.PI / 180, cx = wallL + p.tvRX, cy = p.tvRY, c = Math.cos(yaw), s = Math.sin(yaw);
+  const at = (lx, ly) => [cx + lx * c - ly * s, cy + lx * s + ly * c];
+  const box = (name, size, l) => { const [x, y] = at(l[0], l[1]); return { name, size, pos: [x, y, l[2]], rotZ: yaw, mat: 'tvBody', group: 'tv' }; };
+  return [box('tv_meuble', [g.W, g.D, g.H], [0, 0, g.H / 2]), box('tv_pied', [p.tvStandW, p.tvDs, g.zPanel - g.H], [0, 0, (g.H + g.zPanel) / 2]), box('tv_dalle', [p.tvW, p.tvD, p.tvH], [0, 0, g.zCenter])];
+}
+// ---------- fenêtre (dans le mur du piano, x = wallR), tablette et radiateur (mur d'en face) ----------
+function winGeom(p, wallR) { const y0 = p.winY0, y1 = y0 + p.windowW, yc = (y0 + y1) / 2;
+  return { x: wallR, y0, y1, yc, z0: p.windowSill, z1: p.windowSill + p.windowH, sy0: yc - p.sillLen / 2, sy1: yc + p.sillLen / 2, toFace: p.roomD - y1 }; }
+function sillPart(p, wallR) { const g = winGeom(p, wallR);
+  return { name: 'tablette_fenetre', size: [p.sillD, p.sillLen, p.sillT], pos: [wallR - p.sillD / 2, g.yc, p.windowSill - p.sillT / 2], mat: 'sill', group: 'tablette' }; }
+function radPart(p, wallR) { const x1 = wallR - p.radX;
+  return { name: 'radiateur', size: [p.radW, p.radD, p.radH], pos: [x1 - p.radW / 2, p.roomD - p.radD / 2, p.radZ0 + p.radH / 2], mat: 'rad', group: 'radiateur' }; }
+function wallStoreParts(p, wallL, wallR) {   // enveloppes fermées (portes fermées) pour les contrôles
+  const P = [], D = p.wsD, y0 = p.roomD - D, b = (name, x0, x1, ya, yb, z0, z1) => P.push({ name, size: [x1 - x0, yb - ya, z1 - z0], pos: [(x0 + x1) / 2, (ya + yb) / 2, (z0 + z1) / 2], mat: 'ws', group: 'rangement' });
+  for (const [x, w, bot, zr, dr] of p.wsCols) { if (zr) { b(`rangement_col_${x}_niche`, wallL + x, wallL + x + w, p.roomD - dr, p.roomD, bot, zr); b(`rangement_col_${x}`, wallL + x, wallL + x + w, y0, p.roomD, zr, p.wsTop); } else b(`rangement_col_${x}`, wallL + x, wallL + x + w, y0, p.roomD, bot, p.wsTop); }
+  b('rangement_bandeau', wallL + p.wsX0, wallL + p.wallLen, p.roomD - (D - 4.3), p.roomD, p.wsTop, p.wsBand);
+  return P; }
+function parts(p, st) {
+  const d = derive(p), P = [], flap = st.flap || 0, s = st.theta / 90;
+  const add = (name, size, pos, mat, rotX = 0, group = '') => P.push({ name, size, pos, mat, rotX, group });
+  // ---------- armoire ----------
+  for (const sg of [-1, 1]) { const n = sg < 0 ? 'g' : 'd', xf = sg * (d.inner / 2 + d.panelT / 2);
+    if (!d.rail) { add(`flanc_${n}`, [d.panelT, d.D, d.top], [xf, d.D / 2, d.top / 2], 'cab', 0, 'meuble'); continue; }
+    const zN = d.railZ0 - 1, yN = p.railD + 1;   // entaille en haut à l'arrière des flancs : le rail mural la traverse
+    add(`flanc_${n}`, [d.panelT, d.D, zN], [xf, d.D / 2, zN / 2], 'cab', 0, 'meuble');
+    add(`flanc_haut_${n}`, [d.panelT, d.D - yN, d.top - zN], [xf, (yN + d.D) / 2, (zN + d.top) / 2], 'cab', 0, 'meuble'); }
+  add('dessus_meuble', [d.inner, d.D, p.panel], [0, d.D / 2, d.top - p.panel / 2], 'cab', 0, 'meuble');
+  const zFond = d.rail ? d.railZ0 - 1 : d.top - p.panel;
+  add('fond_meuble', [d.inner, p.backP, zFond - (d.zb - 2)], [0, p.backP / 2, (d.zb - 2 + zFond) / 2], 'cabIn', 0, 'meuble');
+  if (d.rail) { // le haut du fond est avancé : il laisse passer le rail mural ; deux chariots relient l'armoire au rail
+    const yT = p.railD + 1, hT = d.top - p.panel - zFond, zc = d.railZ0 + p.railH / 2;
+    add('traverse_rail', [d.inner, 2, hT], [0, yT + 1, zFond + hT / 2], 'cab', 0, 'meuble');
+    for (const sg of [-1, 1]) add(`chariot_rail_${sg < 0 ? 'g' : 'd'}`, [12, yT - 0.6, p.railH - 1.6], [sg * (d.inner / 2 - 18), 0.6 + (yT - 0.6) / 2, zc], 'steel', 0, 'meca');
+    add('rail_mural', [d.railLen, p.railD, p.railH], [(d.railX0 + d.railX1) / 2, p.railD / 2, zc], 'steel', 0, 'mur');
+    add('butee_rail_bout', [2, p.railD + 0.8, p.railH + 1], [d.railX1 - 1, (p.railD + 0.8) / 2, zc], 'steel', 0, 'mur');   // côté angle : le mur en retour et le pion de garage font butée
+    if (d.stopX !== null) add('butee_rail_amovible', [2, p.railD + 0.8, p.railH], [d.stopX + 1, (p.railD + 0.8) / 2, zc], 'steel', 0, 'mur');   // piano présent : butée vissée dans le rail, à enlever sans piano
+    const rl = st.roll || 0, wz = p.castD / 2 + p.castLift - 2 * p.castLift * rl;   // repère armoire (avant soulèvement)
+    for (const sg of [-1, 1]) { const n = sg < 0 ? 'g' : 'd', xc = sg * (d.inner / 2 + d.panelT / 2);
+      for (const [k, y] of [['ar', 8], ['av', d.D - 8]]) add(`roulette_${n}_${k}`, [3, p.castD, p.castD], [xc, y, wz], 'steel', 0, 'meca');
+      add(`taquet_canape_${n}`, [0.8, 8, 2], [sg * (d.inner / 2 - 0.4), 22, 30], 'steel', 0, 'meca');
+      add(`levier_roulettes_${n}`, [2.4, 1.4, 12], [sg * (d.inner / 2 + d.panelT / 2), d.yFlank - 0.8, 8], 'steel', -0.5 * rl, 'meca'); }
+  }
+  const xR = d.inner / 2 + 1.2;                                  // plan de la coulisse, dans l'épaisseur des flancs
+  { const [ya, za] = p.cPin, yS = d.Df - za, zH = d.zb + ya, yE = d.y0 + ya, zL = d.zu + za;
+    for (const sg of [-1, 1]) { const n = sg < 0 ? 'g' : 'd';
+      add(`flanc_avant_${n}`, [d.panelT, yE + 4 - d.D, zH + 6], [sg * (d.inner / 2 + d.panelT / 2), (d.D + yE + 4) / 2, (zH + 6) / 2], 'cab', 0, 'meuble');
+      add(`coulisse_h_${n}`, [0.6, yE - yS + 3, 3], [sg * (d.inner / 2 + 0.3), (yS + yE) / 2, zH], 'groove', 0, 'meca');
+      add(`coulisse_v_${n}`, [0.6, 3, zH - zL + 3], [sg * (d.inner / 2 + 0.3), yE, (zH + zL) / 2], 'groove', 0, 'meca'); } }
+  // ---------- pièce : piano + banquette rangée (fixes) ----------
+  if (p.piano) { const PB = pianoBoxes(p, d.wallR, st.bench || 0); P.push(PB.piano, PB.bench); }
+  // ---------- lit ----------
+  const pose = bedPose(p, d, s);
+  const bed = (name, size, xl, yl, zl, mat, rl = 0) => { const [y, z] = bedPoint(pose, yl, zl); add(name, size, [xl, y, z], mat, pose.phi + rl, 'lit'); };
+  bed('facade_lit', [d.Ls, d.Bw, p.facade], 0, d.Bw / 2, p.facade / 2, 'front');
+  bed('longeron_mur', [d.Ls, 3.5, p.Bd], 0, 1.75, p.Bd / 2, 'cab');
+  bed('longeron_pied', [d.Ls, 3.5, p.Bd], 0, d.Bw - 1.75, p.Bd / 2, 'cab');
+  for (const sg of [-1, 1]) bed(`traverse_${sg < 0 ? 'g' : 'd'}`, [3.5, d.Bw - 7, p.Bd], sg * (d.Ls / 2 - 1.75), d.Bw / 2, p.Bd / 2, 'cab');
+  bed('sommier', [d.Ls - 7, d.Bw - 7, 2], 0, d.Bw / 2, p.slat - 1, 'slat');
+  bed('matelas', [p.ml, p.mw, p.mt], 0, d.Bw / 2, p.slat + p.mt / 2, 'mattress');
+  const lam = pose.lam * Math.PI / 2, Lg = Math.max(1, pose.legLen), yh = d.Bw - 6;
+  for (const sg of [-1, 1]) {
+    const yl = yh - Math.sin(lam) * Lg / 2, zl = Math.sin(lam) * (p.facade + p.legSec / 2 + 0.1) - Math.cos(lam) * Lg / 2;
+    bed(`pied_lit_${sg < 0 ? 'g' : 'd'}`, [p.legSec, p.legSec, Lg], sg * (d.Ls / 2 - 12), yl, zl, 'steel', -lam);
+  }
+  if (p.headLegs) { // pieds côté armoire : pivot à 6 cm du bord, repliés vers la pièce dans la même rainure, dépliés sur les 12 derniers % de la course
+    const lh = ease((1 - s) / 0.12) * Math.PI / 2, yt = 6;
+    for (const sg of [-1, 1]) { const n = sg < 0 ? 'g' : 'd';
+      bed(`pied_lit_tete_${n}`, [p.legSec, p.legSec, Lg], sg * (d.Ls / 2 - 12), yt + Math.sin(lh) * Lg / 2, Math.sin(lh) * (p.facade + p.legSec / 2 + 0.1) - Math.cos(lh) * Lg / 2, 'steel', lh);}
+  }
+  // galets du lit dans la coulisse (dans le plan des flancs)
+  { const w = bedPoint(pose, p.cPin[0], p.cPin[1]); for (const sg of [-1, 1]) add(`chariot_${sg < 0 ? 'g' : 'd'}`, [1.6, 6, 9], [sg * xR, w[0], w[1]], 'steel', pose.phi, 'meca'); }
+  // ---------- canapé ----------
+  const Y = st.sofaY, sofa = (name, size, x, yl, z, mat) => add(name, size, [x, Y + yl, z], mat, 0, 'canape');
+  const sw = d.seatW, Db = d.blkD, H0 = p.houseC, hz = p.blkBase + p.blkCush, rs = Db - H0;
+  sofa('canape_caisson_dossier', [sw, H0, hz], 0, H0 / 2, hz / 2, 'sofaBase');
+  sofa('canape_dossier', [sw - 2, p.backTC, p.backHC], 0, 1 + p.backTC / 2, 2 + p.backHC / 2 + st.back * (hz - 2), 'sofa');
+  sofa('canape_socle', [sw, rs, p.blkBase], 0, H0 + rs / 2, p.blkBase / 2, 'sofaBase');
+  sofa('canape_assise', [sw - 1, rs - 1, p.blkCush], 0, H0 + rs / 2 - 0.5, p.blkBase + p.blkCush / 2, 'sofa');
+  const s1 = Math.min(1, flap * 2), s2 = Math.max(0, flap * 2 - 1), fh = p.blkCush;
+  const yF = (Db - p.flapD - 2) + s1 * (p.flapD + 2) + p.flapD / 2, zF = 4 + fh / 2 + s2 * (p.blkBase - 4);
+  sofa('canape_avant_gigogne', [sw - 1, p.flapD, fh], 0, yF, zF, 'sofa');
+  if (s2 > 0) for (const sg of [-1, 1]) { const hL = Math.max(0.5, zF - fh / 2); sofa(`gigogne_pied_${sg < 0 ? 'g' : 'd'}`, [3, p.flapD - 6, hL], sg * (sw / 2 - 12), yF, hL / 2, 'steel'); }
+  if (d.rail) for (const sg of [-1, 1]) sofa(`ergot_canape_${sg < 0 ? 'g' : 'd'}`, [0.8, 2, 2], sg * (d.body / 2 + 0.4), 22, 31 + p.tqGap + 1, 'steel');
+  const ha = hz + st.back * p.armCup;
+  for (const sg of [-1, 1]) sofa(`accoudoir_${sg < 0 ? 'g' : 'd'}`, [p.armC, Db, ha], sg * (d.body / 2 - p.armC / 2), Db / 2, ha / 2, 'sofaBase');
+  const sx = d.rail ? (st.slide || 0) : 0, lz = d.rail ? (st.roll || 0) * p.castLift : 0;   // l'armoire (et tout ce qu'elle porte) glisse ; le rail reste au mur
+  if (sx || lz) for (const q of P) if (q.group !== 'mur' && q.group !== 'piece') { q.pos[0] += sx; q.pos[2] += q.group !== 'canape' ? lz : st.sofaY <= d.yRecess + 1e-6 ? Math.max(0, lz - p.tqGap) : 0; }
+  if (p.desk) for (const q of deskParts(p, d, st.desk || 0).parts) P.push(q);
+  if (p.table) for (const q of tableParts(p, d.wallL, st.table)) P.push(q);
+  if (p.desk2) for (const q of desk2Parts(p, d, st.desk2 || 0)) P.push(q);
+  if (p.oven) P.push(ovenPart(p, d));
+  if (p.tv) for (const q of tvParts(p, d.wallL)) P.push(q);
+  if (p.wallStore) for (const q of wallStoreParts(p, d.wallL, d.wallR)) P.push(q);
+  if (p.window) P.push(sillPart(p, d.wallR));
+  if (p.radiator) P.push(radPart(p, d.wallR));
+  return { parts: P, d, pose, sx };
+}
+
+// --- interférences exactes pour pavés tournés autour de x (SAT 2D y-z + intervalle x) ; pavés tournés autour de y (bureau sur un mur latéral) : SAT 3D ---
+function rect2(q) { const [, sy, sz] = q.size; return { y: q.pos[1], z: q.pos[2], hy: sy / 2, hz: sz / 2, a: q.rotX || 0 }; }
+function proj(r, ax) { const c = Math.cos(r.a), s = Math.sin(r.a), u = [c, s], v = [-s, c];
+  const ctr = r.y * ax[0] + r.z * ax[1], ext = r.hy * Math.abs(u[0] * ax[0] + u[1] * ax[1]) + r.hz * Math.abs(v[0] * ax[0] + v[1] * ax[1]); return [ctr - ext, ctr + ext]; }
+function axes3(q) { const a = q.rotX || 0, b = q.rotY || 0, cz = q.rotZ || 0;
+  if (cz) { const c = Math.cos(cz), s = Math.sin(cz); return [[c, s, 0], [-s, c, 0], [0, 0, 1]]; }
+  if (b) { const c = Math.cos(b), s = Math.sin(b); return [[c, 0, -s], [0, 1, 0], [s, 0, c]]; }
+  const c = Math.cos(a), s = Math.sin(a); return [[1, 0, 0], [0, c, s], [0, -s, c]]; }
+function corners(q) { const A = axes3(q), h = q.size.map(v => v / 2), out = [];
+  for (const i of [-1, 1]) for (const j of [-1, 1]) for (const k of [-1, 1]) out.push([0, 1, 2].map(m => q.pos[m] + i * h[0] * A[0][m] + j * h[1] * A[1][m] + k * h[2] * A[2][m]));
+  return out; }
+function overlap3(q1, q2, tol) {
+  const A = axes3(q1), B = axes3(q2), ax = [...A, ...B];
+  for (const a of A) for (const b of B) { const c = [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], n = Math.hypot(...c); if (n > 1e-6) ax.push(c.map(v => v / n)); }
+  const pr = (q, Q, a) => { const ctr = q.pos[0] * a[0] + q.pos[1] * a[1] + q.pos[2] * a[2]; let e = 0; for (let m = 0; m < 3; m++) e += q.size[m] / 2 * Math.abs(Q[m][0] * a[0] + Q[m][1] * a[1] + Q[m][2] * a[2]); return [ctr - e, ctr + e]; };
+  for (const a of ax) { const p1 = pr(q1, A, a), p2 = pr(q2, B, a); if (Math.min(p1[1], p2[1]) - Math.max(p1[0], p2[0]) <= tol) return false; }
+  return true; }
+function overlap(q1, q2, tol = 0.05) {
+  if (q1.rotY || q2.rotY || q1.rotZ || q2.rotZ) return overlap3(q1, q2, tol);
+  if (Math.min(q1.pos[0] + q1.size[0] / 2, q2.pos[0] + q2.size[0] / 2) - Math.max(q1.pos[0] - q1.size[0] / 2, q2.pos[0] - q2.size[0] / 2) <= tol) return false;
+  const r1 = rect2(q1), r2 = rect2(q2);
+  for (const r of [r1, r2]) for (const ax of [[Math.cos(r.a), Math.sin(r.a)], [-Math.sin(r.a), Math.cos(r.a)]]) {
+    const a = proj(r1, ax), b = proj(r2, ax); if (Math.min(a[1], b[1]) - Math.max(a[0], b[0]) <= tol) return false; }
+  return true;
+}
+function zmin(q) { return q.rotY || q.rotZ ? Math.min(...corners(q).map(c => c[2])) : proj(rect2(q), [0, 1])[0]; }
+function bounds(P) { const lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9];
+  for (const q of P) { if (q.rotY || q.rotZ) { for (const c of corners(q)) for (let m = 0; m < 3; m++) { lo[m] = Math.min(lo[m], c[m]); hi[m] = Math.max(hi[m], c[m]); } continue; }
+    const r = rect2(q), zz = proj(r, [0, 1]), yy = proj(r, [1, 0]);
+    lo[0] = Math.min(lo[0], q.pos[0] - q.size[0] / 2); hi[0] = Math.max(hi[0], q.pos[0] + q.size[0] / 2);
+    lo[1] = Math.min(lo[1], yy[0]); hi[1] = Math.max(hi[1], yy[1]); lo[2] = Math.min(lo[2], zz[0]); hi[2] = Math.max(hi[2], zz[1]); }
+  return { lo, hi, size: hi.map((h, i) => h - lo[i]) }; }
+const MODES = d => { const sl = d.positions ? d.positions[0] : 0; const bn = d.okAt && d.okAt(sl) && d.positions ? 1 : 0;
+  return { salon: { theta: 0, sofaY: d.ySalon, back: 1, flap: 1, slide: sl, bench: bn }, repas: { theta: 0, sofaY: d.yRecess, back: 0, flap: 0, slide: sl, bench: bn }, nuit: { theta: 90, sofaY: d.yRecess, back: 0, flap: 0, slide: sl, bench: bn } }; };
+
+const $ = id => document.getElementById(id);
+const fmt = (v, d = 1) => (Math.round(v * 10 ** d) / 10 ** d).toString().replace('.', ',');
+const p = {...DEFAULTS};
+let mode = 'salon', st = {...MODES(derive(p)).salon}, tg = {...st}, deskAng = 0, deskTg = 0, desk2Ang = 0, desk2Tg = 0;
+let free = {dx: 0, dy: 0, rot: 0}, freeT = {dx: 0, dy: 0, rot: 0}, freeEff = {dx: 0, rot: 0};
+
+/* ---------- rendu réaliste : chaque pièce garde exactement le volume de sa boîte de cotes ---------- */
+const box = $('viewer');
+const renderer = new THREE.WebGLRenderer({antialias: true});
+const coarse = matchMedia('(pointer: coarse)').matches; renderer.setPixelRatio(Math.min(devicePixelRatio, coarse ? 1.5 : 2)); renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.outputColorSpace = THREE.SRGBColorSpace; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
+box.prepend(renderer.domElement); $('loading').remove();
+const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(34, 1, 1, 4000);
+scene.background = new THREE.Color(0xe9e5de);
+const pmrem = new THREE.PMREMGenerator(renderer); scene.environment = pmrem.fromScene(new RoomEnvironment(renderer), 0.04).texture;
+const ctl = new OrbitControls(cam, renderer.domElement); ctl.enableDamping = true; ctl.maxPolarAngle = Math.PI * 0.495;
+scene.add(new THREE.HemisphereLight(0xfff6ea, 0x8a7d6c, 0.35));
+const sun = new THREE.DirectionalLight(0xfff1e0, 2.4); sun.position.set(-260, 380, -420); sun.castShadow = true;
+Object.assign(sun.shadow.camera, {left: -300, right: 300, top: 300, bottom: -300, near: 50, far: 1400}); sun.shadow.mapSize.set(coarse ? 2048 : 4096, coarse ? 2048 : 4096); sun.shadow.bias = -0.0002; sun.shadow.normalBias = 0.6; scene.add(sun);
+const V = (x, y, z) => new THREE.Vector3(x, z, -y);
+
+/* textures procédurales */
+const rnd = (s => () => (s = (s * 16807) % 2147483647) / 2147483647)(7);
+function canvasTex(w, h, draw, srgb = true, rep = 1) { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h);
+  const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.repeat.set(rep, rep); return t; }
+function fabricTex(kind, col) {
+  const draw = (g, w, h, bump) => {
+    g.fillStyle = bump ? '#808080' : col; g.fillRect(0, 0, w, h);
+    if (kind === 'boucle') { for (let i = 0; i < 9000; i++) { const x = rnd() * w, y = rnd() * h, r = 1.5 + rnd() * 3.5, l = rnd();
+        g.strokeStyle = bump ? `rgba(${l > .5 ? 255 : 0},${l > .5 ? 255 : 0},${l > .5 ? 255 : 0},.35)` : `rgba(${l > .5 ? '255,255,255' : '60,50,40'},${.06 + rnd() * .1})`;
+        g.lineWidth = 1 + rnd() * 1.5; g.beginPath(); g.arc(x, y, r, rnd() * 6, rnd() * 6 + 3.5); g.stroke(); } }
+    else if (kind === 'velours') { for (let i = 0; i < 2500; i++) { g.fillStyle = bump ? `rgba(255,255,255,${rnd() * .06})` : `rgba(255,240,230,${rnd() * .035})`; g.fillRect(rnd() * w, rnd() * h, 6 + rnd() * 30, 2 + rnd() * 8); } }
+    else { for (let y = 0; y < h; y += 2) { g.fillStyle = bump ? `rgba(255,255,255,${.12 + rnd() * .1})` : `rgba(255,255,255,${.02 + rnd() * .05})`; g.fillRect(0, y, w, 1); }
+      for (let x = 0; x < w; x += 2) { g.fillStyle = bump ? `rgba(0,0,0,${.1 + rnd() * .1})` : `rgba(0,0,0,${.02 + rnd() * .05})`; g.fillRect(x, 0, 1, h); }
+      for (let i = 0; i < 1800; i++) { g.fillStyle = bump ? `rgba(255,255,255,.12)` : `rgba(${rnd() > .5 ? '255,255,255' : '0,0,0'},.06)`; g.fillRect(rnd() * w, rnd() * h, 3 + rnd() * 10, 1); } }
+  };
+  return [canvasTex(512, 512, (g, w, h) => draw(g, w, h, false)), canvasTex(512, 512, (g, w, h) => draw(g, w, h, true), false)];
+}
+function woodTex(base, dark, knots, w = 1024, h = 512) {
+  return canvasTex(w, h, (g) => { g.fillStyle = base; g.fillRect(0, 0, w, h);
+    for (let b = 0; b < 14; b++) { const y = rnd() * h; g.fillStyle = `rgba(${dark},${.03 + rnd() * .05})`; g.fillRect(0, y, w, 6 + rnd() * 30); }
+    for (let i = 0; i < 900; i++) { const y = rnd() * h, a = .025 + rnd() * .07, ph = rnd() * 6, amp = .6 + rnd() * 1.6, fr = 140 + rnd() * 220; g.strokeStyle = `rgba(${dark},${a})`; g.lineWidth = .4 + rnd() * 1.1; g.beginPath(); g.moveTo(0, y);
+      for (let x = 0; x <= w; x += 24) g.lineTo(x, y + Math.sin(x / fr + ph) * amp); g.stroke(); }
+    for (let k = 0; k < knots; k++) { const x = rnd() * w, y = rnd() * h, s = .5 + rnd() * .6; for (let r = 9; r > 1; r -= 1.6) { g.strokeStyle = `rgba(${dark},${.12 + (9 - r) / 40})`; g.lineWidth = 1; g.beginPath(); g.ellipse(x, y, r * 3 * s, r * .55 * s, 0, 0, 7); g.stroke(); } } });
+}
+const FABRICS = {boucle: {label: 'Bouclé écru', col: '#e6dfd3', kind: 'boucle', rough: .97, sheen: 0},
+  lin: {label: 'Lin sauge', col: '#8e9c8e', kind: 'lin', rough: .9, sheen: 0},
+  velours: {label: 'Velours terracotta', col: '#9e5034', kind: 'velours', rough: .75, sheen: 1},
+  chine: {label: 'Chiné anthracite', col: '#4c4f53', kind: 'lin', rough: .92, sheen: 0}};
+const FACADES = {chene: {label: 'Chêne', tex: () => woodTex('#cdb08a', '105,72,40', 4), rough: .62},
+  noyer: {label: 'Noyer', tex: () => woodTex('#6a4a34', '38,22,12', 2), rough: .55},
+  blanc: {label: 'Blanc mat', tex: null, col: '#f1efea', rough: .42}};
+const M = {
+  fabric: new THREE.MeshPhysicalMaterial({roughness: .95, sheenRoughness: .45, sheenColor: new THREE.Color(0xffd8c8)}),
+  fabric2: new THREE.MeshPhysicalMaterial({roughness: .95, sheenRoughness: .45, sheenColor: new THREE.Color(0xffd8c8)}),
+  lacquer: new THREE.MeshStandardMaterial({color: 0xf2f0eb, roughness: .38, envMapIntensity: .7, transparent: true}),
+  pianoWhite: new THREE.MeshPhysicalMaterial({color: 0xf7f6f2, roughness: .25, clearcoat: .6, clearcoatRoughness: .2}),
+  keyW: new THREE.MeshStandardMaterial({color: 0xfbfaf6, roughness: .35}), keyB: new THREE.MeshStandardMaterial({color: 0x161616, roughness: .4}),
+  benchTop: new THREE.MeshStandardMaterial({color: 0x2b2826, roughness: .7}),
+  inside: new THREE.MeshStandardMaterial({color: 0xe9e5dd, roughness: .8, envMapIntensity: .5, transparent: true}),
+  facade: new THREE.MeshStandardMaterial({roughness: .6, envMapIntensity: .6, transparent: true}),
+  groove: new THREE.MeshStandardMaterial({color: 0x26221e, roughness: .6}),
+  metal: new THREE.MeshStandardMaterial({color: 0x2b2c2e, roughness: .45, metalness: .7}),
+  steel: new THREE.MeshStandardMaterial({color: 0x9a9da1, roughness: .3, metalness: .9}),
+  rubber: new THREE.MeshStandardMaterial({color: 0x1b1b1b, roughness: .9}),
+  deskOak: new THREE.MeshStandardMaterial({roughness: .5, transparent: true}), deskFab: new THREE.MeshPhysicalMaterial({roughness: .9, sheen: .4, sheenRoughness: .6, sheenColor: new THREE.Color(0xffffff), transparent: true}),
+  glass: new THREE.MeshStandardMaterial({color: 0xcfe6f2, roughness: .05, metalness: .1, transparent: true, opacity: .45}),
+  ovenBody: new THREE.MeshStandardMaterial({color: 0x1b1b1d, roughness: .4, metalness: .3}), ovenGlass: new THREE.MeshStandardMaterial({color: 0x0c0c0e, roughness: .08, metalness: .2}),
+  kitWhite: new THREE.MeshStandardMaterial({color: 0xf3f2ef, roughness: .45}), kitTop: new THREE.MeshStandardMaterial({color: 0xcbb89a, roughness: .5}), tile: new THREE.MeshStandardMaterial({color: 0xffffff, roughness: .25}),
+  sink: new THREE.MeshStandardMaterial({color: 0xb9bcbf, roughness: .25, metalness: .7}), hob: new THREE.MeshStandardMaterial({color: 0x111113, roughness: .1, metalness: .2}), doorWhite: new THREE.MeshStandardMaterial({color: 0xf6f5f2, roughness: .5}),
+  railPaint: new THREE.MeshStandardMaterial({color: 0xe6e0d5, roughness: .55, metalness: .25}),
+  birch: new THREE.MeshStandardMaterial({map: woodTex('#e2c79c', '120,85,45', 0, 512, 128), roughness: .7}),
+  felt: new THREE.MeshStandardMaterial({color: 0x8d8a84, roughness: 1}),
+  footwood: new THREE.MeshStandardMaterial({map: woodTex('#8a6240', '50,30,15', 0, 256, 128), roughness: .55}),
+  mattress: new THREE.MeshStandardMaterial({color: 0xf4f2ee, roughness: .92}),
+  duvet: new THREE.MeshStandardMaterial({color: 0xe8e3da, roughness: .95}),
+  pillow: new THREE.MeshStandardMaterial({color: 0xf5f3ef, roughness: .95}),
+  pad: new THREE.MeshPhysicalMaterial({roughness: .95, sheen: .3, sheenRoughness: .6, sheenColor: new THREE.Color(0xffffff)}),
+  led: new THREE.MeshStandardMaterial({color: 0xfff3dc, emissive: 0xffd9a0, emissiveIntensity: 2.2, roughness: .5}),
+};
+{ const q = canvasTex(256, 256, (g, w, h) => { g.fillStyle = '#808080'; g.fillRect(0, 0, w, h); g.strokeStyle = 'rgba(0,0,0,.55)'; g.lineWidth = 3;
+    for (let i = -w; i < w * 2; i += 64) { g.beginPath(); g.moveTo(i, 0); g.lineTo(i + h, h); g.stroke(); g.beginPath(); g.moveTo(i, h); g.lineTo(i + h, 0); g.stroke(); }
+    g.fillStyle = 'rgba(0,0,0,.6)'; for (let x = 0; x <= w; x += 64) for (let y = 0; y <= h; y += 64) { g.beginPath(); g.arc(x, y, 4, 0, 7); g.fill(); } }, false);
+  M.mattress.bumpMap = q; M.mattress.bumpScale = 1.4;
+  const [lt, lb] = fabricTex('lin', '#e8e3da'); M.duvet.map = lt; M.duvet.bumpMap = lb; M.duvet.bumpScale = .5;
+  const [pt, pb] = fabricTex('lin', '#f5f3ef'); M.pillow.map = pt; M.pillow.bumpMap = pb; M.pillow.bumpScale = .4;
+  const [ht, hb] = fabricTex('lin', '#bdb2a2'); M.pad.map = ht; M.pad.bumpMap = hb; M.pad.bumpScale = .8; }
+let fabricKey = 'boucle', facadeKey = 'chene';
+function setFabric(k) { fabricKey = k; const f = FABRICS[k], [t, b] = fabricTex(f.kind, f.col);
+  for (const [m, mul] of [[M.fabric, 1], [M.fabric2, .9]]) { m.map = t; m.bumpMap = b; m.bumpScale = f.kind === 'boucle' ? 2.2 : .8; m.color.setScalar(mul); m.roughness = f.rough; m.sheen = f.sheen; m.needsUpdate = true; } }
+function setFacade(k) { facadeKey = k; const f = FACADES[k]; M.facade.map = f.tex ? f.tex() : null; M.facade.color.set(f.tex ? 0xffffff : f.col); M.facade.roughness = f.rough; M.facade.needsUpdate = true; try { tvFacade(); } catch (e) {} }
+setFabric('boucle'); setFacade('chene');
+const DESK_FIN = {bleu: {oak: ['#c9a473', '120,85,45'], fab: '#7fb7be'}, noir: {oak: ['#2b2723', '8,6,5'], fab: '#1d1d1f'}};
+M.deskIn = new THREE.MeshStandardMaterial({roughness: .75, transparent: true}); M.deskBar = new THREE.MeshStandardMaterial({roughness: .4, transparent: true});
+function setDeskFinish(k) {
+  if (k === 'rangement') {   // couleurs de la palette du rangement mural : coque et façade = façades du rangement, intérieur et plan = intérieur des niches, barre = poignées
+    let q = {ext: '#a3b296', int: '#d38c6b', hd: '#4c5746'}; try { q = WS.PAL[WS.pal]; } catch (e) {}
+    M.deskOak.map = null; M.deskOak.color.set(q.ext); M.deskOak.roughness = .48; M.deskOak.needsUpdate = true;
+    M.deskFab.map = null; M.deskFab.bumpMap = null; M.deskFab.sheen = 0; M.deskFab.color.set(q.ext); M.deskFab.roughness = .48; M.deskFab.needsUpdate = true;
+    M.deskIn.map = null; M.deskIn.color.set(q.int); M.deskIn.needsUpdate = true; M.deskBar.color.set(q.hd); M.deskBar.metalness = .3; M.deskBar.needsUpdate = true; }
+  else { const f = DESK_FIN[k]; M.deskOak.map = woodTex(f.oak[0], f.oak[1], 0); M.deskOak.color.set(0xffffff); M.deskOak.roughness = .5; M.deskOak.needsUpdate = true;
+    const [t, b] = fabricTex('lin', f.fab); M.deskFab.map = t; M.deskFab.bumpMap = b; M.deskFab.bumpScale = .5; M.deskFab.sheen = .4; M.deskFab.color.set(0xffffff); M.deskFab.roughness = .9; M.deskFab.needsUpdate = true;
+    for (const m of [M.deskIn, M.deskBar]) { m.map = M.deskOak.map; m.color.set(0xffffff); m.metalness = 0; m.roughness = .5; m.needsUpdate = true; } }
+  M.deskOak2 = M.deskOak.clone(); M.deskFab2 = M.deskFab.clone(); M.deskIn2 = M.deskIn.clone(); M.deskBar2 = M.deskBar.clone(); try { for (const k in meshes) if (k.startsWith('bureau2_')) { scene.remove(meshes[k].obj); delete meshes[k]; } } catch (e) {} }
+setDeskFinish('bleu');
+
+/* pièce : parquet chêne, mur peint, murs en retour (pièce coupée côté vue), plinthe */
+let roomFloor, roomWall, parqTex, paintTex;
+
+{ const parq = canvasTex(1024, 1024, (g, w, h) => { const pw = w / 8; for (let c = 0; c < 8; c++) { let y = -rnd() * 400; while (y < h) { const L = 300 + rnd() * 420, tone = 196 + rnd() * 22;
+      g.fillStyle = `rgb(${tone},${tone * .85 | 0},${tone * .7 | 0})`; g.fillRect(c * pw, y, pw, L);
+      for (let i = 0; i < 40; i++) { const x = c * pw + rnd() * pw; g.strokeStyle = `rgba(110,80,50,${.04 + rnd() * .08})`; g.lineWidth = .5 + rnd() * 1.2; g.beginPath(); g.moveTo(x, y); g.bezierCurveTo(x + rnd() * 6 - 3, y + L / 3, x + rnd() * 6 - 3, y + 2 * L / 3, x + rnd() * 4 - 2, y + L); g.stroke(); }
+      g.fillStyle = 'rgba(60,40,22,.55)'; g.fillRect(c * pw, y, pw, 2); g.fillRect(c * pw, y, 1.5, L); y += L; } } });
+  parqTex = parq; parq.rotation = Math.PI / 2;
+  roomFloor = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshStandardMaterial({map: parq, roughness: .5, envMapIntensity: .5}));
+  roomFloor.rotation.x = -Math.PI / 2; roomFloor.receiveShadow = true; scene.add(roomFloor);
+  const paint = canvasTex(256, 256, (g, w, h) => { g.fillStyle = '#808080'; g.fillRect(0, 0, w, h); for (let i = 0; i < 4000; i++) { g.fillStyle = `rgba(${rnd() > .5 ? 255 : 0},${rnd() > .5 ? 255 : 0},${rnd() > .5 ? 255 : 0},.05)`; g.fillRect(rnd() * w, rnd() * h, 2, 2); } }, false);
+  paintTex = paint;
+  roomWall = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshStandardMaterial({color: 0xeee8de, roughness: .95, bumpMap: paint, bumpScale: .3}));
+  roomWall.rotation.y = Math.PI; roomWall.receiveShadow = true; scene.add(roomWall); }
+const faceWall = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshStandardMaterial({color: 0xeee8de, roughness: .95})); faceWall.receiveShadow = true; scene.add(faceWall);
+const win = new THREE.Group(); { const gl = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), M.glass); gl.name = 'vitre'; win.add(gl); for (let i = 0; i < 4; i++) { const f = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), M.lacquer); f.name = 'cadre' + i; win.add(f); } scene.add(win); }
+// fenêtre dans le mur du piano (x = wallR) : trou dans le mur, embrasure, dormant + 2 vantaux, tablette ; ciel derrière
+const winG = new THREE.Group(), radG = new THREE.Group(); scene.add(winG, radG);
+const winM = {pvc: new THREE.MeshStandardMaterial({color: 0xf4f3ef, roughness: .35}), reveal: new THREE.MeshStandardMaterial({color: 0xe9e3d9, roughness: .95}), glass: new THREE.MeshPhysicalMaterial({color: 0xdfeef5, roughness: .02, transmission: .9, transparent: true, opacity: .25, metalness: 0}),
+  sky: new THREE.MeshBasicMaterial({color: 0xcfe3ef}), sill: new THREE.MeshStandardMaterial({color: 0xf7f5f0, roughness: .3}), handle: new THREE.MeshStandardMaterial({color: 0xd9d9d6, roughness: .25, metalness: .6}),
+  rad: new THREE.MeshStandardMaterial({color: 0xf6f5f2, roughness: .35}), radDark: new THREE.MeshStandardMaterial({color: 0xbdbab3, roughness: .6})};
+let winKey = '';
+function buildWin(d) { const key = [d.wallR, p.roomD, p.ceiling, p.winY0, p.windowW, p.windowH, p.windowSill, p.sillLen, p.sillD, p.sillT, p.radX, p.radW, p.radH, p.radD, p.radZ0].join();
+  if (key === winKey) return; winKey = key; for (const G of [winG, radG]) while (G.children.length) G.remove(G.children[0]);
+  const g = winGeom(p, d.wallR), X = d.wallR, Hc = p.ceiling, Dr = p.roomD, add = (G, geo, mat, x, y, z) => { const m = mesh(geo, mat); m.position.copy(V(x, y, z)); G.add(m); return m; };
+  // mur percé (remplace le plan du mur) : repère local x = Dr/2 − y, y = z − Hc/2
+  const sh = new THREE.Shape(); sh.moveTo(-Dr / 2, -Hc / 2); sh.lineTo(Dr / 2, -Hc / 2); sh.lineTo(Dr / 2, Hc / 2); sh.lineTo(-Dr / 2, Hc / 2); sh.lineTo(-Dr / 2, -Hc / 2);
+  const ho = new THREE.Path(), a0 = Dr / 2 - g.y1, a1 = Dr / 2 - g.y0, b0 = g.z0 - Hc / 2, b1 = g.z1 - Hc / 2; ho.moveTo(a0, b0); ho.lineTo(a0, b1); ho.lineTo(a1, b1); ho.lineTo(a1, b0); ho.lineTo(a0, b0); sh.holes.push(ho);
+  const wg = new THREE.ShapeGeometry(sh), uv = wg.attributes.uv, pos = wg.attributes.position; for (let i = 0; i < uv.count; i++) uv.setXY(i, pos.getX(i) / Dr + .5, pos.getY(i) / Hc + .5);
+  winWallGeo = wg;
+  const dep = 24, W = p.windowW, H = p.windowH, zc = (g.z0 + g.z1) / 2;   // embrasure de 24 cm (épaisseur de mur supposée)
+  add(winG, new THREE.BoxGeometry(dep, 1, W), winM.reveal, X + dep / 2, g.yc, g.z1 + .5);
+  add(winG, new THREE.BoxGeometry(dep, 1, W), winM.reveal, X + dep / 2, g.yc, g.z0 - .5);
+  for (const y of [g.y0 - .5, g.y1 + .5]) add(winG, new THREE.BoxGeometry(dep, H + 2, 1), winM.reveal, X + dep / 2, y, zc);
+  const xf = X + 6, fw = 6, fd = 7;   // dormant (cadre compris dans les 128,5 × 160), posé à 6 cm dans l'embrasure
+  add(winG, new THREE.BoxGeometry(fd, fw, W), winM.pvc, xf, g.yc, g.z1 - fw / 2); add(winG, new THREE.BoxGeometry(fd, fw, W), winM.pvc, xf, g.yc, g.z0 + fw / 2);
+  for (const y of [g.y0 + fw / 2, g.y1 - fw / 2]) add(winG, new THREE.BoxGeometry(fd, H, fw), winM.pvc, xf, y, zc);
+  const vw = (W - 2 * fw) / 2, vh = H - 2 * fw, sw = 6.5;   // 2 vantaux, ouvrants de 6,5
+  for (const k of [0, 1]) { const y0 = g.y0 + fw + k * vw, yc = y0 + vw / 2;
+    add(winG, new THREE.BoxGeometry(fd - 1, sw, vw), winM.pvc, xf - .5, yc, g.z1 - fw - sw / 2); add(winG, new THREE.BoxGeometry(fd - 1, sw, vw), winM.pvc, xf - .5, yc, g.z0 + fw + sw / 2);
+    for (const y of [y0 + sw / 2, y0 + vw - sw / 2]) add(winG, new THREE.BoxGeometry(fd - 1, vh, sw), winM.pvc, xf - .5, y, zc);
+    const gl = add(winG, new THREE.PlaneGeometry(vw - 2 * sw, vh - 2 * sw), winM.glass, xf, yc, zc); gl.rotation.y = -Math.PI / 2; gl.castShadow = false; }
+  add(winG, rbox(2, 14, 2.5, .6), winM.handle, xf - 5, g.y0 + fw + vw - sw / 2, g.z0 + 105);   // poignée
+  const sky = add(winG, new THREE.PlaneGeometry(W + 2, H + 2), winM.sky, X + dep, g.yc, zc); sky.rotation.y = -Math.PI / 2; sky.castShadow = sky.receiveShadow = false;
+  add(winG, rbox(p.sillD, p.sillT, p.sillLen, .6), winM.sill, X - p.sillD / 2, g.yc, p.windowSill - p.sillT / 2);   // tablette 140 × 13
+  // radiateur à panneaux (80 × 60 × 10 hors tout, consoles comprises), robinet et tuyaux
+  const R = radPart(p, d.wallR), [rx, ry, rz] = R.pos, bd = 7, yb = p.roomD - p.radD + bd / 2;
+  add(radG, rbox(p.radW, p.radH, bd, .8), winM.rad, rx, yb, rz);
+  const n = Math.floor(p.radW / 3.3); for (let i = 0; i < n; i++) add(radG, new THREE.BoxGeometry(.5, p.radH - 4, .25), winM.radDark, rx - p.radW / 2 + (i + .5) * p.radW / n, yb - bd / 2 - .05, rz);   // rainures verticales
+  add(radG, new THREE.BoxGeometry(p.radW - 2, .3, bd - 2), winM.radDark, rx, yb, p.radZ0 + p.radH + .05);   // grille du dessus
+  for (const k of [-1, 1]) add(radG, new THREE.CylinderGeometry(.8, .8, p.radZ0 + 2, 12), winM.handle, rx + k * (p.radW / 2 - 4), yb + 1, (p.radZ0 + 2) / 2);   // tuyaux vers le sol
+  add(radG, new THREE.CylinderGeometry(1.6, 1.6, 6, 16), winM.rad, rx - p.radW / 2 - 2.5, yb, p.radZ0 + p.radH - 8).rotation.z = Math.PI / 2; }   // robinet
+let winWallGeo = null;
+const deskDimGeo = new THREE.BufferGeometry(); deskDimGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(3 * 2 * 8), 3));
+const deskDims = new THREE.LineSegments(deskDimGeo, new THREE.LineBasicMaterial({color: 0x2f6f8f})); scene.add(deskDims);
+const flatWallGeo = new THREE.PlaneGeometry(1, 1);
+const sideWalls = [1, -1].map(sg => { const m = new THREE.Mesh(flatWallGeo, new THREE.MeshStandardMaterial({color: 0xe9e3d9, roughness: .95})); m.rotation.y = sg * Math.PI / 2; m.receiveShadow = true; scene.add(m); return m; });
+const plinths = [-1, 1].map(() => { const m = new THREE.Mesh(new THREE.BoxGeometry(1, 8, 1.4), M.lacquer); m.receiveShadow = true; scene.add(m); return m; });
+
+/* géométries : coussin super-ellipsoïde (reste dans sa boîte), UV projetées en cm */
+function boxUV(g, tile) { const p = g.attributes.position, n = g.attributes.normal, uv = new Float32Array(p.count * 2);
+  for (let i = 0; i < p.count; i++) { const ax = Math.abs(n.getX(i)), ay = Math.abs(n.getY(i)), az = Math.abs(n.getZ(i)); let u, v;
+    if (ax >= ay && ax >= az) { u = p.getZ(i); v = p.getY(i); } else if (ay >= az) { u = p.getX(i); v = p.getZ(i); } else { u = p.getX(i); v = p.getY(i); }
+    uv[i * 2] = u / tile; uv[i * 2 + 1] = v / tile; } g.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); return g; }
+function cushionGeo(w, h, d, ex = .22, ey = .45, tile = 30) {
+  const g = new THREE.SphereGeometry(1, 40, 24), p = g.attributes.position;
+  const f = (v, e) => Math.sign(v) * Math.pow(Math.abs(v), e);
+  for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), r = Math.hypot(x, z) || 1e-9, th = Math.atan2(z, x), ph = Math.asin(Math.max(-1, Math.min(1, y)));
+    const cp = f(Math.cos(ph), ey), cx = f(Math.cos(th), ex), cz = f(Math.sin(th), ex);
+    p.setXYZ(i, w / 2 * cp * cx, h / 2 * f(Math.sin(ph), ey), d / 2 * cp * cz); }
+  g.computeVertexNormals(); return boxUV(g, tile); }
+function rbox(w, h, d, r, tile = 60) { return boxUV(new RoundedBoxGeometry(w, h, d, 3, Math.max(.05, Math.min(r, w / 2 - .01, h / 2 - .01, d / 2 - .01))), tile); }
+const mesh = (g, m) => { const o = new THREE.Mesh(g, m); o.castShadow = o.receiveShadow = true; return o; };
+const LVP = {band: 2, skin: 2, leafT: 2, railH: 2, railW: 2, railY: LV.depth / 2 - 3, frame: [84, LV.depth - 10, 2], wheelD: 4, wheelW: 1.8, colD: 6, rodD: 3, colLen: 8};
+const lvM = {oak: new THREE.MeshStandardMaterial({roughness: .62}), oakD: new THREE.MeshStandardMaterial({roughness: .62}), metal: new THREE.MeshStandardMaterial({color: 0x4a4c4f, roughness: .55, metalness: .55}), alu: new THREE.MeshStandardMaterial({color: 0xaeb0b3, roughness: .35, metalness: .8})};
+lvM.oak.map = woodTex('#9a6a3e', '40,22,10', 2); lvM.oakD.map = woodTex('#7d532f', '30,16,6', 1);
+const levRoot = new THREE.Group(); levRoot.userData.part = '__table'; scene.add(levRoot);
+const lvBox = (sx, sy, sz, mat, par, cx = 0, cy = 0, cz = 0) => { const m = mesh(new THREE.BoxGeometry(sx, sz, sy), mat); m.position.copy(V(cx, cy, cz)); par.add(m); return m; };
+function lvHalf(sg) { const g = new THREE.Group(), L = LV.half, D = LV.depth, B = LVP.band, S = LVP.skin, T = LV.T;
+  lvBox(L, D, S, lvM.oak, g, sg * L / 2, 0, -S / 2); lvBox(L, B, T - S, lvM.oak, g, sg * L / 2, D / 2 - B / 2, -S - (T - S) / 2);
+  lvBox(L, B, T - S, lvM.oak, g, sg * L / 2, -D / 2 + B / 2, -S - (T - S) / 2); lvBox(B, D - 2 * B, T - S, lvM.oak, g, sg * (L - B / 2), 0, -S - (T - S) / 2); levRoot.add(g); return g; }
+const lvH = [lvHalf(-1), lvHalf(1)];
+const lvLeaves = [0, 1].map(() => { const g = new THREE.Group(); lvBox(LV.leaf, LV.depth - 2 * LVP.band - .4, LVP.leafT, lvM.oakD, g); levRoot.add(g); return g; });
+const lvRails = [-1, 1].map(sg => { const g = new THREE.Group(); lvBox(1, LVP.railW, LVP.railH, lvM.alu, g); g.userData.y = sg * LVP.railY; levRoot.add(g); return g; });
+const lvFrame = new THREE.Group(); lvBox(...LVP.frame, lvM.metal, lvFrame); levRoot.add(lvFrame);
+const lvCol = mesh(new THREE.CylinderGeometry(LVP.colD / 2, LVP.colD / 2, 1, 24), lvM.metal), lvRod = mesh(new THREE.CylinderGeometry(LVP.rodD / 2, LVP.rodD / 2, 1, 16), lvM.alu); levRoot.add(lvCol, lvRod);
+const lvRing = mesh(new THREE.CylinderGeometry(LV.ringD / 2, LV.ringD / 2, LV.ringH, 40), lvM.metal); levRoot.add(lvRing);
+const lvUp = new THREE.Vector3(0, 1, 0), lvBetween = (m, a, b) => { const dd = b.clone().sub(a), l = dd.length(); m.position.copy(a).add(b).multiplyScalar(.5); m.quaternion.setFromUnitVectors(lvUp, dd.normalize()); m.scale.set(1, l, 1); };
+const lvLegs = [0, 1, 2, 3].map(() => { const o = {t: mesh(new THREE.CylinderGeometry(LV.legD / 2, LV.legD / 2, 1, 24), lvM.metal), c1: mesh(new THREE.SphereGeometry(LV.legD / 2, 16, 12), lvM.metal), c2: mesh(new THREE.SphereGeometry(LV.legD / 2, 16, 12), lvM.metal), w: mesh(new THREE.CylinderGeometry(LVP.wheelD / 2, LVP.wheelD / 2, LVP.wheelW, 20), M.rubber)}; levRoot.add(o.t, o.c1, o.c2, o.w); return o; });
+let tabSt = {H: 36, gap: 0, leaf: [0, 0]};
+// ---------- meuble TV + TV (un seul objet, déplacé d'un bloc) ----------
+const tvM = {body: new THREE.MeshStandardMaterial({color: 0xf2f0eb, roughness: .4}), front: new THREE.MeshStandardMaterial({roughness: .6}), back: new THREE.MeshStandardMaterial({color: 0xe4e0d8, roughness: .8}),
+  black: new THREE.MeshStandardMaterial({color: 0x17181a, roughness: .45, metalness: .3}), screen: new THREE.MeshPhysicalMaterial({color: 0x050607, roughness: .06, metalness: .1, clearcoat: 1, clearcoatRoughness: .05}),
+  hole: new THREE.MeshStandardMaterial({color: 0x1a1816, roughness: .8})};
+function tvFacade() { tvM.front.map = M.facade.map; tvM.front.color.copy(M.facade.color); tvM.front.roughness = M.facade.roughness; tvM.front.needsUpdate = true; }
+const tvRoot = new THREE.Group(); tvRoot.userData.part = '__tv'; scene.add(tvRoot);
+{ const D = tvDetail(p), g = D.g, MT = {tvBody: tvM.body, tvFront: tvM.front, tvBack: tvM.back, tvBlack: tvM.black};
+  const add = (geo, mat, x, y, z) => { const m = mesh(geo, mat); m.position.copy(V(x, y, z)); tvRoot.add(m); return m; };
+  for (const q of D.parts) { if (q.name === 'tv_dalle' || q.name === 'tv_pied') continue; const [sx, sy, sz] = q.size, r = q.name === 'tv_plateau' ? .5 : q.name.startsWith('tv_porte') ? .25 : .08;
+    add(rbox(sx, sz, sy, r), MT[q.mat], ...q.pos); }
+  for (const k of [-1, 1]) { const c = add(new THREE.CylinderGeometry(3, 3, .3, 28), tvM.hole, k * 40, 9, g.H - .1); }          // passe-câbles Ø 60 dans le plateau, de part et d'autre du pied
+  for (const k of [-1, 0, 1]) add(new THREE.BoxGeometry(16, 5, .3), tvM.hole, k * (g.bay + g.t), g.yB - .2, g.zTop - 9).rotation.x = 0;   // découpes dans le fond (vers la gaine de 2,8 cm)
+  // TV : pied central (plaque + colonne), dalle (cadre fin + bosse arrière), écran brillant
+  const zP = g.zPanel, H = g.H;
+  add(rbox(p.tvStandW, 1.2, p.tvDs, .5), tvM.black, 0, 0, H + .6);
+  add(rbox(16, zP - H + 10, 3, .4), tvM.black, 0, 1.5, (H + 1.2 + zP + 10) / 2);
+  add(rbox(p.tvW, p.tvH, 2, .3), tvM.black, 0, -p.tvD / 2 + 1, g.zCenter);
+  add(rbox(100, 44, p.tvD - 2, 1.5), tvM.black, 0, 1, zP + 4 + 22);
+  const scr = mesh(new THREE.PlaneGeometry(p.tvW - 1.2, p.tvH - 1.2), tvM.screen); scr.position.copy(V(0, -p.tvD / 2 - .02, g.zCenter)); tvRoot.add(scr); }
+tvFacade();
+let tvRed = false;
+function tvApply(wallL) { tvRoot.visible = !!p.tv; if (!p.tv) return; tvRoot.position.copy(V(wallL + p.tvRX, p.tvRY, 0)); tvRoot.rotation.set(0, p.tvYaw * Math.PI / 180, 0); }
+function tvClamp() { const d = derive(p), b = bounds(tvParts(p, d.wallL).slice(0, 1));
+  if (b.lo[0] < d.wallL) p.tvRX += d.wallL - b.lo[0]; if (b.hi[0] > d.wallL + p.wallLen) p.tvRX -= b.hi[0] - d.wallL - p.wallLen; if (b.lo[1] < 0) p.tvRY -= b.lo[1]; if (b.hi[1] > p.roomD) p.tvRY -= b.hi[1] - p.roomD; }
+function tvTint() { if (!p.tv) return; const P = parts(p, {...st, desk: deskAng, desk2: desk2Ang, table: {H: tabSt.H, gap: tabSt.gap}}).parts, T = P.filter(q => q.group === 'tv');
+  const nm = {meuble: 'l’armoire', lit: 'le lit', canape: 'le canapé', piece: 'le piano', mur: 'le rail', bureau: 'le bureau', bureau2: 'la table de cuisine', meca: 'l’armoire', table: 'la table', four: 'le four', tablette: 'la tablette de fenêtre', radiateur: 'le radiateur', rangement: 'le rangement mural'}, hits = new Set();
+  for (const a of T) for (const q of P) if (nm[q.group] && overlap(a, q)) hits.add(nm[q.group]);
+  const hit = hits.size > 0, txt = hit ? `⚠ Le meuble TV touche ${[...hits].join(', ')} : déplacez-le.` : '';
+  if ($('tvWarn').textContent !== txt) $('tvWarn').textContent = txt;
+  if (hit !== tvRed) { tvRed = hit; for (const m of Object.values(tvM)) { m.emissive = new THREE.Color(hit ? 0xc0392b : 0x000000); m.emissiveIntensity = hit ? .7 : 0; m.transparent = hit; m.opacity = hit ? .85 : 1; m.depthTest = !hit; m.needsUpdate = true; }
+    tvRoot.traverse(o => { o.renderOrder = hit ? 10 : 0; }); } }
+function tvUI() { tvClamp(); const g = tvGeom(p); chipsUI();
+  $('tvInfo').innerHTML = p.tv ? `Meuble ${g.W} × ${g.D} × ${g.H} (plateau 25 mm, 2 montants : portées de ${fmt(g.bay)} cm, ${p.tvcKg} kg mini) ; rangements de ${fmt(p.tvcIn)} cm de profondeur, gaine de ${fmt(g.chase)} cm derrière le fond et 2 passe-câbles Ø 6 dans le plateau. TV sur son pied : <b>${fmt(g.margeCote)} cm</b> de marge de chaque côté, <b>${fmt(g.margeProf)} cm</b> en profondeur, centre de l’écran à <b>${fmt(g.zCenter)}</b>, haut à <b>${fmt(g.zTv)}</b>. Tourné de ${fmt(p.tvYaw, 0)}°.` : 'Meuble TV masqué.'; }
+function levApply(wallL) { levRoot.visible = !!p.table; if (!p.table) return;
+  const H = tabSt.H, K = levKin(H), xr = tabSt.gap / 2, T = LV.T;
+  levRoot.position.copy(V(wallL + p.tableRX, p.tableRY, 0)); levRoot.rotation.set(0, p.tableYaw * Math.PI / 180, 0);
+  lvH[0].position.copy(V(-xr, 0, H)); lvH[1].position.copy(V(xr, 0, H));
+  lvLeaves.forEach((g, i) => { const pr = tabSt.leaf[i], z0 = H - LVP.skin - LVP.leafT * (i + .5), z1 = H - LVP.leafT / 2; let x, lift;
+    if (i === 0) { x = -Math.max(0, Math.min(25, tabSt.gap / 2 - 25)); lift = pr; } else { x = 25 * Math.min(1, pr * 2); lift = Math.max(0, pr * 2 - 1); }
+    g.position.copy(V(x, 0, z0 + (z1 - z0) * lift)); });
+  const span = 2 * (xr + LV.half) - 2 * LVP.band; lvRails.forEach(g => { g.scale.x = span; g.position.copy(V(0, g.userData.y, H - T + LVP.railH / 2)); });
+  lvFrame.position.copy(V(0, 0, H - T + LVP.frame[2] / 2));
+  const zTop = H - T; lvBetween(lvCol, V(0, 0, zTop), V(0, 0, zTop - LVP.colLen)); lvBetween(lvRod, V(0, 0, zTop - LVP.colLen), V(0, 0, K.ringZ + LV.ringH / 2)); lvRing.position.copy(V(0, 0, K.ringZ));
+  K.legs.forEach((l, i) => { const m = lvLegs[i], a = V(...l.top), b = V(...l.foot); lvBetween(m.t, a, b); m.c1.position.copy(a); m.c2.position.copy(b);
+    const dh = [l.foot[0] - l.top[0], l.foot[1] - l.top[1]], dl = Math.hypot(...dh); m.w.position.copy(V(l.foot[0] - dh[0] / dl * .5, l.foot[1] - dh[1] / dl * .5, LVP.wheelD / 2)); m.w.quaternion.setFromUnitVectors(lvUp, V(l.n[0], l.n[1], 0).normalize()); });
+}
+function tableStep(dt) { if (!p.table) return; const k = reduce ? 1 : Math.min(1, dt * 4.5), tgGap = p.tableLen - 2 * LV.half, nT = Math.round(tgGap / LV.leaf);
+  tabSt.H += (p.tableH - tabSt.H) * k; if (Math.abs(p.tableH - tabSt.H) < .02) tabSt.H = p.tableH;
+  const want = [nT >= 1 ? 1 : 0, nT >= 2 ? 1 : 0], sp = reduce ? 1 : dt * 2.2;
+  if (tabSt.leaf.some((v, i) => v > want[i] + 1e-3)) tabSt.leaf = tabSt.leaf.map((v, i) => v > want[i] ? Math.max(want[i], v - sp) : v);
+  else if (Math.abs(tabSt.gap - tgGap) > .05) tabSt.gap += Math.sign(tgGap - tabSt.gap) * Math.min(Math.abs(tgGap - tabSt.gap), reduce ? 999 : dt * 90);
+  else { tabSt.gap = tgGap; tabSt.leaf = tabSt.leaf.map((v, i) => v < want[i] ? Math.min(want[i], v + sp) : v); } }
+const kit = new THREE.Group(); scene.add(kit);
+{ const P = DEFAULTS, Hc = P.ceiling, KW = P.kitW, KD = P.kitD, wallMat = new THREE.MeshStandardMaterial({color: 0xeee8de, roughness: .95});
+  const at = (o, x, y, z) => { o.position.copy(V(x, y, z)); kit.add(o); return o; }, box = (sx, sy, sz, mat, x, y, z) => at(mesh(new THREE.BoxGeometry(sx, sz, sy), mat), x, y, z);   // x local : 0 = plan du mur, négatif = dans l'encastrement
+  // mur côté kitchenette : du bout de l'encastrement au mur d'en face, troué par la porte
+  const y0 = KW, yd0 = KW + P.smallWall, yd1 = yd0 + P.doorW, sh = new THREE.Shape([[y0, 0], [yd0, 0], [yd0, P.doorH], [yd1, P.doorH], [yd1, 0], [P.roomD, 0], [P.roomD, Hc], [y0, Hc]].map(([a, b]) => new THREE.Vector2(a, b)));
+  const wm = new THREE.Mesh(new THREE.ShapeGeometry(sh), wallMat); wm.rotation.y = Math.PI / 2; wm.receiveShadow = true; kit.add(wm);
+  // encastrement : fond, côté porte, prolongement du mur de l'armoire, sol
+  const pl = (w, h, rotY, x, y, z) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), wallMat); m.rotation.y = rotY; m.receiveShadow = true; return at(m, x, y, z); };
+  pl(KW, Hc, Math.PI / 2, -KD, KW / 2, Hc / 2); pl(KD, Hc, 0, -KD / 2, KW, Hc / 2); pl(KD, Hc, Math.PI, -KD / 2, 0, Hc / 2);
+  { const f = new THREE.Mesh(new THREE.PlaneGeometry(KD, KW), new THREE.MeshStandardMaterial({color: 0xd9d4cb, roughness: .8})); f.rotation.x = -Math.PI / 2; f.receiveShadow = true; at(f, -KD / 2, KW / 2, .05); }
+  // meubles bas (2 × 59), plan de travail, découpes, faïence, étagères hautes (2 cases ouvertes), vide jusqu'au plafond
+  for (const k of [0, 1]) { const yc = KW / 4 + k * KW / 2; box(P.ctrD - 1, KW / 2 - .6, P.lowH, M.kitWhite, -KD + (P.ctrD - 1) / 2, yc, P.lowH / 2); box(.6, KW / 2 - 1.4, P.lowH - 10, M.kitWhite, -KD + P.ctrD - .4, yc, P.lowH / 2 + 2);
+    box(.8, 12, 1.2, M.steel, -KD + P.ctrD + .3, yc + (k ? -KW / 4 + 8 : KW / 4 - 8), P.lowH - 12); }
+  box(P.ctrD, KW, P.ctrT, M.kitTop, -KD + P.ctrD / 2, KW / 2, P.ctrTop - P.ctrT / 2);
+  box(P.sinkD, P.sinkW, .4, M.sink, -KD + 3 + P.sinkD / 2 + 4, KW * .27, P.ctrTop + .05); box(P.sinkD - 4, P.sinkW - 4, .2, M.groove, -KD + 3 + P.sinkD / 2 + 4, KW * .27, P.ctrTop + .3);
+  box(P.hobD, P.hobW, .5, M.hob, -KD + 6 + P.hobD / 2, KW * .74, P.ctrTop + .25);
+  { const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d'); g.fillStyle = '#fbfbfa'; g.fillRect(0, 0, 256, 256); g.strokeStyle = '#d4d2cd'; g.lineWidth = 3; g.strokeRect(0, 0, 256, 256);
+    const tx = new THREE.CanvasTexture(c); tx.wrapS = tx.wrapT = THREE.RepeatWrapping; tx.colorSpace = THREE.SRGBColorSpace;
+    const tile = (w, h, rotY, x, y, z) => { const m = M.tile.clone(); m.map = tx.clone(); m.map.needsUpdate = true; m.map.repeat.set(w / 15, h / 15); const o = new THREE.Mesh(new THREE.PlaneGeometry(w, h), m); o.rotation.y = rotY; return at(o, x, y, z); };
+    tile(KW, P.tileH, Math.PI / 2, -KD + .2, KW / 2, P.ctrTop + P.tileH / 2); tile(P.ctrD + 2, P.tileH, 0, -KD + (P.ctrD + 2) / 2, KW - .2, P.ctrTop + P.tileH / 2); tile(P.ctrD + .5, P.tileH, Math.PI, -KD + (P.ctrD + .5) / 2, .2, P.ctrTop + P.tileH / 2); }
+  for (const k of [0, 1]) { const yc = KW / 4 + k * KW / 2, x0 = -KD + P.shelfD / 2, z0 = P.shelfZ0, H = P.shelfH, W = KW / 2 - .5, t = 1.8;   // cases ouvertes
+    box(P.shelfD, W, t, M.kitWhite, x0, yc, z0 + t / 2); box(P.shelfD, W, t, M.kitWhite, x0, yc, z0 + H - t / 2); box(P.shelfD, t, H, M.kitWhite, x0, yc - W / 2 + t / 2, z0 + H / 2); box(P.shelfD, t, H, M.kitWhite, x0, yc + W / 2 - t / 2, z0 + H / 2);
+    box(P.shelfD, W - 2 * t, t, M.kitWhite, x0, yc, z0 + H / 2); }
+  // porte fermée (s'ouvre vers l'entrée) : vantail en retrait dans l'épaisseur du mur, chambranle, poignée
+  box(4, P.doorW - 2, P.doorH - 1, M.doorWhite, -4, (yd0 + yd1) / 2, (P.doorH - 1) / 2);
+  for (const yy of [yd0 - 3, yd1 + 3]) box(1.2, 6, P.doorH + 6, M.doorWhite, .6, yy, (P.doorH + 6) / 2); box(1.2, P.doorW + 12, 6, M.doorWhite, .6, (yd0 + yd1) / 2, P.doorH + 3);
+  { const hd = mesh(new THREE.CylinderGeometry(.8, .8, 12, 12), M.steel); hd.rotation.x = Math.PI / 2; at(hd, -1.2, yd1 - 8, 105); } }
+
+/* habillage par pièce. Repère local three : X = x, Y = hauteur, Z = −y (Z négatif = vers la pièce / bord extérieur du lit) */
+function rrShape(w, h, r) { // r = [haut-gauche, haut-droite, bas-droite, bas-gauche]
+  const s = new THREE.Shape(), x0 = -w / 2, y0 = -h / 2, [a, b, c, d] = r;
+  s.moveTo(x0 + d, y0); s.lineTo(x0 + w - c, y0); if (c) s.quadraticCurveTo(x0 + w, y0, x0 + w, y0 + c); s.lineTo(x0 + w, y0 + h - b); if (b) s.quadraticCurveTo(x0 + w, y0 + h, x0 + w - b, y0 + h);
+  s.lineTo(x0 + a, y0 + h); if (a) s.quadraticCurveTo(x0, y0 + h, x0, y0 + h - a); s.lineTo(x0, y0 + d); if (d) s.quadraticCurveTo(x0, y0, x0 + d, y0); return s; }
+function slab(shape, depth, z0, mat, bev = .25) { const g = new THREE.ExtrudeGeometry(shape, {depth: Math.max(.05, depth - 2 * bev), bevelEnabled: bev > 0, bevelSize: bev, bevelThickness: bev, bevelSegments: 2, curveSegments: 12});
+  g.translate(0, 0, z0 + bev); boxUV(g, 40); return mesh(g, mat); }
+function deskSkin(q, G) {
+  const two = q.name.startsWith('bureau2_'), oak = two ? M.deskOak2 : M.deskOak, fab = two ? M.deskFab2 : M.deskFab, inn = two ? M.deskIn2 : M.deskIn, bar = two ? M.deskBar2 : M.deskBar;
+  const [X, Zd, Y] = q.lsz, n = q.name.replace('bureau2_', 'bureau_'), R = p.deskR, t = p.deskT;
+  if (n === 'bureau_caisson') { const ring = rrShape(X, Y, [R, R, R, R]), hole = rrShape(X - 2 * t, Y - 2 * t, [R - t, R - t, R - t, R - t]); ring.holes.push(hole);
+    G.add(slab(ring, Zd - t, -Zd / 2, oak, .2)); G.add(slab(rrShape(X, Y, [R, R, R, R]), t, Zd / 2 - t, inn, .2)); }        // coque + fond ; façade ouverte = niche
+  else if (n === 'bureau_bandeau') { const r = Math.min(R, Y) - .5; G.add(slab(rrShape(X, Y, [r, r, 0, 0]), Zd, -Zd / 2, fab, .6)); }   // bande fixe en haut, tissu, coins hauts arrondis
+  else if (n === 'bureau_abattant') { const sh = () => rrShape(X, Y, [0, 0, R, R]);   // coins arrondis côté charnière (bas), comme le caisson
+    G.add(slab(sh(), 1.5, Zd / 2 - 1.5, inn, .2)); G.add(slab(sh(), 1.0, -Zd / 2, fab, .45)); }   // dehors (fermé) : tissu sur mousse ; dedans = dessus du plan ouvert : chêne
+  else if (n === 'bureau_barre') { const c = mesh(new THREE.CylinderGeometry(Zd / 2, Zd / 2, X, 20), bar); c.rotation.z = Math.PI / 2; G.add(c); }
+  else if (n === 'bureau_fente') G.add(mesh(new THREE.BoxGeometry(X, Y + .05, Zd), M.groove));
+  else if (n.startsWith('bureau_verin')) { const L = Zd, body = mesh(new THREE.CylinderGeometry(X / 2, X / 2, Math.min(20, L * .6), 16), M.metal), rod = mesh(new THREE.CylinderGeometry(X / 4, X / 4, L, 12), M.steel);
+    body.rotation.x = rod.rotation.x = Math.PI / 2; body.position.z = L / 2 - Math.min(20, L * .6) / 2; G.add(body, rod); }   // corps côté flanc, tige qui sort quand on ouvre
+  return G; }
+function build(q) {
+  const [X, Zd, Y] = [q.size[0], q.size[1], q.size[2]], G = new THREE.Group(), n = q.name, add = (o, x = 0, y = 0, z = 0) => { o.position.set(x, y, z); G.add(o); return o; };
+  const lift = p.sofaFoot, fr = p.sofaFootD / 2, ft = p.feltT;   // pied bois + patin feutre (6 pieds : 4 sous les accoudoirs, 2 au milieu)
+  const foot = (x, z) => { add(mesh(new THREE.CylinderGeometry(fr, fr * .8, lift - ft, 16), M.footwood), x, -Y / 2 + ft + (lift - ft) / 2, z); add(mesh(new THREE.CylinderGeometry(fr * .85, fr * .85, ft, 16), M.felt), x, -Y / 2 + ft / 2, z); };
+  if (/^canape_assise|^canape_avant_gigogne/.test(n)) { const k = 3, gap = .8, w = (X - gap * (k - 1)) / k, ext = n === 'canape_assise' ? 6 : 0;
+    for (let i = 0; i < k; i++) add(mesh(cushionGeo(w, Y + ext, Zd, .2, .5), M.fabric), -X / 2 + w / 2 + i * (w + gap), -ext / 2); }
+  else if (n === 'canape_dossier') { const k = 3, gap = .8, w = (X - gap * (k - 1)) / k; for (let i = 0; i < k; i++) add(mesh(cushionGeo(w, Y, Zd, .25, .4), M.fabric), -X / 2 + w / 2 + i * (w + gap)); }
+  else if (/^canape_socle|^canape_caisson_dossier/.test(n)) { const cut = n === 'canape_socle' ? 6 : 0; add(mesh(rbox(X, Y - lift - cut, Zd, 1.6), M.fabric2), 0, lift / 2 - cut / 2); foot(0, n === 'canape_socle' ? -(Zd / 2 - 6) : Zd / 2 - 4); }
+  else if (/^accoudoir/.test(n)) { add(mesh(cushionGeo(X, Y - lift, Zd, .14, .3, 30), M.fabric), 0, lift / 2); for (const sz of [-1, 1]) foot(0, sz * (Zd / 2 - 6)); }
+  else if (/^pont_/.test(n)) add(mesh(rbox(X, Y, Zd, 1), M.fabric2));
+  else if (/^gigogne_pied/.test(n)) { for (const sz of [-1, 1]) { add(mesh(rbox(2.5, Y, 2.5, .5), M.metal), 0, 0, sz * (Zd / 2 - 1.5)); } }
+  else if (/^pied_lit/.test(n)) { add(mesh(rbox(X, Y - 1.2, Zd, .6), M.metal), 0, .6); add(mesh(new THREE.BoxGeometry(X * .9, 1.2, Zd * .9), M.rubber), 0, -Y / 2 + .6); }
+  else if (n === 'facade_lit') { add(mesh(rbox(X, Y, Zd, .4, 140), M.facade)); add(mesh(new THREE.BoxGeometry(X - 60, .05, 2.6), M.groove), 0, -Y / 2 - .02, -(Zd / 2 - 3.2)); }
+  else if (/^longeron|^traverse|^flanc|^dessus_meuble/.test(n)) add(mesh(rbox(X, Y, Zd, .5), M.lacquer));
+  else if (n === 'fond_meuble') add(mesh(new THREE.BoxGeometry(X, Y, Zd), M.inside));
+  else if (n === 'sommier') { const ns = Math.round(X / 15), sw = 6.5, step = (X - sw) / (ns - 1);
+    for (let i = 0; i < ns; i++) add(mesh(rbox(sw, 1, Zd - 6, .3, 40), M.birch), -X / 2 + sw / 2 + i * step, .5);
+    for (const sz of [-1, 1]) add(mesh(new THREE.BoxGeometry(X, 1, 2.5), M.metal), 0, -.5, sz * (Zd / 2 - 1.25)); }
+  else if (n === 'matelas') { const hb = Y - 3.2; add(mesh(cushionGeo(X, hb, Zd, .08, .22, 40), M.mattress), 0, -Y / 2 + hb / 2);
+    add(mesh(cushionGeo(X - 3, 3.2, Zd - 1, .1, .5, 50), M.duvet), 0, Y / 2 - 1.6);
+    const pil = new THREE.Group(); pil.name = 'oreillers';
+    for (const sz of [-1, 1]) { const o = mesh(cushionGeo(48, 13, 62, .3, .55, 25), M.pillow); o.position.set(-X / 2 + 30, Y / 2 + 6, sz * 33); o.rotation.z = -.12; pil.add(o); }
+    G.add(pil); }
+  else if (n === 'tete_de_lit') { const k = 4, gap = .6, w = (X - gap * (k - 1)) / k; for (let i = 0; i < k; i++) add(mesh(cushionGeo(w, Y, Zd, .18, .35), M.pad), -X / 2 + w / 2 + i * (w + gap)); }
+  else if (n === 'bandeau_led') { add(mesh(new THREE.BoxGeometry(X, Y, Zd), M.metal)); add(mesh(new THREE.BoxGeometry(X - 1, .2, Zd * .6), M.led), 0, -Y / 2 - .05); }
+  else if (/^coulisse_/.test(n)) add(mesh(new THREE.BoxGeometry(X + .2, Y, Zd), M.groove), (n.endsWith('_g') ? 1 : -1) * .1);
+  else if (/^chariot_/.test(n)) { add(mesh(rbox(X, Y, Zd, .4), M.metal)); for (const dz of [-1, 1]) { const c = mesh(new THREE.CylinderGeometry(1.6, 1.6, X + .6, 20), M.steel); c.rotation.z = Math.PI / 2; add(c, 0, dz * (Y / 2 - 1.8)); } }
+  else if (/^bras_/.test(n)) add(mesh(rbox(X, Y, Zd, .5), M.steel));
+  else if (/^pivot_/.test(n)) { const c = mesh(new THREE.CylinderGeometry(Math.min(Y, Zd) / 2, Math.min(Y, Zd) / 2, X, 20), M.metal); c.rotation.z = Math.PI / 2; G.add(c); }
+  else if (/^pied_tele/.test(n)) add(mesh(rbox(X, Y, Zd, .6), M.metal));
+  else if (/^bureau2?_/.test(n)) return deskSkin(q, G);
+  else if (n === 'four') { const [X, Zd, Y] = q.lsz, S = new THREE.Group();   // repère local : x largeur, -z vers la pièce, y haut
+    S.add(mesh(rbox(X, Y, Zd, .8), M.ovenBody)); const door = mesh(rbox(X - 4, Y - 5, .8, .3), M.ovenGlass); door.position.set(-4, -1.5, -Zd / 2 - .3); S.add(door);
+    const hd = mesh(new THREE.CylinderGeometry(.5, .5, X - 12, 12), M.steel); hd.rotation.z = Math.PI / 2; hd.position.set(-4, Y / 2 - 6, -Zd / 2 - 1.6); S.add(hd);
+    for (const dy of [6, -2]) { const k = mesh(new THREE.CylinderGeometry(1.4, 1.4, 1.2, 16), M.steel); k.rotation.x = Math.PI / 2; k.position.set(X / 2 - 4.5, dy, -Zd / 2 - .5); S.add(k); }
+    G.add(S); }
+  else if (n === 'piano') { const rot = X < Zd, PW = rot ? Zd : X, PD = rot ? X : Zd, S = new THREE.Group(), ad = (o, x = 0, y = 0, z = 0) => { o.position.set(x, y, z); S.add(o); };
+    const ch = 3, back = 22, kz = PD - back, ky = -Y / 2 + 74, kw = (PW - 2 * ch - 2) / 52;
+    for (const sx of [-1, 1]) ad(mesh(rbox(ch, Y, PD, .6), M.pianoWhite), sx * (PW / 2 - ch / 2));
+    ad(mesh(rbox(PW - 2 * ch, Y, back, .6), M.pianoWhite), 0, 0, PD / 2 - back / 2);
+    ad(mesh(rbox(PW - 2 * ch, 4, kz, .4), M.pianoWhite), 0, ky - 2, -PD / 2 + kz / 2);
+    ad(mesh(new THREE.BoxGeometry(PW - 2 * ch - 2, 2, 15), M.keyW), 0, ky + 1, -PD / 2 + 8.5);
+    for (let i = 0; i < 51; i++) { const k = (i + 5) % 7; if (k === 2 || k === 6) continue; ad(mesh(new THREE.BoxGeometry(kw * .55, 1.2, 9), M.keyB), -PW / 2 + ch + 1 + (i + 1) * kw, ky + 2.6, -PD / 2 + 11.5); }
+    ad(mesh(rbox(PW - 2 * ch, 8, 2, .3), M.pianoWhite), 0, ky + 14, -PD / 2 + kz - 1);
+    ad(mesh(rbox(PW - 2 * ch, 8, 10, .4), M.pianoWhite), 0, -Y / 2 + 7, -PD / 2 + 14);
+    if (rot) S.rotation.y = Math.PI / 2; G.add(S); }
+  else if (n === 'banquette_piano') { add(mesh(rbox(X, Y - 6, Zd, .8), M.pianoWhite), 0, -3); add(mesh(rbox(X - 1, 6, Zd - 1, 1.5), M.benchTop), 0, Y / 2 - 3); }
+  else if (/^taquet_canape|^ergot_canape/.test(n)) add(mesh(rbox(X, Y, Zd, .2), M.metal));
+  else if (n === 'rail_mural') { add(mesh(new THREE.BoxGeometry(X, Y, Zd * .35), M.railPaint), 0, 0, Zd * .325); for (const sy of [-1, 1]) add(mesh(new THREE.BoxGeometry(X, Y * .22, Zd * .65), M.railPaint), 0, sy * Y * .39, -Zd * .175);
+    add(mesh(new THREE.BoxGeometry(X, Y * .56, .1), M.groove), 0, 0, -Zd / 2 + .05); for (let x = -X / 2 + 15; x < X / 2; x += 30) { const v = mesh(new THREE.CylinderGeometry(.55, .55, .3, 12), M.steel); v.rotation.x = Math.PI / 2; add(v, x, 0, -Zd * .14); } }
+  else if (/^butee_rail/.test(n)) add(mesh(rbox(X, Y, Zd, .3), M.railPaint));
+  else if (/^chariot_rail/.test(n)) { add(mesh(rbox(X, Y, Zd, .3), M.steel)); for (const sx of [-1, 1]) { const c = mesh(new THREE.CylinderGeometry(Y * .45, Y * .45, Zd * .9, 18), M.metal); add(c, sx * (X / 2 - Y * .6), 0, -Zd * .05); } }
+  else if (/^roulette_/.test(n)) { const w = mesh(new THREE.CylinderGeometry(Y / 2, Y / 2, X, 24), M.rubber); w.rotation.z = Math.PI / 2; G.add(w); const h = mesh(new THREE.CylinderGeometry(Y * .2, Y * .2, X + .4, 12), M.metal); h.rotation.z = Math.PI / 2; G.add(h); }
+  else if (/^levier_roulettes/.test(n)) { add(mesh(rbox(X, Y, Zd, .5), M.railPaint)); add(mesh(rbox(X + .4, 3, Zd + .4, .6), M.rubber), 0, Y / 2 - 1.5); }
+  else if (/^axe_/.test(n)) { const c = mesh(new THREE.CylinderGeometry(Math.min(Y, Zd) / 2, Math.min(Y, Zd) / 2, X, 16), M.steel); c.rotation.z = Math.PI / 2; G.add(c); }
+  else add(mesh(new THREE.BoxGeometry(X, Y, Zd), M.lacquer));
+  return G;
+}
+function freeTransform(R) {
+  // déplacement libre du canapé (pièce séparée) : avance, décalage, rotation autour de son centre
+  const d = R.d, Du = d.blkD + p.flapD * (st.flap || 0), Y0 = st.sofaY + free.dy, py = st.sofaY + Du / 2;
+  let ex = free.dx, er = free.rot * Math.PI / 180;
+  if (Y0 < d.D + 1 - 1e-6) { ex = 0; er = 0; }               // encore dans l'armoire : seulement avancer
+  else { const ok = ps => Y0 + Du / 2 - (d.sofaW / 2 * Math.abs(Math.sin(ps)) + Du / 2 * Math.cos(ps)) >= d.D + 1;
+    if (!ok(er)) { let lo = 0, hi = Math.abs(er); for (let i = 0; i < 30; i++) { const m = (lo + hi) / 2; ok(m) ? lo = m : hi = m; } er = Math.sign(er) * lo; } }
+  freeEff = {dx: ex, rot: er * 180 / Math.PI};
+  const c = Math.cos(er), sn = Math.sin(er);
+  for (const q of R.parts) if (q.group === 'canape') {
+    const x = q.pos[0] - (R.sx || 0), y = q.pos[1] - py;
+    q.pos = [c * x - sn * y + ex + (R.sx || 0), sn * x + c * y + py + free.dy, q.pos[2]]; q.rz = er;
+  }
+}
+let meshes = {}; const groupOf = {};
+const disposeObj = o => o.traverse(c => { if (c.geometry) c.geometry.dispose(); });
+function sync() {
+  const R = parts(p, {...st, desk: deskAng, desk2: desk2Ang, table: {H: tabSt.H, gap: tabSt.gap}}); freeTransform(R); levApply(R.d.wallL); tvApply(R.d.wallL); const all = R.parts.filter(q => q.group !== 'table' && q.group !== 'tv' && q.group !== 'tablette' && q.group !== 'radiateur' && q.group !== 'rangement'); sofaNames = new Set(all.filter(q => q.group === 'canape').map(q => q.name));
+  const seen = new Set();
+  for (const q of all) {
+    const key = q.size.map(v => Math.round(v * 2) / 2).join('x'); let e = meshes[q.name];
+    if (!e || e.key !== key) { if (e) { scene.remove(e.obj); disposeObj(e.obj); } e = meshes[q.name] = {obj: build(q), key}; scene.add(e.obj); }
+    e.obj.visible = true; seen.add(q.name);
+    e.obj.position.copy(V(...q.pos)); e.obj.userData.part = q.name; groupOf[q.name] = q.group; if (q.yaw !== undefined) { e.obj.rotation.order = 'YXZ'; e.obj.rotation.set(q.alpha, q.yaw, 0); } else e.obj.rotation.set(q.rotX || 0, (q.rz || 0) + (q.rotZ || 0), 0);
+    if (q.name === 'matelas') { const pl = e.obj.getObjectByName('oreillers'); if (pl) pl.visible = st.theta > 89.5; }
+  }
+  for (const k in meshes) if (!seen.has(k)) meshes[k].obj.visible = false;
+  const dd = R.d, x1 = dd.rail ? dd.railX1 : dd.W / 2, L = dd.wallR - dd.wallL, Dr = p.roomD, Hc = p.ceiling, xm = (dd.wallL + dd.wallR) / 2;
+  roomFloor.scale.set(L, Dr, 1); roomFloor.position.copy(V(xm, Dr / 2, 0)); parqTex.repeat.set(L / 160, Dr / 160);
+  roomWall.scale.set(L, Hc, 1); roomWall.position.copy(V(xm, 0, Hc / 2)); paintTex.repeat.set(L / 100, Hc / 80);
+  faceWall.scale.set(L, Hc, 1); faceWall.position.copy(V(xm, Dr, Hc / 2));
+  win.visible = false; buildWin(dd); winG.visible = !!p.window; radG.visible = !!p.radiator;
+  { const sw = sideWalls[1], want = p.window ? winWallGeo : flatWallGeo; if (sw.geometry !== want) sw.geometry = want; }
+  kit.position.x = dd.wallL; sideWalls[0].visible = false;
+  sideWalls.forEach((m, i) => { const fen = i && p.window; m.scale.set(fen ? 1 : Dr, fen ? 1 : Hc, 1); m.position.copy(V(i ? dd.wallR : dd.wallL - .2, Dr / 2, Hc / 2)); });
+  plinths.forEach((m, i) => { const len = Math.max(.1, dd.wallR - x1 - .2); m.visible = i === 0; m.scale.set(len, 1, 1); m.position.copy(V(dd.wallR - len / 2, .7, 4)); });
+  return R;
+}
+/* cotes */
+const dimGeo = new THREE.BufferGeometry(); dimGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(3 * 2 * 18), 3));
+const dimLines = new THREE.LineSegments(dimGeo, new THREE.LineBasicMaterial({color: 0xc4572a})); scene.add(dimLines);
+const labels = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19].map(() => { const e = document.createElement('div'); e.className = 'lbl'; box.appendChild(e); return e; });
+let anchors = [], tvLbl = null, winLbl = [];
+function dims(R) {
+  const d = R.d, Wt = Math.max(d.W, d.sofaW), o = 14, a = dimGeo.attributes.position.array;
+  const b = bounds(R.parts.filter(q => !q.rz && q.group !== 'piece' && q.group !== 'table' && q.group !== 'tv' && q.group !== 'tablette' && q.group !== 'radiateur' && q.group !== 'rangement' && q.group !== 'four' && !q.group.startsWith('bureau'))); for (const q of R.parts.filter(q => q.rz)) { const c = Math.cos(q.rz), s = Math.sin(q.rz);
+    for (const [u, v] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { const y = q.pos[1] + s * u * q.size[0] / 2 + c * v * q.size[1] / 2; b.hi[1] = Math.max(b.hi[1], y); } }
+  const depth = b.hi[1];
+  const xR = Wt / 2 + o, xL = -Wt / 2 - o, sx = R.sx || 0;
+  const fourth = st.theta > 45 ? ['matelas', d.mattressTop] : st.back > 0.5 ? ['dossier', d.sTop + p.backHC] : ['creux', d.zb];
+  const s = [[-Wt / 2, depth + o, 0, Wt / 2, depth + o, 0], [-Wt / 2, depth, 0, -Wt / 2, depth + o + 3, 0], [Wt / 2, depth, 0, Wt / 2, depth + o + 3, 0],
+    [xL, d.D, 0, xL, d.D, d.top], [xL - 3, d.D, d.top, -d.W / 2, d.D, d.top], [xL - 3, d.D, 0, -d.W / 2, d.D, 0],
+    [xR, 0, 0, xR, depth, 0], [Wt / 2, depth, 0, xR + 3, depth, 0], [d.W / 2, 0, 0, xR + 3, 0, 0],
+    [xR, Math.min(depth, 60), 0, xR, Math.min(depth, 60), fourth[1]], [xR - 3, Math.min(depth, 60), fourth[1], xR + 3, Math.min(depth, 60), fourth[1]],
+    [d.wallL, 1, d.top + 18, d.wallR, 1, d.top + 18], [d.wallL, 1, d.top + 14, d.wallL, 1, d.top + 22], [d.wallR, 1, d.top + 14, d.wallR, 1, d.top + 22],
+    [d.wallL + 3, 0, .5, d.wallL + 3, p.roomD, .5], [d.wallL, p.roomD, .5, d.wallL + 8, p.roomD, .5],
+    [d.wallL, 62, .5, -d.W / 2 + sx, 62, .5], [d.W / 2 + sx, 62, .5, d.rightX, 62, .5]];
+  s.forEach((q, i) => { if (i < 11) { q[0] += sx; q[3] += sx; } const A = V(q[0], q[1], q[2]), B = V(q[3], q[4], q[5]); a.set([A.x, A.y, A.z, B.x, B.y, B.z], i * 6); });
+  dimGeo.attributes.position.needsUpdate = true; dimGeo.computeBoundingSphere();
+  anchors = [[V(sx, depth + o, 0), `${fmt(Wt)} cm`], [V(xL + sx, d.D, d.top * 0.62), `meuble ${fmt(d.top)}`], [V(xR + sx, depth / 2, 0), `${fmt(depth)} du mur`], [V(xR + sx, Math.min(depth, 60), fourth[1] / 2), `${fourth[0]} ${fmt(fourth[1])}`], [V((d.wallL + d.wallR) / 2, 1, d.top + 18), `mur ${fmt(d.wallR - d.wallL)}`], [V(d.wallL + 3, p.roomD - 25, .5), `pièce ${fmt(p.roomD)}`], [V((d.wallL - d.W / 2 + sx) / 2, 62, .5), sx > .5 ? `cuisine ${fmt(sx, 0)}` : ''], [V((d.W / 2 + sx + d.rightX) / 2, 62, .5), d.freeRight - sx > .5 ? `${{piano: 'devant le piano', bureau: 'devant le bureau', mur: 'libre'}[d.rightName]} ${fmt(d.freeRight - sx, 0)}` : '']];
+  // cotes du bureau : hauteur du plan, débord 62, haut et bas du caisson
+  // bureau masqué quand la caméra est derrière son mur (comme les murs coupés de la vue)
+  let deskSeen = !!p.desk; if (p.desk) { const F = wallFrame(p, d, p.deskWall); deskSeen = (cam.position.x - F.O[0]) * F.n[0] + (-cam.position.z - F.O[1]) * F.n[1] > 0; }
+  for (const k in meshes) if (k.startsWith('bureau_')) meshes[k].obj.visible = meshes[k].obj.visible && deskSeen;
+  win.visible = win.visible && deskSeen; deskDims.visible = dimLines.visible && deskSeen;
+  { const kitSeen = cam.position.x > d.wallL; kit.visible = kitSeen; for (const k in meshes) if (k.startsWith('bureau2_') || k === 'four') meshes[k].obj.visible = meshes[k].obj.visible && kitSeen; }
+  { // meuble TV : masqué si la caméra est derrière le mur dont il est proche (comme le bureau) ; cotes de la TV
+    let tvSeen = !!p.tv; const cx = cam.position.x, cy = -cam.position.z, X = d.wallL + p.tvRX, Y = p.tvRY, wR = d.wallL + p.wallLen;
+    if (p.tv) { const W = [[X - d.wallL, cx < d.wallL], [wR - X, cx > wR], [Y, cy < 0], [p.roomD - Y, cy > p.roomD]].sort((a, b) => a[0] - b[0]); if (W[0][0] < 60 && W[0][1]) tvSeen = false; }
+    tvRoot.visible = tvRoot.visible && tvSeen;
+    WS.place(d); WS.root.visible = !!p.wallStore && cy < p.roomD; WS.xroot.visible = !!p.wallStore && cy < p.roomD && cx < d.wallR;
+    if (tvSeen && dimLines.visible) { const g = tvGeom(p), a = p.tvYaw * Math.PI / 180, c = Math.cos(a), s = Math.sin(a), L = (u, v, w) => V(X + u * c - v * s, Y + u * s + v * c, w);
+      tvLbl = [[L(0, -g.D / 2 - 2, g.H / 2), `meuble ${g.W} × ${g.D} × ${g.H}`], [L(-p.tvW / 2 - g.margeCote / 2, -g.D / 2, g.H + 3), `${fmt(g.margeCote)}`], [L(p.tvW / 2 + 4, -p.tvD / 2, g.zCenter), `centre écran ${fmt(g.zCenter)}`], [L(0, -p.tvD / 2, g.zTv + 4), `haut TV ${fmt(g.zTv)}`]]; }
+    else tvLbl = null; }
+  { const cx = cam.position.x, cy = -cam.position.z, g = winGeom(p, d.wallR), wSeen = !!p.window && cx < d.wallR, rSeen = !!p.radiator && cy < p.roomD; winG.visible = wSeen; radG.visible = rSeen;
+    winLbl = []; if (dimLines.visible) { if (wSeen) winLbl.push([V(d.wallR - 2, g.yc, g.z1 + 8), `fenêtre ${fmt(p.windowW)} × ${p.windowH}`], [V(d.wallR - 14, g.yc, p.windowSill - 7), `tablette 140 × 13 · bas ${p.windowSill}`], [V(d.wallR - 2, g.y0 / 2, g.z0 + 30), `${p.winY0}`]);
+      if (rSeen) { const R = radPart(p, d.wallR); winLbl.push([V(R.pos[0], p.roomD - p.radD - 2, p.radZ0 + p.radH + 6), `radiateur ${p.radW} × ${p.radH} · bas ${p.radZ0}`]); } } }   // côté kitchenette coupé par la vue : encastrement, table n° 2 et four masqués
+  if (deskSeen) { const F = wallFrame(p, d, p.deskWall), g = deskGeom(p), W2 = p.deskW / 2 + 10, P = (u, v, w) => V(F.O[0] + (p.deskPos + u) * F.e[0] + v * F.n[0], F.O[1] + (p.deskPos + u) * F.e[1] + v * F.n[1], w);
+    const seg = [[P(W2, 40, 0), P(W2, 40, g.H)], [P(W2, 0, g.H), P(W2, p.deskOpen, g.H)], [P(W2, p.deskOpen, g.H - 3), P(W2, p.deskOpen, g.H + 3)], [P(-W2, 1, g.zb), P(-W2, 1, g.zt)],
+      [P(-W2 - 3, 1, g.zt), P(-W2 + 3, 1, g.zt)], [P(-W2 - 3, 1, g.zb), P(-W2 + 3, 1, g.zb)], [P(W2 - 3, 40, 0), P(W2 + 3, 40, 0)], [P(W2 - 3, 40, g.H), P(W2 + 3, 40, g.H)]], a = deskDimGeo.attributes.position.array;
+    seg.forEach(([A, B], i) => a.set([A.x, A.y, A.z, B.x, B.y, B.z], i * 6)); deskDimGeo.attributes.position.needsUpdate = true; deskDimGeo.computeBoundingSphere();
+    anchors.push([P(W2, 40, g.H / 2), `plan ${fmt(g.H)}`], [P(W2, p.deskOpen / 2, g.H + 4), `débord ${fmt(p.deskOpen)}`], [P(-W2, 1, g.zt), `caisson haut ${fmt(g.zt)}`], [P(-W2, 1, g.zb), `bas ${fmt(g.zb)}`]); }
+  else anchors.push([V(0, 0, 0), ''], [V(0, 0, 0), ''], [V(0, 0, 0), ''], [V(0, 0, 0), '']);
+  anchors.push(...(tvLbl || [[V(0, 0, 0), ''], [V(0, 0, 0), ''], [V(0, 0, 0), ''], [V(0, 0, 0), '']]));
+  for (let i = 0; i < 4; i++) anchors.push(winLbl[i] || [V(0, 0, 0), '']);
+  return depth;
+}
+function readouts(R, depth) {
+  const d = R.d;
+  $('ro1').textContent = `${fmt(Math.max(d.W, d.sofaW))} × ${fmt(depth)} × ${fmt(d.top)} cm`;
+  const fr = (free.dy || freeEff.dx || freeEff.rot) ? ` · canapé déplacé : ${fmt(free.dy, 0)} / ${fmt(freeEff.dx, 0)} cm, ${fmt(freeEff.rot, 0)}°` : '';
+  const sl = d.rail ? ` · côté cuisine ${fmt(st.slide || 0, 0)} cm, ${{piano: 'devant le piano', bureau: 'jusqu’au bureau', mur: 'de l’autre côté'}[d.rightName]} ${fmt(d.freeRight - (st.slide || 0), 0)} cm${(st.bench || 0) > .99 ? ' (banquette sortie)' : ''}` : '';
+  $('ro2').textContent = `plafond mini ${fmt(d.ceilingMin)} · assise ${fmt(d.seatW, 0)} cm ≈ 3 places · armoire ${d.D}${sl}${fr}`;
+}
+const repasD = d => { const P = parts({...p, desk: false, desk2: false, oven: false, table: false}, MODES(d).repas).parts.filter(q => q.group !== 'piece'); return +bounds(P).hi[1].toFixed(1); };
+function tableC() {
+  const d = derive(p), M = MODES(d);
+  const rows = [['Mécanisme', `Coulisse en L · lit ouvert à ${fmt(d.y0)} cm du mur`], ['Flancs', `${fmt(d.panelT)} cm (logent la coulisse et les roulettes)`], ['Meuble-lit (L × P × H)', `${d.W} × ${d.D} × ${fmt(d.top)}`], ['Plafond minimum', `${fmt(d.ceilingMin)}`], ['Creux sous le lit replié', `${fmt(d.inner)} × ${d.D} × ${fmt(d.zb)}`],
+    ['Canapé (L × P en usage / rangé)', `${fmt(d.sofaW)} × ${d.sofaDepthUse} / ${d.sofaDepthStored}`], ['Assise (largeur)', `${fmt(d.seatW)} · ${fmt(d.seatW / 3, 0)}/place`],
+    ['Assise / dossier / accoudoirs', `${fmt(d.sTop)} / ${fmt(d.sTop + p.backHC)} / ${fmt(d.sTop + p.armCup)}`],
+    ['Salon : profondeur depuis le mur', `${fmt(d.salonDepth)}`], ['Repas : profondeur depuis le mur', `${fmt(repasD(d))}${repasD(d) <= d.D + .01 ? ' (rien ne dépasse)' : ' (flancs prolongés)'}`], ['Nuit : lit ouvert depuis le mur', `${fmt(d.openDepth)}`],
+    ['Dessous lit / sommier / matelas', `${fmt(d.underOpen)} / ${fmt(d.sommier)} / ${fmt(d.mattressTop)}`], ['Pieds du lit', `${p.headLegs ? '4 (2 côté pièce + 2 côté armoire)' : '2 côté pièce'}, ${fmt(p.legSec)} × ${fmt(p.legSec)} cm, h ${fmt(d.zu)}`], ['Pieds du canapé', `6 pieds bois Ø ${fmt(p.sofaFootD)} × ${fmt(p.sofaFoot)} cm, patins feutre ${fmt(p.feltT * 10, 0)} mm (+ 2 pieds métal sous l’avant gigogne sorti)`],
+    ['Lit ouvert', `entièrement devant l’armoire (${fmt(d.y0 - d.D)} cm devant)`],
+    ['Pièce', `${p.wallLen} × ${p.roomD} cm`], ['Passage devant le lit ouvert', `${fmt(p.roomD - d.openDepth)} cm`], ['Mur de l’armoire', `${p.wallLen} cm, armoire ${fmt(d.W)}`], ['Course de l’armoire', `${d.railTravel} cm sur ${d.travelWall} possibles${d.travelReason !== 'mur' ? ` (butée : le ${d.travelReason} est sur le passage)` : ''}`], ['Espace libre par défaut', `${fmt(d.positions[0])} cm côté cuisine, ${fmt(d.freeRight - d.positions[0])} cm ${{piano: 'devant le piano', bureau: 'jusqu’au bureau', mur: 'de l’autre côté'}[d.rightName]}`], ['Pour jouer du piano', `${fmt(p.playClear)} cm devant le clavier (banquette à ${fmt(p.benchPlayGap)} cm, ${fmt(p.benchD)} de profondeur, + le dos)`], ['Piano', p.piano ? `à ${fmt(p.pianoRX)} cm du mur de gauche et ${fmt(p.pianoRY)} cm du mur de l’armoire (centre), tourné de ${fmt(p.pianoYaw, 0)}° ; glisser pour déplacer, double-clic pour tourner` : 'absent'],
+    ['Rail mural', `${fmt(d.railLen)} cm (presque tout le mur), butée amovible réglée sur ${d.railTravel} cm`]];
+  const MT = { coulisse: `Un galet fixé sur chaque côté du lit (4 cm du bord, 4 cm du dessous) roule dans une coulisse en L creusée dans les flancs de ${fmt(d.panelT)} cm. Premier temps : le lit bascule pendant que le galet avance de ${fmt(d.y0 + 4 - (d.Df - 4))} cm. Second temps : le lit, déjà à plat, descend verticalement de ${fmt(d.zb - d.zu)} cm. Les 4 pieds se déplient en fin de course. Les flancs se prolongent de ${fmt(repasD(d) - d.D)} cm vers l’avant pour porter la coulisse.` };
+  $('mli').innerHTML = MT[p.mech];
+  const rStop = ` Le rail court sur ${fmt(d.railLen)} cm, presque tout le mur, posé une fois pour toutes ; une butée amovible vissée dans le rail limite la course si un meuble (le piano) est sur le passage : ici ${d.railTravel} cm sur ${d.travelWall}.`;
+  $('rli').innerHTML = `<b>Rail mural</b> : profil acier en C (60 × 32 mm) de ${fmt(d.railLen)} cm, vissé dans le mur tous les 30 cm, logé dans une entaille en haut à l’arrière des flancs : l’armoire garde ses 45 cm. Deux chariots prisonniers du rail : l’armoire ne peut jamais quitter le mur, même en roulant. En bas, 4 roulettes polyuréthane Ø 80 (150 kg chacune) dans les flancs de 8 cm ; un levier par côté les sort (l’armoire décolle de 8 mm) ou les rentre (elle repose sur ses patins et un pion la verrouille sur sa position). Le canapé rangé s’accroche aux flancs et voyage avec l’armoire. Verrou : déplacement seulement lit fermé et canapé rangé ; lit seulement armoire garée.${rStop}`;
+    $('poss').style.opacity = d.rail ? 1 : .4;
+    $('slL').textContent = p.piano ? '← vers le piano' : '← vers la gauche';
+    $('rnote').textContent = `Course ${fmt(d.railTravel)} cm. Par défaut : ${fmt(d.positions[0])} cm côté cuisine${p.piano ? (d.okAt(d.positions[0]) ? ', banquette du piano sortie : on peut jouer et passer' : ', banquette rangée') : ''}.`;
+  $('tc').innerHTML = rows.map(r => `<tr><td>${r[0]}</td><td class="n">${r[1]}</td></tr>`).join('');
+  $('json').textContent = JSON.stringify({...p, derive: Object.fromEntries(Object.entries(d).map(([k, v]) => [k, typeof v === 'number' ? +v.toFixed(2) : v]))}, null, 1);
+}
+/* séquence avec verrou : fermer le lit -> descendre le dossier -> glisser -> relever -> ouvrir */
+const SEQ = {theta: 'Le lit bascule', back: 'Le dossier bouge', sofa: 'Le canapé glisse'};
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+function step(dt) {
+  const k = reduce ? 1e3 : 1, C = true, dd = derive(p);
+  { let moving = false; for (const [key, sp] of [['dy', 60], ['dx', 60], ['rot', 45]]) { const dl = freeT[key] - free[key]; if (Math.abs(dl) > 1e-6) { moving = true; free[key] += Math.sign(dl) * Math.min(Math.abs(dl), sp * dt * k); } }
+    if (moving) return 'Le canapé se déplace : c’est une pièce séparée'; }
+  const mv = (key, target, speed) => { const dlt = target - (st[key] || 0); st[key] = (st[key] || 0) + Math.sign(dlt) * Math.min(Math.abs(dlt), speed * dt * k); };
+  const BK = C ? 'Le dossier et les accoudoirs ' : 'Le dossier ';
+  if (Math.abs((st.slide || 0) - (tg.slide || 0)) > 1e-6) {
+    if (st.theta > 0) { mv('theta', 0, 55); return 'Le lit se referme avant de déplacer l’armoire'; }
+    // canapé sorti (mode salon) : c'est une pièce séparée, il reste où il est ; seule l'armoire roule
+    const out = tg.sofaY > dd.yRecess + 1e-6;
+    if (out && st.sofaY + free.dy < dd.D + 1 - 1e-6) { mv('sofaY', tg.sofaY, 45); return 'Le canapé finit de sortir avant de déplacer l’armoire'; }
+    if (!out) { if (st.back > 0 || st.flap > 0) { mv('back', 0, 1.4); mv('flap', 0, 1.2); return 'Le canapé se met en position compacte'; }
+      if (st.sofaY > dd.yRecess) { mv('sofaY', dd.yRecess, 45); return 'Le canapé rentre et s’accroche aux flancs'; } }
+    const toPiano = (tg.slide || 0) > (st.slide || 0);
+    if ((st.roll || 0) < 1) { mv('roll', 1, 2.5); return 'Levier baissé : les roulettes sortent, l’armoire décolle de 8 mm'; }
+    const s0 = st.slide || 0; mv('slide', tg.slide || 0, 35);
+    if (out) { const dl = st.slide - s0; free.dx -= dl; freeT.dx -= dl; return `L’armoire roule ${toPiano ? 'vers la gauche' : 'vers la cuisine'} ; le canapé sorti ne bouge pas`; }
+    return toPiano ? 'L’armoire roule vers la gauche' : 'L’armoire roule vers la cuisine'; }
+  if ((st.roll || 0) > 0) { mv('roll', 0, 2.5); return 'Levier relevé : l’armoire repose sur ses patins, frein serré'; }
+  if (p.piano && Math.abs((st.bench || 0) - (tg.bench || 0)) > 1e-6) { mv('bench', tg.bench || 0, 2); return tg.bench ? 'La banquette du piano sort' : 'La banquette se range sous le piano'; }
+  if (st.theta > tg.theta) { mv('theta', tg.theta, 55); return 'Le lit se referme' + bedPhase(); }
+  if (st.back > tg.back) { mv('back', tg.back, 1.4); return BK + (C ? 'descendent' : 'descend dans le caisson'); }
+  if ((st.flap || 0) > tg.flap) { mv('flap', tg.flap, 1.2); return 'L’extension avant redescend et rentre dans le socle'; }
+  if (st.sofaY !== tg.sofaY) { if (tg.sofaY < st.sofaY && (st.back > 0 || st.flap > 0)) { mv('back', 0, 1.4); mv('flap', 0, 1.2); return 'Mise en position compacte'; }
+    if (tg.sofaY > st.sofaY && !dd.salonOkAt(st.slide || 0, st.bench || 0)) return 'Verrou : ici, le canapé sorti toucherait le piano. Décalez l’armoire.';
+    mv('sofaY', tg.sofaY, 45); return (C ? 'Le bloc d’assise glisse' : 'Le canapé glisse') + (tg.sofaY < st.sofaY ? ' dans le creux' : ' vers l’avant'); }
+  if ((st.flap || 0) < tg.flap) { mv('flap', tg.flap, 1.2); return 'L’extension avant sort puis remonte'; }
+  if (st.back < tg.back) { mv('back', tg.back, 1.4); return BK + (C ? 'remontent' : 'remonte'); }
+  if (st.theta < tg.theta) { if (st.back > 0 || st.flap > 0 || (dd.meca && st.sofaY > dd.yRecess)) return 'Verrou : canapé pas en position compacte'; if ((st.roll || 0) > 0) return 'Verrou : armoire pas garée'; if (!dd.bedOkAt(st.slide || 0, st.bench || 0)) return dd.bedOkAt(st.slide || 0, 0) ? 'Verrou : le lit toucherait la banquette du piano. Rangez-la (double-clic dessus).' : 'Verrou : ici, le lit ouvert toucherait le piano. Décalez l’armoire.'; mv('theta', tg.theta, 55); return 'Le lit s’ouvre' + bedPhase(); }
+  return '';
+}
+function freeUI() {}
+function bedPhase() { return st.theta / 90 < p.cSplit ? ' : il bascule, le galet avance dans la coulisse' : ' : à plat, il descend dans la coulisse'; }
+function resetFree() { freeT = {dx: 0, dy: 0, rot: 0}; $('fnote').textContent = ''; }
+function canFree() { if ((st.roll || 0) > 0 || Math.abs((st.slide || 0) - (tg.slide || 0)) > 1e-6) { $('fnote').textContent = 'Attendez que l’armoire soit garée.'; return false; }
+  if (st.theta > 0 || tg.theta > 0) { $('fnote').textContent = 'Refermez le lit (mode Salon ou Salle à manger) pour déplacer le canapé.'; return false; } return true; }
+$('fBack').onclick = () => resetFree();
+document.querySelectorAll('[data-fab]').forEach(b => b.onclick = () => { setFabric(b.dataset.fab); document.querySelectorAll('[data-fab]').forEach(x => x.setAttribute('aria-pressed', String(x === b))); });
+document.querySelectorAll('[data-fac]').forEach(b => b.onclick = () => { setFacade(b.dataset.fac); document.querySelectorAll('[data-fac]').forEach(x => x.setAttribute('aria-pressed', String(x === b))); });
+/* manipulation directe : glisser le canapé sur le sol, double-clic pour tourner */
+const ray = new THREE.Raycaster(), ndc = new THREE.Vector2(), floorPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
+let sofaNames = new Set(), drag = null, lastTap = 0;
+function setRay(e) { const r = renderer.domElement.getBoundingClientRect(); ndc.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1); ray.setFromCamera(ndc, cam); }
+function pickHit(e) { setRay(e); groupOf.__table = 'table'; groupOf.__tv = 'tv'; const objs = [...Object.values(meshes).map(m => m.obj), levRoot, tvRoot].filter(o => o.visible);
+  for (const h of ray.intersectObjects(objs, true)) { let o = h.object; while (o && !o.userData.part) o = o.parent; if (!o) continue; const n = o.userData.part, g = groupOf[n] || '';
+    if (g === 'canape') return {kind: 'sofa', name: n, dist: h.distance}; if (g === 'piece') return {kind: 'piano', name: n, dist: h.distance}; if (g.startsWith('bureau2')) return {kind: 'desk2', name: n, dist: h.distance}; if (g.startsWith('bureau')) return {kind: 'desk', name: n, dist: h.distance};
+    if (g === 'meuble' || g === 'lit' || g === 'meca') return {kind: 'cab', name: n, dist: h.distance}; if (g === 'table') return {kind: 'table', name: n, dist: h.distance}; if (g === 'tv') return {kind: 'tv', name: n, dist: h.distance}; }
+  return null; }
+function pick(e) { const h = pickHit(e); return h && h.kind === 'sofa'; }
+function floorPt(e) { setRay(e); const pt = new THREE.Vector3(); return ray.ray.intersectPlane(floorPlane, pt) ? pt : null; }
+function wallHit(e, only) { setRay(e); const d = derive(p), o = ray.ray.origin, v = ray.ray.direction, O = [o.x, -o.z, o.y], Dv = [v.x, -v.z, v.y]; let best = null;
+  for (const k of only ? [only] : ['face', 'armoire', 'gauche', 'droite']) { const F = wallFrame(p, d, k), den = Dv[0] * F.n[0] + Dv[1] * F.n[1]; if (Math.abs(den) < 1e-6) continue;
+    if (!only && (O[0] - F.O[0]) * F.n[0] + (O[1] - F.O[1]) * F.n[1] <= 0) continue;   // mur coupé (caméra derrière) : ignoré
+    const t = -((O[0] - F.O[0]) * F.n[0] + (O[1] - F.O[1]) * F.n[1]) / den; if (t <= 0) continue;
+    const P = [O[0] + t * Dv[0], O[1] + t * Dv[1], O[2] + t * Dv[2]], a = (P[0] - F.O[0]) * F.e[0] + (P[1] - F.O[1]) * F.e[1];
+    if (!only && (a < -5 || a > F.len + 5 || P[2] < 0 || P[2] > p.ceiling)) continue; if (!best || t < best.t) best = {t, key: k, a, z: P[2], len: F.len}; }
+  return best; }
+function cabX(e) { setRay(e); const pl = new THREE.Plane(new THREE.Vector3(0, 0, 1), 30), pt = new THREE.Vector3(); return ray.ray.intersectPlane(pl, pt) ? pt.x : null; }   // plan vertical y = 30 (devant l'armoire)
+function rotateStep() { if (!canFree()) return; freeT.rot = freeT.rot + 15 > 45 ? -45 : freeT.rot + 15;
+  if (st.sofaY + free.dy < derive(p).D + 1) $('fnote').textContent = 'Sortez-le d’abord de l’armoire pour le tourner.'; }
+function rotatePiano() { p.pianoYaw = (p.pianoYaw + 15) % 360; pianoChanged(true); }
+function pianoChanged(final) { { const wR = -(p.ml + 16 - 2 * p.panel + 2 * p.panelMeca) / 2 + p.wallLen, wL = wR - p.wallLen, PB = pianoBoxes(p, wR, 0), bb = bounds([PB.piano, PB.bench]);   // le piano reste dans la pièce
+    if (bb.lo[0] < wL) p.pianoRX -= wL - bb.lo[0]; if (bb.hi[0] > wR) p.pianoRX += bb.hi[0] - wR; if (bb.lo[1] < 0) p.pianoRY -= bb.lo[1]; if (bb.hi[1] > p.roomD) p.pianoRY -= bb.hi[1] - p.roomD; }
+  const d = derive(p); for (const o of [st, tg]) o.slide = Math.min(o.slide || 0, d.railTravel); if (final) { tableC(); posPress(); } deskUI(); }
+function dblOn(h) { if (!h) return false; if (h.kind === 'sofa') { rotateStep(); return true; }
+  if (h.kind === 'piano') { if (h.name === 'banquette_piano') { tg.bench = (tg.bench || 0) > .5 ? 0 : 1; deskUI(); } else rotatePiano(); return true; }
+  if (h.kind === 'desk') { deskTg = deskTg ? 0 : 90; deskUI(); return true; }
+  if (h.kind === 'desk2') { desk2Tg = desk2Tg ? 0 : 90; wall2UI(); return true; }
+  if (h.kind === 'table') { p.tableYaw = (p.tableYaw + 15) % 360; tableUI(); return true; }
+  if (h.kind === 'tv') { p.tvYaw = (p.tvYaw + 15) % 360; tvUI(); return true; } return false; }
+const cv = renderer.domElement;
+cv.addEventListener('pointerdown', e => {
+  if (mOn) { mDown = {x: e.clientX, y: e.clientY}; return; }   // mode mesure : un clic choisit, pas de déplacement
+  const h = pickHit(e), wh = wsHitAt(e); wsDown = {x: e.clientX, y: e.clientY, h: wh && (!h || wh.distance < h.dist) ? wh : null}; if (!h || wsDown.h) return;   // rangement devant : pas de déplacement (la vue peut tourner)
+  e.stopImmediatePropagation(); e.preventDefault();
+  if (e.pointerType !== 'mouse') { const now = e.timeStamp; if (now - lastTap < 450 && lastTap) { lastTap = 0; if (dblOn(h)) return; } lastTap = now; }
+  let dr = null;
+  if (h.kind === 'sofa') { if (!canFree()) return; const p0 = floorPt(e); if (!p0) return; dr = {kind: 'sofa', p0, dx: free.dx, dy: free.dy}; }
+  else if (h.kind === 'piano') { const p0 = floorPt(e); if (!p0) return; dr = {kind: 'piano', p0, rx: p.pianoRX, ry: p.pianoRY}; }
+  else if (h.kind === 'desk') { const w = wallHit(e, p.deskWall); if (!w) return; dr = {kind: 'desk', du: w.a - p.deskPos, dz: w.z - p.deskZ0}; }
+  else if (h.kind === 'desk2') { const w = wallHit(e, p.desk2Wall); if (!w) return; dr = {kind: 'desk2', du: w.a - p.desk2Pos, dz: w.z - p.desk2Z0}; }
+  else if (h.kind === 'table') { const p0 = floorPt(e); if (!p0) return; dr = {kind: 'table', p0, rx: p.tableRX, ry: p.tableRY}; }
+  else if (h.kind === 'tv') { const p0 = floorPt(e); if (!p0) return; dr = {kind: 'tv', p0, rx: p.tvRX, ry: p.tvRY}; }
+  else if (h.kind === 'cab') { const d = derive(p); if (!d.rail) return; const x = cabX(e); if (x === null) return; dr = {kind: 'cab', x0: x, s0: tg.slide || 0}; }
+  drag = {...dr, id: e.pointerId, moved: false}; cv.setPointerCapture(e.pointerId); ctl.enabled = false; cv.style.cursor = 'grabbing';
+}, {capture: true});
+cv.addEventListener('pointermove', e => {
+  if (!drag) { if (e.pointerType === 'mouse') cv.style.cursor = pickHit(e) ? 'grab' : ''; return; }
+  if (e.pointerId !== drag.id) return;
+  if (drag.kind === 'sofa' || drag.kind === 'piano' || drag.kind === 'table' || drag.kind === 'tv') { const pt = floorPt(e); if (!pt) return; const ddx = pt.x - drag.p0.x, ddy = -(pt.z - drag.p0.z); if (Math.hypot(ddx, ddy) > 1) drag.moved = true;
+    if (drag.kind === 'sofa') { freeT.dx = free.dx = Math.max(-180, Math.min(180, drag.dx + ddx)); freeT.dy = free.dy = Math.max(0, Math.min(260, drag.dy + ddy)); $('fnote').textContent = ''; }
+    else if (drag.kind === 'tv') { p.tvRX = drag.rx + ddx; p.tvRY = drag.ry + ddy; tvClamp(); }
+    else if (drag.kind === 'table') { p.tableRX = Math.max(30, Math.min(p.wallLen - 30, drag.rx + ddx)); p.tableRY = Math.max(30, Math.min(p.roomD - 30, drag.ry + ddy)); }
+    else { p.pianoRX = Math.max(10, Math.min(p.wallLen - 10, drag.rx - ddx)); p.pianoRY = Math.max(10, Math.min(p.roomD - 10, drag.ry + ddy)); pianoChanged(false); } }
+  else if (drag.kind === 'desk') { const w = wallHit(e); if (!w) return; drag.moved = true; p.deskWall = w.key;
+    p.deskPos = Math.max(p.deskW / 2, Math.min(w.len - p.deskW / 2, w.a - drag.du)); p.deskZ0 = Math.max(0, Math.min(p.ceiling - p.deskHt - p.leafT, w.z - drag.dz)); deskUI(); }
+  else if (drag.kind === 'desk2') { const w = wallHit(e); if (!w) return; drag.moved = true; p.desk2Wall = w.key;
+    p.desk2Pos = Math.max(p.deskW / 2, Math.min(w.len - p.deskW / 2, w.a - drag.du)); p.desk2Z0 = Math.max(0, Math.min(p.ceiling - p.deskHt - p.leafT, w.z - drag.dz)); wall2UI(); }
+  else if (drag.kind === 'cab') { const x = cabX(e); if (x === null) return; drag.moved = true; setSlide(Math.round(drag.s0 + x - drag.x0)); }
+});
+const endDrag = e => { if (!drag || e.pointerId !== drag.id) return; if (drag.moved) lastTap = 0; const k = drag.kind; drag = null; ctl.enabled = true; cv.style.cursor = '';
+  if (k === 'piano') pianoChanged(true); if (k === 'table') tableUI(); if (k === 'tv') tvUI(); if (k === 'desk') { deskUI(); tableC(); } };
+cv.addEventListener('pointerup', endDrag); cv.addEventListener('pointercancel', endDrag);
+cv.addEventListener('dblclick', e => { if (mOn) return; const h = pickHit(e), wh = wsHitAt(e); if (wh && (!h || wh.distance < h.dist)) { wsClick(wh, true); e.preventDefault(); return; } if (dblOn(h)) e.preventDefault(); });
+let wsDown = null, wsTap = {ref: null, t: 0};
+function wsHitAt(e) { if (!p.wallStore) return null; setRay(e); return WS.hit(ray); }
+cv.addEventListener('pointerup', e => { if (mOn || !wsDown) return; const d0 = wsDown; wsDown = null; if (!d0.h || Math.hypot(e.clientX - d0.x, e.clientY - d0.y) > 6) return;
+  const ref = d0.h.object.userData.ref, now = e.timeStamp, dbl = e.pointerType !== 'mouse' && wsTap.ref === ref && now - wsTap.t < 450; wsTap = dbl ? {ref: null, t: 0} : {ref, t: now}; wsClick(d0.h, dbl); });
+cv.addEventListener('pointerup', e => { if (!mOn || !mDown) return; const mv = Math.hypot(e.clientX - mDown.x, e.clientY - mDown.y); mDown = null; if (mv < 6) mPick(e); });
+function setMode(m) { mode = m; resetFree(); tg = {...MODES(derive(p))[m], slide: tg.slide || 0, bench: tg.bench}; document.querySelectorAll('[data-m]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.m === m))); }
+function press() { document.querySelectorAll('[data-k]').forEach(g => g.querySelectorAll('button').forEach(b => { const v = g.dataset.k === 'bed' ? `${p.mw}x${p.ml}` : p[g.dataset.k]; b.setAttribute('aria-pressed', String(b.dataset.val === String(v))); })); }
+document.querySelectorAll('[data-m]').forEach(b => b.onclick = () => setMode(b.dataset.m));
+let benchWant = true;
+function posPress() { const d = derive(p), r = $('posR'); r.max = d.railTravel; r.value = d.railTravel - (tg.slide || 0); r.disabled = !d.rail; $('posDef').disabled = !d.rail; }
+function setSlide(v) { const d = derive(p); if (!d.rail) return; v = Math.max(0, Math.min(d.railTravel, v)); clearTimeout(deskUI.t); deskUI.t = setTimeout(deskAlerts, 200);
+  if (v > (tg.slide || 0) + 1e-6) benchWant = false; else if (v < (tg.slide || 0) - 1e-6) benchWant = true; tg.slide = v; posPress(); }
+function setPos(i) { const d = derive(p); if (!d.rail) return; if (i === 0) benchWant = true; setSlide(d.positions[i]); if (i === 0) benchWant = true; }
+$('posR').addEventListener('input', e => { const d = derive(p); setSlide(d.railTravel - +e.target.value); });
+$('posDef').onclick = () => setPos(0);
+function applyParams() { const d = derive(p), M = MODES(d)[mode]; st = {...M}; tg = {...M}; benchWant = true; free = {dx: 0, dy: 0, rot: 0}; resetFree(); press(); posPress(); tableC(); deskUI(); if (curView !== 'bureau') setView(curView);
+  document.querySelectorAll('[data-piano]').forEach(x => x.setAttribute('aria-pressed', String((x.dataset.piano === '1') === !!p.piano))); chipsUI(); }
+function deskUI() { const d = derive(p), F = wallFrame(p, d, p.deskWall), r = $('dPos');
+  p.deskPos = Math.max(p.deskW / 2, Math.min(F.len - p.deskW / 2, p.deskPos)); r.min = p.deskW / 2; r.max = F.len - p.deskW / 2; r.value = p.deskPos; $('dpL').textContent = r.min; $('dpV').textContent = `${fmt(p.deskPos, 0)} / ${F.len}`;
+  const gH = deskGeom(p).H; $('dH').value = gH; $('dhV').textContent = `${fmt(gH)} cm (caisson ${fmt(p.deskZ0)} → ${fmt(p.deskZ0 + p.deskHt)})`;
+  const pr = (sel, val) => document.querySelectorAll(sel).forEach(b => b.setAttribute('aria-pressed', String(b.dataset[Object.keys(b.dataset)[0]] === String(val))));
+  pr('[data-dk]', p.desk ? 1 : 0); chipsUI(); pr('[data-do]', deskTg); pr('[data-dw]', p.deskWall); pr('[data-df]', p.deskFinish);
+  clearTimeout(deskUI.t); deskUI.t = setTimeout(deskAlerts, 60); }
+function sceneAlerts() { const ul = $('sceneAlerts'); if (!p.piano) { ul.innerHTML = ''; return; }
+  const P = parts(p, {...tg, desk: deskTg}).parts, pi = P.filter(q => q.group === 'piece'), cat = {meuble: 'l’armoire', lit: 'le lit', canape: 'le canapé', mur: 'le rail', bureau: 'le bureau', meca: 'l’armoire', table: 'la table', tv: 'le meuble TV', tablette: 'la tablette de fenêtre', radiateur: 'le radiateur', rangement: 'le rangement mural'};
+  const hits = new Set(); for (const a of pi) for (const q of P) if (cat[q.group] && overlap(a, q)) hits.add(cat[q.group]);
+  ul.innerHTML = hits.size ? `<li class="ko"><b>⚠ Piano</b>touche ${[...hits].join(', ')}</li>` : ''; }
+const deskRedS = [false, false];
+function tintOne(i) { const on = i ? p.desk2 : p.desk; if (!on) return; const g = i ? 'bureau2' : 'bureau', P = parts(p, {...st, desk: deskAng, desk2: desk2Ang}).parts, D = P.filter(q => q.group === g);
+  const O = P.filter(q => ['meuble', 'lit', 'canape', 'piece', 'mur', 'table', 'four', 'tv', 'tablette', 'radiateur', 'rangement', i ? 'bureau' : 'bureau2'].includes(q.group));
+  let hit = false; for (const a of D) { for (const q of O) if (overlap(a, q)) { hit = true; break; } if (hit) break; }
+  if (hit !== deskRedS[i]) { deskRedS[i] = hit; const xr = $('xray').checked, mats = i ? [M.deskOak2, M.deskFab2, M.deskIn2, M.deskBar2] : [M.deskOak, M.deskFab, M.deskIn, M.deskBar];   // en conflit : rouge et visible à travers les autres meubles
+    for (const m of mats) { m.emissive = new THREE.Color(hit ? 0xc0392b : 0x000000); m.emissiveIntensity = hit ? .7 : 0; m.depthTest = !hit; m.transparent = true; m.opacity = hit ? .85 : xr ? .22 : 1; m.depthWrite = !hit && !xr; m.needsUpdate = true; }
+    for (const k in meshes) if (k.startsWith(i ? 'bureau2_' : 'bureau_')) meshes[k].obj.traverse(o => { o.renderOrder = hit ? 10 : 0; });
+    $(i ? 'desk2Warn' : 'deskWarn').textContent = hit ? (i ? '⚠ La table n° 2 touche un autre meuble (souvent le lit ouvert ou l’armoire) : fermez-la ou décalez l’armoire.' : '⚠ Le bureau touche un autre meuble (impossible en vrai) : déplacez-le.') : ''; } }
+function deskTint() { tintOne(0); tintOne(1); }
+function wall2UI() { const d = derive(p), q2 = deskP(p, 1), g2 = deskGeom(q2), free = p.smallWall - p.deskW;
+  $('w2Note').innerHTML = `Mur de <b>≈ ${fmt(p.smallWall)} cm</b> (déduit du plan : mesure à l’échelle 87,6 cm ; 284 − 118,5 d’encastrement − porte − dormant : 86,4 à 87,9). <b>Table n° 2</b> : mêmes cotes que la 1re (80 cm) → ${free >= 0 ? `ça passe, ${fmt(free / 2)} cm de chaque côté` : `trop large de ${fmt(-free)} cm`}. Caisson ${fmt(g2.zb)} → ${fmt(g2.zt)}, plan rabattu à ${fmt(g2.H)} cm = dessus du plan de travail (${p.ctrTop}). <b>Four</b> : bloc ${p.ovenW} × ${p.ovenD} × ${p.ovenH} provisoire, bas à ${p.ovenZ0} (comme les étagères de la cuisine), ${fmt(p.ovenZ0 - g2.zt)} cm au-dessus du caisson → ${p.ovenW <= p.smallWall ? 'il tient en largeur' : 'trop large'}. Hauteur sous plafond ${p.ceiling}.`;
+  const pr = (sel, val) => document.querySelectorAll(sel).forEach(b => b.setAttribute('aria-pressed', String(b.dataset[Object.keys(b.dataset)[0]] === String(val))));
+  pr('[data-d2]', p.desk2 ? 1 : 0); pr('[data-d2o]', desk2Tg); pr('[data-ov]', p.oven ? 1 : 0);
+  chipsUI();
+  clearTimeout(wall2UI.t); wall2UI.t = setTimeout(() => { const ul = $('desk2Alerts'); if (!p.desk2) { ul.innerHTML = ''; return; }
+    const r = deskChecks({...deskP(p, 1), desk2: false}, {slide: tg.slide || 0}); ul.innerHTML = r.res.map(x => `<li class="${x.ok ? '' : 'ko'}"><b>${x.ok ? '✓' : '⚠'} ${x.label}</b>${x.msg}</li>`).join(''); }, 80); }
+document.querySelectorAll('[data-d2]').forEach(b => b.onclick = () => { p.desk2 = b.dataset.d2 === '1'; wall2UI(); });
+document.querySelectorAll('[data-d2o]').forEach(b => b.onclick = () => { desk2Tg = +b.dataset.d2o; wall2UI(); });
+document.querySelectorAll('[data-ov]').forEach(b => b.onclick = () => { p.oven = b.dataset.ov === '1'; wall2UI(); });
+function chipsUI() { const on = {piano: p.piano, table: p.table, desk: p.desk, desk2: p.desk2, oven: p.oven, tv: p.tv, wallStore: p.wallStore, window: p.window, radiator: p.radiator};
+  document.querySelectorAll('[data-chip]').forEach(b => b.setAttribute('aria-pressed', String(!!on[b.dataset.chip])));
+  $('tableCard').style.opacity = p.table ? 1 : .45; $('tvCard').style.opacity = p.tv ? 1 : .45; $('wsCard').style.opacity = p.wallStore ? 1 : .45; $('deskCard').style.opacity = p.desk ? 1 : .45; $('wall2Card').style.opacity = p.desk2 ? 1 : .45; }
+document.querySelectorAll('[data-chip]').forEach(b => b.onclick = () => { const k = b.dataset.chip; p[k] = !p[k];
+  if (k === 'piano' || k === 'window') applyParams(); else if (k === 'table') tableUI(); else if (k === 'tv') tvUI(); else if (k === 'radiator') deskUI(); else if (k === 'wallStore') wsUI(); else if (k === 'desk') deskUI(); else wall2UI(); chipsUI(); });
+{ const tabs = [...document.querySelectorAll('[role=tab]')], show = t => { tabs.forEach(x => { const on = x === t; x.setAttribute('aria-selected', String(on)); x.tabIndex = on ? 0 : -1; $(x.getAttribute('aria-controls')).hidden = !on; }); try { localStorage.setItem('hybTab', t.id); } catch (e) {} };
+  tabs.forEach((t, i) => { t.onclick = () => show(t); t.onkeydown = e => { if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { const n = tabs[(i + (e.key === 'ArrowRight' ? 1 : tabs.length - 1)) % tabs.length]; show(n); n.focus(); } }; });
+  let last = null; try { last = localStorage.getItem('hybTab'); } catch (e) {} show(tabs.find(t => t.id === last) || tabs[0]); }
+$('wall2View').onclick = () => { const d = derive(p), F = wallFrame(p, d, p.desk2Wall), a = p.desk2Pos, cx = F.O[0] + a * F.e[0], cy = F.O[1] + a * F.e[1];
+  cam.position.copy(V(cx + 270, cy + 35, 165)); ctl.target.copy(V(cx - 5, cy - 20, 110)); ctl.update(); curView = 'mur2'; };
+let tabRed = false;
+function tableTint() { if (!p.table) return; const P = parts(p, {...st, desk: deskAng, table: {H: tabSt.H, gap: tabSt.gap}}).parts, T = P.filter(q => q.group === 'table');
+  const nm = {meuble: 'l’armoire', lit: 'le lit', canape: 'le canapé', piece: 'le piano', mur: 'le rail', bureau: 'le bureau', meca: 'l’armoire', tv: 'le meuble TV', tablette: 'la tablette de fenêtre', radiateur: 'le radiateur', rangement: 'le rangement mural'}, hits = new Set();
+  for (const a of T) for (const q of P) if (nm[q.group] && overlap(a, q)) hits.add(nm[q.group]);
+  const hit = hits.size > 0, txt = hit ? `⚠ La table touche ${[...hits].join(', ')} : déplacez-la.` : '';
+  if ($('tableWarn').textContent !== txt) $('tableWarn').textContent = txt;
+  if (hit !== tabRed) { tabRed = hit; for (const m of Object.values(lvM)) { m.emissive = new THREE.Color(hit ? 0xc0392b : 0x000000); m.emissiveIntensity = hit ? .7 : 0; m.transparent = hit; m.opacity = hit ? .85 : 1; m.depthTest = !hit; m.needsUpdate = true; }
+    levRoot.traverse(o => { o.renderOrder = hit ? 10 : 0; }); } }
+function tableUI() { const pr = (sel, val) => document.querySelectorAll(sel).forEach(b => b.setAttribute('aria-pressed', String(b.dataset[Object.keys(b.dataset)[0]] === String(val))));
+  pr('[data-tb]', p.table ? 1 : 0); chipsUI(); pr('[data-tl]', p.tableLen); pr('[data-th]', p.tableH); $('tH').value = p.tableH; $('thV').textContent = `${fmt(p.tableH)} cm`;
+  const K = levKin(p.tableH); $('tableInfo').textContent = p.table ? `${p.tableLen} × ${LV.depth} × ${fmt(p.tableH)} cm · tubes à ${fmt(K.alpha)}° · tournée de ${fmt(p.tableYaw, 0)}°` : 'Table masquée.'; }
+document.querySelectorAll('[data-tb]').forEach(b => b.onclick = () => { p.table = b.dataset.tb === '1'; tableUI(); });
+document.querySelectorAll('[data-tl]').forEach(b => b.onclick = () => { p.tableLen = +b.dataset.tl; tableUI(); });
+document.querySelectorAll('[data-th]').forEach(b => b.onclick = () => { p.tableH = +b.dataset.th; tableUI(); });
+$('tH').addEventListener('input', e => { p.tableH = +e.target.value; tableUI(); });
+function deskAlerts() { sceneAlerts(); const ul = $('deskAlerts'); if (!p.desk) { ul.innerHTML = '<li>Bureau masqué.</li>'; return; }
+  const r = deskChecks(p, {slide: tg.slide || 0}); ul.innerHTML = r.res.map(x => `<li class="${x.ok ? '' : 'ko'}"><b>${x.ok ? '✓' : '⚠'} ${x.label}</b>${x.msg}</li>`).join(''); }
+document.querySelectorAll('[data-dk]').forEach(b => b.onclick = () => { p.desk = b.dataset.dk === '1'; deskUI(); });
+document.querySelectorAll('[data-do]').forEach(b => b.onclick = () => { deskTg = +b.dataset.do; deskUI(); });
+document.querySelectorAll('[data-dw]').forEach(b => b.onclick = () => { p.deskWall = b.dataset.dw; p.deskPos = {face: 250, gauche: 242, droite: 230, armoire: 187}[p.deskWall]; deskUI(); });
+document.querySelectorAll('[data-df]').forEach(b => b.onclick = () => { p.deskFinish = b.dataset.df; setDeskFinish(p.deskFinish); deskUI(); });
+$('dPos').addEventListener('input', e => { p.deskPos = +e.target.value; deskUI(); });
+$('dH').addEventListener('input', e => { p.deskZ0 = +e.target.value - p.leafT; deskUI(); });
+$('tvBack').onclick = () => { p.tvRX = DEFAULTS.tvRX; p.tvRY = DEFAULTS.tvRY; p.tvYaw = 0; p.tv = true; tvUI(); };
+$('tvView').onclick = () => { if (!p.wallStore) { p.wallStore = true; wsUI(); } const d = derive(p);   // au-dessus de l'armoire, regard vers le mur d'en face et le prolongement
+  cam.position.copy(V(d.wallL + 200, -120, 380)); ctl.target.copy(V(d.wallL + 200, p.roomD - 20, 115)); ctl.update(); curView = 'ws'; };
+$('deskView').onclick = () => { const d = derive(p), F = wallFrame(p, d, p.deskWall), a = p.deskPos, cx = F.O[0] + a * F.e[0], cy = F.O[1] + a * F.e[1];
+  const sg = p.deskPos > F.len / 2 ? -1 : 1, clx = v => Math.max(d.wallL + 25, Math.min(d.wallR - 25, v)), cly = v => Math.max(25, Math.min(p.roomD - 25, v));   // caméra toujours dans la pièce
+  const g = deskGeom(p), c = V(clx(cx + F.n[0] * 210 + F.e[0] * 60 * sg), cly(cy + F.n[1] * 210 + F.e[1] * 60 * sg), g.H + 75), t = V(cx + F.n[0] * 25, cy + F.n[1] * 25, g.H - 10); cam.position.copy(c); ctl.target.copy(t); ctl.update(); curView = 'bureau'; };
+document.querySelectorAll('[data-piano]').forEach(b => b.onclick = () => { p.piano = b.dataset.piano === '1'; applyParams(); });
+document.querySelectorAll('[data-k]').forEach(g => g.querySelectorAll('button').forEach(b => b.onclick = () => {
+  if (g.dataset.k === 'bed') { const [w, l] = b.dataset.val.split('x').map(Number); p.mw = w; p.ml = l; } else p[g.dataset.k] = b.dataset.val;
+  const d = derive(p), M = MODES(d)[mode]; st = {...M}; tg = {...M}; benchWant = true; free = {dx: 0, dy: 0, rot: 0}; resetFree(); press(); posPress(); tableC(); setView(curView);
+}));
+$('ro').onclick = () => { const o = $('ro').classList.toggle('open'); $('ro').setAttribute('aria-expanded', String(o)); };
+$('dims').onchange = e => { dimLines.visible = e.target.checked; labels.forEach(l => l.style.display = e.target.checked ? '' : 'none'); };
+$('dims').onchange({target: $('dims')});   // cotes masquées par défaut
+$('xray').onchange = e => { [M.lacquer, M.inside, M.facade, M.deskOak, M.deskFab, M.deskIn, M.deskBar].forEach(m => { m.opacity = e.target.checked ? 0.22 : 1; m.depthWrite = !e.target.checked; }); };
+$('copy').onclick = async () => { try { await navigator.clipboard.writeText($('json').textContent); $('copied').textContent = 'Copié.'; } catch (e) { $('copied').textContent = 'Copie refusée : sélectionnez le bloc.'; } };
+let curView = 'iso';
+const views = {iso: [-470, 265, -170, 80, -145],   // 3/4 depuis le côté cuisine : canapé et meuble TV face à face
+  side: [-560, 105, -120, 85, -95], front: [0, 115, -620, 95, -80]};
+function setView(v) { if (v === 'bureau') return $('deskView').onclick(); curView = v; const q = views[v], s = Math.max(1, Math.max(derive(p).W, derive(p).sofaW) / 230); cam.position.set(q[0] * s, q[1], q[2] * s); ctl.target.set(0, q[3], q[4]); ctl.update(); }
+document.querySelectorAll('[data-v]').forEach(b => b.onclick = () => setView(b.dataset.v));
+function resize() { const w = box.clientWidth, hh = box.clientHeight; renderer.setSize(w, hh, false); cam.aspect = w / hh; const A = 1.5; cam.fov = cam.aspect >= A ? 34 : Math.min(75, 2 * Math.atan(Math.tan(17 * Math.PI / 180) * A / cam.aspect) * 180 / Math.PI); cam.updateProjectionMatrix(); }
+const ro = new ResizeObserver(resize); ro.observe(box); resize();
+press(); tableC(); deskUI(); tableUI(); wall2UI(); tvUI(); chipsUI(); setView('iso');
+let last = performance.now();
+renderer.setAnimationLoop(t => {
+  const dt = Math.min(0.05, (t - last) / 1000); last = t;
+  tableStep(dt); WS.step(dt);
+  if (desk2Ang !== desk2Tg) { const dl = desk2Tg - desk2Ang; desk2Ang += Math.sign(dl) * Math.min(Math.abs(dl), (reduce ? 1e4 : 75) * dt); }
+  if (deskAng !== deskTg) { const dl = deskTg - deskAng; deskAng += Math.sign(dl) * Math.min(Math.abs(dl), (reduce ? 1e4 : 75) * dt); }
+  const msg = step(dt);
+  deskTint(); tableTint(); tvTint(); $('seq').textContent = msg || {salon: 'Salon : canapé devant l’armoire, dossier, avant d’assise et accoudoirs sortis.', repas: 'Salle à manger : canapé entièrement rentré dans l’armoire.', nuit: 'Nuit : lit posé bas, entièrement devant l’armoire ; le canapé est rangé derrière.'}[mode];
+  const R = sync(); const depth = dims(R); readouts(R, depth); ctl.update(); mUpdate(); renderer.render(scene, cam);
+  const w = box.clientWidth, hh = box.clientHeight;
+  anchors.forEach(([v, txt], i) => { const q = v.clone().project(cam); labels[i].textContent = txt; labels[i].style.left = (q.x * .5 + .5) * w + 'px'; labels[i].style.top = (-q.y * .5 + .5) * hh + 'px'; labels[i].style.visibility = q.z < 1 && txt ? 'visible' : 'hidden'; });
+});
+// ---------- outil de mesure : deux meubles (ou meuble / mur) → distances ----------
+let mOn = false, mDown = null, mSel = [];
+const mG = new THREE.Group(); mG.renderOrder = 20; scene.add(mG);
+const mLbls = [0, 1, 2, 3, 4].map(i => { const e = document.createElement('div'); e.className = 'lbl m' + (i ? ' s' : ''); e.style.visibility = 'hidden'; box.appendChild(e); return e; });
+const mMat = {main: new THREE.LineBasicMaterial({color: 0xc4572a, depthTest: false, transparent: true}), axis: new THREE.LineDashedMaterial({color: 0x4f6b57, dashSize: 4, gapSize: 3, depthTest: false, transparent: true}),
+  box: new THREE.LineBasicMaterial({color: 0xc4572a, depthTest: false, transparent: true, opacity: .75})};
+const MOBJ = {armoire: 'l’armoire-lit', canape: 'le canapé', piano: 'le piano', bureau: 'le bureau rabattable', cuisine: 'la table de cuisine', table: 'la table Levante', tv: 'le meuble TV', four: 'le four', fenetre: 'la fenêtre', radiateur: 'le radiateur', rangement: 'le rangement mural'};
+const MWALL = {armoire: 'le mur de l’armoire', face: 'le mur d’en face', gauche: 'le mur de la fenêtre', droite: 'le mur côté cuisine'};
+function mObjOf(g) { if (g === 'canape') return 'canape'; if (g === 'piece') return 'piano'; if (g.startsWith('bureau2')) return 'cuisine'; if (g.startsWith('bureau')) return 'bureau';
+  if (g === 'meuble' || g === 'lit' || g === 'meca') return 'armoire'; if (g === 'four') return 'four'; return null; }
+function mRoots(key) { if (key === 'rangement') return [WS.root, WS.xroot]; if (key === 'table') return [levRoot]; if (key === 'tv') return [tvRoot]; if (key === 'fenetre') return [winG]; if (key === 'radiateur') return [radG];
+  return Object.keys(meshes).filter(k => mObjOf(groupOf[k] || '') === key).map(k => meshes[k].obj); }
+function mPick(e) { setRay(e); const roots = [...Object.values(meshes).map(m => m.obj), levRoot, tvRoot, winG, radG, WS.root, WS.xroot].filter(o => o.visible); let sel = null;
+  for (const h of ray.intersectObjects(roots, true)) { let o = h.object, ok = true; for (let a = o; a; a = a.parent) if (!a.visible) ok = false; if (!ok) continue;
+    let key = null; for (let a = o; a && !key; a = a.parent) { if (a === levRoot) key = 'table'; else if (a === tvRoot) key = 'tv'; else if (a === winG) key = 'fenetre'; else if (a === radG) key = 'radiateur'; else if (a === WS.root || a === WS.xroot) key = 'rangement'; else if (a.userData.part) key = mObjOf(groupOf[a.userData.part] || ''); }
+    if (key) { sel = {kind: 'obj', key}; break; } }
+  if (!sel) { const w = wallHit(e); if (w) sel = {kind: 'wall', key: w.key}; }
+  if (!sel) return;
+  if (mSel.length >= 2) mSel = [];
+  if (mSel.length === 1 && mSel[0].kind === sel.kind && mSel[0].key === sel.key) return;   // même objet : on attend le second
+  mSel.push(sel); }
+// boîtes : 8 coins (repère pièce : x, y, z) de chaque maillage visible, d'après sa géométrie réelle
+function mBoxes(key) { const out = [], v = new THREE.Vector3();
+  for (const r of mRoots(key)) { if (!r.visible) continue; r.traverse(o => { if (!o.isMesh || !o.geometry) return; for (let a = o; a; a = a.parent) if (!a.visible) return;
+    if (o.material && o.material.isMeshBasicMaterial && o.parent === winG) return;   // ciel derrière la vitre
+    const g = o.geometry; if (!g.boundingBox) g.computeBoundingBox(); const b = g.boundingBox, C = [];
+    for (const x of [b.min.x, b.max.x]) for (const y of [b.min.y, b.max.y]) for (const z of [b.min.z, b.max.z]) { v.set(x, y, z).applyMatrix4(o.matrixWorld); C.push([v.x, -v.z, v.y]); }
+    out.push(C); }); }
+  return out; }
+function hull(P) { const p = P.map(q => [q[0], q[1]]).sort((a, b) => a[0] - b[0] || a[1] - b[1]); if (p.length < 3) return p; const cr = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]), lo = [], up = [];
+  for (const q of p) { while (lo.length >= 2 && cr(lo[lo.length - 2], lo[lo.length - 1], q) <= 1e-9) lo.pop(); lo.push(q); }
+  for (let i = p.length - 1; i >= 0; i--) { const q = p[i]; while (up.length >= 2 && cr(up[up.length - 2], up[up.length - 1], q) <= 1e-9) up.pop(); up.push(q); }
+  up.pop(); lo.pop(); return lo.concat(up); }
+function segPt(a, b, q) { const dx = b[0] - a[0], dy = b[1] - a[1], L = dx * dx + dy * dy; let t = L ? ((q[0] - a[0]) * dx + (q[1] - a[1]) * dy) / L : 0; t = Math.max(0, Math.min(1, t)); return [a[0] + t * dx, a[1] + t * dy]; }
+function polySep(A, B) { for (const P of [A, B]) for (let i = 0; i < P.length; i++) { const a = P[i], b = P[(i + 1) % P.length], n = [b[1] - a[1], a[0] - b[0]];
+    let a0 = 1e9, a1 = -1e9, b0 = 1e9, b1 = -1e9; for (const q of A) { const d = q[0] * n[0] + q[1] * n[1]; a0 = Math.min(a0, d); a1 = Math.max(a1, d); } for (const q of B) { const d = q[0] * n[0] + q[1] * n[1]; b0 = Math.min(b0, d); b1 = Math.max(b1, d); }
+    if (a1 < b0 - 1e-9 || b1 < a0 - 1e-9) return true; } return false; }
+function polyDist(A, B) {   // plus courte distance entre deux polygones convexes (vue de dessus) et points correspondants
+  if (A.length > 2 && B.length > 2 && !polySep(A, B)) { const cA = A.reduce((s, q) => [s[0] + q[0] / A.length, s[1] + q[1] / A.length], [0, 0]), cB = B.reduce((s, q) => [s[0] + q[0] / B.length, s[1] + q[1] / B.length], [0, 0]), m = [(cA[0] + cB[0]) / 2, (cA[1] + cB[1]) / 2]; return {d: 0, a: m, b: m}; }
+  let best = {d: 1e9};
+  for (const [P, Q, sw] of [[A, B, false], [B, A, true]]) for (const q of P) for (let i = 0; i < Q.length; i++) { const r = segPt(Q[i], Q[(i + 1) % Q.length], q), d = Math.hypot(q[0] - r[0], q[1] - r[1]);
+    if (d < best.d) best = sw ? {d, a: r, b: q} : {d, a: q, b: r}; }
+  return best; }
+function zGap(a0, a1, b0, b1) { if (a1 < b0) return [b0 - a1, a1, b0]; if (b1 < a0) return [a0 - b1, a0, b1]; const m = (Math.max(a0, b0) + Math.min(a1, b1)) / 2; return [0, m, m]; }
+function mMeasure() {
+  const [A, B] = mSel, d = derive(p), res = {lines: [], items: []};
+  const objBoxes = s => mBoxes(s.key).map(C => ({C, h: hull(C), z0: Math.min(...C.map(c => c[2])), z1: Math.max(...C.map(c => c[2]))}));
+  const aabb = Bx => { const lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9]; for (const b of Bx) for (const c of b.C) for (let k = 0; k < 3; k++) { lo[k] = Math.min(lo[k], c[k]); hi[k] = Math.max(hi[k], c[k]); } return {lo, hi}; };
+  const name = s => s.kind === 'wall' ? MWALL[s.key] : MOBJ[s.key];
+  if (A.kind === 'wall' && B.kind === 'wall') { const FA = wallFrame(p, d, A.key), FB = wallFrame(p, d, B.key), par = Math.abs(FA.n[0] * FB.n[0] + FA.n[1] * FB.n[1]) > .99;
+    if (par) { const dist = Math.abs((FB.O[0] - FA.O[0]) * FA.n[0] + (FB.O[1] - FA.O[1]) * FA.n[1]), z = 120, m = FA.len / 2, P0 = [FA.O[0] + FA.e[0] * m, FA.O[1] + FA.e[1] * m];
+      res.lines.push({a: [...P0, z], b: [P0[0] + FA.n[0] * dist, P0[1] + FA.n[1] * dist, z], txt: `${fmt(dist)} cm`}); res.items.push(`Entre les deux murs : <b>${fmt(dist)} cm</b>`); }
+    else res.items.push('Ces deux murs se touchent : ils forment un angle de la pièce.'); return res; }
+  if (A.kind === 'wall' || B.kind === 'wall') { const W = A.kind === 'wall' ? A : B, O = A.kind === 'wall' ? B : A, F = wallFrame(p, d, W.key), Bx = objBoxes(O); if (!Bx.length) return null;
+    let best = null, far = -1e9; for (const b of Bx) for (const c of b.C) { const t = (c[0] - F.O[0]) * F.n[0] + (c[1] - F.O[1]) * F.n[1]; if (!best || t < best.t) best = {t, c}; far = Math.max(far, t); }
+    const t = Math.max(0, best.t), foot = [best.c[0] - F.n[0] * best.t, best.c[1] - F.n[1] * best.t, best.c[2]];
+    res.lines.push({a: best.c, b: foot, txt: `${fmt(t)} cm`}); res.items.push(`Du mur au point le plus proche : <b>${fmt(t)} cm</b>`, `Du mur au point le plus éloigné : ${fmt(far)} cm`);
+    res.boxes = [aabb(Bx)]; return res; }
+  const BA = objBoxes(A), BB = objBoxes(B); if (!BA.length || !BB.length) return null;
+  let best = null;
+  for (const a of BA) for (const b of BB) { const pd = polyDist(a.h, b.h), [gz, za, zb] = zGap(a.z0, a.z1, b.z0, b.z1), dd = Math.hypot(pd.d, gz); if (!best || dd < best.d) best = {d: dd, pd, gz, a: [...pd.a, za], b: [...pd.b, zb]}; }
+  const ra = aabb(BA), rb = aabb(BB);
+  res.boxes = [ra, rb];
+  res.lines.push({a: best.a, b: best.b, txt: best.d < .05 ? 'se touchent' : `${fmt(best.d)} cm`});
+  res.items.push(best.d < .05 ? '<b>Ils se touchent</b> (ou se chevauchent).' : `Plus courte distance : <b>${fmt(best.d)} cm</b>` + (best.gz > .05 && best.pd.d > .05 ? ` (${fmt(best.pd.d)} au sol, ${fmt(best.gz)} en hauteur)` : best.gz > .05 ? ' (en hauteur : l’un est au-dessus de l’autre)' : ''));
+  // distances « en face » : entre deux pièces qui se font face dans un sens (recouvrement dans l'autre sens et en hauteur), mesurées tout droit
+  const bb = b => { const lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9]; for (const c of b.C) for (let k = 0; k < 3; k++) { lo[k] = Math.min(lo[k], c[k]); hi[k] = Math.max(hi[k], c[k]); } return {lo, hi}; };
+  const AA = BA.map(bb), AB = BB.map(bb), ax = {};
+  for (const a of AA) for (const b of AB) for (const k of [0, 1]) { const o = 1 - k, ol = Math.min(a.hi[o], b.hi[o]) - Math.max(a.lo[o], b.lo[o]), oz = Math.min(a.hi[2], b.hi[2]) - Math.max(a.lo[2], b.lo[2]); if (ol <= .5) continue;
+    const g = Math.max(b.lo[k] - a.hi[k], a.lo[k] - b.hi[k]); if (g < 0) continue; const score = g + (oz > 0 ? 0 : 1e5);   // de préférence à la même hauteur
+    if (!ax[k] || score < ax[k].score) { const e0 = a.hi[k] <= b.lo[k] ? a.hi[k] : b.hi[k], e1 = a.hi[k] <= b.lo[k] ? b.lo[k] : a.lo[k], m = (Math.max(a.lo[o], b.lo[o]) + Math.min(a.hi[o], b.hi[o])) / 2, z = oz > 0 ? (Math.max(a.lo[2], b.lo[2]) + Math.min(a.hi[2], b.hi[2])) / 2 : (a.lo[2] + a.hi[2]) / 2;
+      const P0 = [0, 0, z], P1 = [0, 0, z]; P0[k] = e0; P1[k] = e1; P0[o] = P1[o] = m; ax[k] = {g, score, a: P0, b: P1, sameZ: oz > 0}; } }
+  const AXN = ['dans le sens du mur de l’armoire (gauche ↔ droite)', 'dans le sens armoire ↔ mur d’en face'];
+  for (const k of [1, 0]) { const r = ax[k]; if (!r || r.g < best.d - .5) continue;   // boîtes de pièces tournées : jamais moins que la plus courte distance if (Math.abs(r.g - best.d) > 1) res.lines.push({a: r.a, b: r.b, txt: `${fmt(r.g)}`, axis: true});
+    res.items.push(`En face, tout droit ${AXN[k]} : <b>${fmt(r.g)} cm</b>${r.sameZ ? '' : ' (pas à la même hauteur)'}`); }
+  if (!ax[0] && !ax[1]) res.items.push('Ils ne sont en face l’un de l’autre dans aucun sens (en biais).');
+  const ca = [(ra.lo[0] + ra.hi[0]) / 2, (ra.lo[1] + ra.hi[1]) / 2], cb = [(rb.lo[0] + rb.hi[0]) / 2, (rb.lo[1] + rb.hi[1]) / 2];
+  res.items.push(`Entre les centres (vue de dessus) : ${fmt(Math.hypot(ca[0] - cb[0], ca[1] - cb[1]))} cm`);
+  return res; }
+let mKey = '';
+function mUpdate() {
+  if (!mOn) { if (mG.children.length) { while (mG.children.length) { const o = mG.children.pop(); o.geometry.dispose(); } } mLbls.forEach(l => l.style.visibility = 'hidden'); return; }
+  scene.updateMatrixWorld(true);
+  const pan = $('mPanel'), name = s => s.kind === 'wall' ? MWALL[s.key] : MOBJ[s.key];
+  while (mG.children.length) { const o = mG.children.pop(); o.geometry.dispose(); }
+  const lbl = [];
+  const line = (a, b, mat) => { const g = new THREE.BufferGeometry().setFromPoints([V(...a), V(...b)]), l = new THREE.Line(g, mat); if (mat.isLineDashedMaterial) l.computeLineDistances(); l.renderOrder = 20; mG.add(l); };
+  const boxLines = r => { const g = new THREE.BoxGeometry(r.hi[0] - r.lo[0], r.hi[2] - r.lo[2], r.hi[1] - r.lo[1]), e = new THREE.LineSegments(new THREE.EdgesGeometry(g), mMat.box); g.dispose(); e.position.copy(V((r.lo[0] + r.hi[0]) / 2, (r.lo[1] + r.hi[1]) / 2, (r.lo[2] + r.hi[2]) / 2)); e.renderOrder = 20; mG.add(e); };
+  let html;
+  if (mSel.length < 2) { for (const s of mSel) if (s.kind === 'obj') { const Bx = mBoxes(s.key); if (Bx.length) { const lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9]; for (const C of Bx) for (const c of C) for (let k = 0; k < 3; k++) { lo[k] = Math.min(lo[k], c[k]); hi[k] = Math.max(hi[k], c[k]); } boxLines({lo, hi}); } }
+    html = mSel.length ? `<b>1 / 2</b> ${name(mSel[0])} — cliquez sur un second meuble (ou un mur).` : '<b>Mesure</b> — cliquez sur un premier meuble (ou un mur).'; }
+  else { const r = mMeasure();
+    if (!r) html = '<b>Mesure</b> — un des deux éléments n’est plus visible. Cliquez sur deux meubles.';
+    else { (r.boxes || []).forEach(boxLines); r.lines.forEach((L, i) => { line(L.a, L.b, L.axis ? mMat.axis : mMat.main); lbl.push([V((L.a[0] + L.b[0]) / 2, (L.a[1] + L.b[1]) / 2, (L.a[2] + L.b[2]) / 2 + (L.axis ? 3 : 6)), L.txt]); });
+      html = `<b>${name(mSel[0])[0].toUpperCase() + name(mSel[0]).slice(1)} ↔ ${name(mSel[1])}</b><ul>${r.items.map(t => `<li>${t}</li>`).join('')}</ul><span class="note">Un autre clic recommence une mesure.</span>`; } }
+  if (pan.innerHTML !== html) pan.innerHTML = html;
+  const w = box.clientWidth, hh = box.clientHeight;
+  mLbls.forEach((l, i) => { const a = lbl[i]; if (!a) { l.style.visibility = 'hidden'; return; } const q = a[0].clone().project(cam); if (l.textContent !== a[1]) l.textContent = a[1]; l.style.left = (q.x * .5 + .5) * w + 'px'; l.style.top = (-q.y * .5 + .5) * hh + 'px'; l.style.visibility = q.z < 1 ? 'visible' : 'hidden'; });
+}
+$('mBtn').onclick = () => { mOn = !mOn; mSel = []; mDown = null; $('mBtn').setAttribute('aria-pressed', String(mOn)); $('mPanel').hidden = !mOn; document.querySelector('.hint').style.display = mOn ? 'none' : ''; cv.style.cursor = mOn ? 'crosshair' : ''; };
+// ---------- rangement mural (mur d'en face) + prolongement (mur de la fenêtre) ----------
+// Repris du fichier « Modélisation rangement mural ajout télé » (même repère : x le long du mur depuis l'angle côté cuisine, y en hauteur, z vers la pièce).
+// Changements : colonne A supprimée et B ramenée à 40 cm (60 cm libres devant la porte d'entrée) ; colonne E, meuble suspendu — les 35 cm de droite ont une façade fixe (portes sur 75 cm), sinon la porte de droite heurterait le bureau rabattable.
+const WS = (() => {
+  const W = 375, H = 260, D = 35, T = 1.8, ZC = D - T, TOPY = 258;
+  const PAL = {sauge: {n: 'Sauge & terracotta', ext: '#a3b296', int: '#d38c6b', hd: '#4c5746'}, ardoise: {n: 'Ardoise & corail', ext: '#5b7087', int: '#df726e', hd: '#2c3947'}, chene: {n: 'Blanc & chêne', ext: '#efece6', int: '#c8a276', hd: '#8a857c'}};
+  const COLS = [
+    {id: 'B', x: 60, w: 40, cells: [
+      {y0: 8, y1: 216, f: 'door', name: 'Porte dressing, double penderie', desc: 'Deux tringles de face superposées pour les vêtements courts, et deux tiroirs intérieurs en bas. Colonne ramenée à 40 cm pour laisser 60 cm libres devant la porte d’entrée.', cap: '≈ 7 chemises + 3 vestes', in: [{k: 'dr', h: 18, it: 'socks', name: 'Tiroir intérieur', desc: 'Chaussettes et sous-vêtements.'}, {k: 'dr', h: 18, it: 'tees', name: 'Tiroir intérieur', desc: 'T-shirts pliés à plat.', cap: '≈ 6 t-shirts'}, {k: 'rail', g: 'jacket', h: 84}, {k: 'rail', g: 'short'}]},
+      {y0: 216, y1: 258, f: 'door', name: 'Coffre haut', desc: 'Linge de saison en boîtes.', cap: '1 boîte', in: [{k: 'boxes'}]}]},
+    {id: 'C', x: 100, w: 75, gapR: 1, cells: [
+      {y0: 8, y1: 32, f: 'drawer', it: 'socks', name: 'Tiroir', desc: 'Petites pièces : chaussettes, sous-vêtements, accessoires.'},
+      {y0: 32, y1: 60, f: 'drawer', it: 'pulls', name: 'Grand tiroir', desc: 'Pulls, jeans ou t-shirts pliés.', cap: '≈ 8 à 10 pulls'},
+      {y0: 60, y1: 148, f: 'tv'},
+      {y0: 148, y1: 216, f: 'double', name: 'Étagères linge plié', desc: 'Trois niveaux pour pulls, jeans et sweats.', cap: '≈ 2 piles par niveau', in: [{k: 'folded', h: 21}, {k: 'folded', h: 21}, {k: 'folded'}]},
+      {y0: 216, y1: 258, f: 'double', name: 'Coffre haut', desc: 'Rangement d’appoint.', in: [{k: 'boxes'}]}]},
+    {id: 'D', x: 175, w: 90, gapL: 1, cells: [
+      {y0: 8, y1: 60, f: 'double', name: 'Placard bas', desc: 'Chaussures en bas, linge de maison au-dessus.', cap: '≈ 3 paires, 2 piles de linge', in: [{k: 'shoes', h: 18}, {k: 'towels'}]},
+      {y0: 60, y1: 148, f: 'tv'},
+      {y0: 148, y1: 186, f: 'open', set: 2, split: 40, name: 'Niche double', desc: 'Deux cases ouvertes côte à côte, juste au-dessus de la télé.'},
+      {y0: 186, y1: 216, f: 'double', name: 'Bibliothèque fermée', desc: 'Livres et classeurs (≈ 29 cm de profondeur).', in: [{k: 'books'}]},
+      {y0: 216, y1: 258, f: 'double', name: 'Coffre haut', desc: 'Archives, boîtes.', in: [{k: 'boxes'}]}]},
+    {id: 'E', x: 265, w: 110, cells: [
+      {y0: 95, y1: 160, f: 'open', recess: 5, wide: true, name: 'Niche au-dessus du radiateur', desc: 'Niche ouverte (ancien meuble suspendu), 23 cm au-dessus du radiateur. Ses chants sont en retrait de 5 cm sur les façades : rien ne dépasse à côté du bureau, et plus de porte qui le heurte en s’ouvrant. Objets qui ne craignent pas la chaleur (livres, céramique).'},
+      {y0: 160, y1: 216, f: 'double', name: 'Placard (anciennes niches)', desc: 'Deux portes : celle de droite a sa charnière côté angle et s’ouvre vers le mur de la fenêtre, au-dessus de la tête quand on est assis au bureau. Une étagère.', cap: '≈ une rangée de livres + 2 boîtes', in: [{k: 'books', h: 25}, {k: 'boxes'}]},
+      {y0: 216, y1: 258, f: 'double', name: 'Coffre haut', desc: 'Rangement d’appoint.', in: [{k: 'boxes'}]}]}
+  ];
+  const TV = {x0: 100, x1: 265, y0: 60, y1: 148, w: 123.4, h: 71.9, d: 8.3, lift: 6.8, feet: 107.9, fd: 26.9, shelf: 2.5};
+
+  const mat = (c, r = .7, o = {}) => new THREE.MeshStandardMaterial(Object.assign({color: c, roughness: r}, o));
+  const M = {ext: mat('#fff', .48), int: mat('#fff', .75, {side: THREE.BackSide}), intF: mat('#fff', .75), hd: mat('#333', .4, {metalness: .3}), plinth: mat('#fff', .8), metal: mat('#b9b7b1', .3, {metalness: .8}),
+    tvBody: mat('#1b1b1c', .45, {metalness: .2}), spk: mat('#1d1d1f', .5), spkCone: mat('#2c2c2f', .85), spkRub: mat('#0d0d0e', .9), spkDome: mat('#3b3b3e', .55), tvScr: new THREE.MeshPhysicalMaterial({color: 0x08090b, roughness: .08, metalness: .2, clearcoat: 1, clearcoatRoughness: .05}),
+    kraft: mat('#c7a57c', .9), paper: mat('#f4efe4', .9), dark: mat('#2b2a28', .6), pot: mat('#ece5d8', .8), leaf: mat('#5f7d55', .8), leaf2: mat('#7b9a68', .8), wood: mat('#b98d5e', .7)};
+  const TEX = ['#5c6f8a', '#d9d2c3', '#8a5a4a', '#3f4a3c', '#c9b48f', '#a3b0b8', '#6b4f63', '#ece6db', '#b86f52', '#2f3540'].map(c => mat(c, .95));
+  const SHOE = ['#2e2b28', '#c8b9a2', '#7a4b36', '#f1eee8', '#4d5a66'].map(c => mat(c, .7));
+  const G = {box: new THREE.BoxGeometry(1, 1, 1), cyl: new THREE.CylinderGeometry(1, 1, 1, 20), pot: new THREE.CylinderGeometry(1, .78, 1, 24), sph: new THREE.SphereGeometry(1, 16, 12)};
+  const edgeGeo = new THREE.EdgesGeometry(G.box), edgeMat = new THREE.LineBasicMaterial({color: 0x1b1a18, transparent: true, opacity: .3});
+  const E = {edge: 1}, NS = {cast: false};
+  let seed = 7; const R = () => (seed = seed * 16807 % 2147483647) / 2147483647, pick = a => a[Math.floor(R() * a.length)];
+  function box(par, x0, x1, y0, y1, z0, z1, m, o = {}) { const b = new THREE.Mesh(G.box, m); b.scale.set(x1 - x0, y1 - y0, z1 - z0); b.position.set((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2);
+    b.castShadow = o.cast !== false; b.receiveShadow = true; if (o.edge) b.add(new THREE.LineSegments(edgeGeo, edgeMat)); par.add(b); return b; }
+  function solid(par, g, m, x, y, z, sx, sy, sz) { const b = new THREE.Mesh(g, m); b.position.set(x, y, z); b.scale.set(sx, sy, sz); b.castShadow = b.receiveShadow = true; par.add(b); return b; }
+  const root = new THREE.Group(), xroot = new THREE.Group(); scene.add(root, xroot);
+  const ops = [], picks = [];
+  const mkOp = (kind, info) => { const o = {kind, info, t: 0, to: 0, parts: [], inner: null, kids: [], parent: null}; ops.push(o); return o; };
+  const reg = (m, ref) => { m.userData.ref = ref; picks.push(m); };
+  const lining = (par, b) => box(par, b.x0 + .03, b.x1 - .03, b.y0 + .03, b.y1 - .03, .63, ZC, M.int, NS);
+  function shoes(par, b) { const n = Math.max(1, Math.floor((b.x1 - b.x0 + 3) / 23)), st = b.x0 + ((b.x1 - b.x0) - (n * 20 + (n - 1) * 3)) / 2;
+    for (let i = 0; i < n; i++) { const m = pick(SHOE); for (let k = 0; k < 2; k++) { const x = st + i * 23 + k * 10.6; box(par, x, x + 9, b.y0, b.y0 + 1.5, 3, 30, M.dark); box(par, x + .3, x + 8.7, b.y0 + 1.5, b.y0 + 7.5, 3.5, 17, m); box(par, x + .3, x + 8.7, b.y0 + 1.5, b.y0 + 4.8, 17, 29.5, m); } } }
+  function crates(par, b) { const bh = Math.min(b.y1 - b.y0 - 5, 22), n = Math.max(1, Math.floor((b.x1 - b.x0 + 2) / 33)), st = b.x0 + ((b.x1 - b.x0) - (n * 30 + (n - 1) * 3)) / 2;
+    for (let i = 0; i < n; i++) { const x = st + i * 33; box(par, x, x + 30, b.y0, b.y0 + bh, 2.5, 30.5, M.kraft, E); box(par, x + 9, x + 21, b.y0 + bh * .55, b.y0 + bh * .55 + 4.5, 30.5, 30.62, M.paper, NS); } }
+  function books(par, x0, x1, y0, h) { let x = x0; while (x < x1 - 3) { const w = 1.8 + R() * 2.6, bh = Math.min(h, 17 + R() * 9), d = 15 + R() * 6; box(par, x, x + w, y0, y0 + bh, 28 - d, 28, pick(TEX)); x += w + .12; if (R() < .08) x += 5; } }
+  function folded(par, b) { const n = Math.max(1, Math.floor((b.x1 - b.x0 + 2) / 31)), st = b.x0 + ((b.x1 - b.x0) - (n * 29 + (n - 1) * 2)) / 2, hh = Math.min(b.y1 - b.y0 - 3, 20);
+    for (let i = 0; i < n; i++) { let y = b.y0; const x = st + i * 31; while (y < b.y0 + hh - 3) { const t = 2.6 + R() * 1.6; box(par, x + R(), x + 29 - R(), y, y + t, 4, 29, pick(TEX), NS); y += t; } } }
+  function rail(par, b) { const cx = (b.x0 + b.x1) / 2, ry = b.y1 - 4.2;
+    box(par, cx - 2, cx + 2, b.y1 - 1.4, b.y1, 2, 31, M.metal); box(par, cx - .35, cx + .35, ry, b.y1 - 1.4, 5, 5.7, M.metal); box(par, cx - .35, cx + .35, ry, b.y1 - 1.4, 27.5, 28.2, M.metal);
+    solid(par, G.cyl, M.metal, cx, ry, 17, .7, 28, .7).rotation.x = Math.PI / 2; solid(par, G.sph, M.metal, cx, ry, 31, 1.1, 1.1, 1.1);
+    const n = 5, L = b.y1 - b.y0 - 10; for (let i = 0; i < n; i++) { const z = 6 + i * 5, c = pick(TEX), hgt = Math.min(L, 60 + R() * 30); box(par, cx - 20 + R() * 2, cx + 20 - R() * 2, ry - 2 - hgt, ry - 2, z, z + 1.8, c, NS); } }
+  function plant(par, x, y, z, s) { solid(par, G.pot, M.pot, x, y + 4.5 * s, z, 4.8 * s, 9 * s, 4.8 * s);
+    for (let i = 0; i < 9; i++) { const q = new THREE.Group(); q.position.set(x, y + 8.5 * s, z); q.rotation.y = i * .7 + R(); const h = new THREE.Group(); h.rotation.z = .2 + R() * .65; q.add(h); par.add(q); solid(h, G.sph, i % 2 ? M.leaf : M.leaf2, 0, 7 * s, 0, 2.2 * s, 7.5 * s, .5 * s); } }
+  function deco(par, set, i, b) { const cx = (b.x0 + b.x1) / 2, y = b.y0;
+    if (set === 2 && i === 0) { const v = new THREE.Mesh(new THREE.LatheGeometry([[0, 0], [3.2, 0], [5.6, 6], [4.6, 12], [2, 16], [2.7, 19]].map(q => new THREE.Vector2(q[0], q[1])), 24), M.pot); v.position.set(cx, y, 17); v.castShadow = true; par.add(v);
+      [-.28, .05, .33].forEach(a => { const h = new THREE.Group(); h.position.set(cx, y + 17, 17); h.rotation.z = a; par.add(h); solid(h, G.cyl, M.wood, 0, 7.5, 0, .22, 15, .22); }); }
+    if (set === 2 && i === 1) { const f = new THREE.Group(); f.position.set(cx, y, 8); f.rotation.x = -.12; par.add(f); box(f, -13, 13, 0, 30, 0, 1.4, M.dark); box(f, -10.5, 10.5, 2.5, 27.5, 1.4, 1.5, M.paper, NS); solid(par, G.sph, M.pot, cx + 9, y + 2, 24, 5, 2, 5); }
+    if (set === 3 && i === 0) plant(par, cx, y, 17, 1.4);
+    if (set === 3 && i === 1) { books(par, b.x0 + 2, b.x1 - 14, y, 34); solid(par, G.sph, M.pot, b.x1 - 7, y + 2.4, 19, 5, 2.4, 5); } }
+  function drawerBody(g, x0, x1, y0, y1, zf) { box(g, x0, x1, y0, y0 + 1, 2, zf, M.intF); box(g, x0, x0 + 1.2, y0 + 1, y1, 2, zf, M.intF, E); box(g, x1 - 1.2, x1, y0 + 1, y1, 2, zf, M.intF, E); box(g, x0 + 1.2, x1 - 1.2, y0 + 1, y1, 2, 3.2, M.intF); }
+  function bays(par, list, b, owner) {
+    const sh = i => i && !(list[i].k === 'dr' && list[i - 1].k === 'dr'), used = list.reduce((s, x, i) => s + (x.h || 0) + (sh(i) ? T : 0), 0), rest = b.y1 - b.y0 - used; let y = b.y0;
+    list.forEach((it, i) => {
+      if (sh(i)) { box(par, b.x0, b.x1, y, y + T, .6, ZC - 1, M.intF, E); y += T; }
+      const h = it.h || rest, bb = {x0: b.x0, x1: b.x1, y0: y, y1: y + h}; y += h;
+      if (it.k === 'rail') rail(par, bb); else if (it.k === 'shoes') shoes(par, bb); else if (it.k === 'boxes') crates(par, bb); else if (it.k === 'books') books(par, bb.x0 + 1.5, bb.x1 - 1.5, bb.y0, h - 3);
+      else if (it.k === 'folded' || it.k === 'towels') folded(par, bb);
+      else if (it.k === 'dr') { const op = mkOp('drawer', {name: it.name, desc: it.desc, cap: it.cap, dims: `${Math.round(b.x1 - b.x0 - 3)} × ${h} × 30 cm · derrière la porte`}); op.parent = owner; owner.kids.push(op);
+        const g = new THREE.Group(); par.add(g); const ref = {op}, cx = (b.x0 + b.x1) / 2;
+        reg(box(g, bb.x0 + 1.5, bb.x1 - 1.5, bb.y0 + .4, bb.y1 - .4, ZC - 2.6, ZC - .8, M.ext, E), ref); box(g, cx - 6, cx + 6, bb.y1 - 2.4, bb.y1 - .4, ZC - .8, ZC - .68, M.hd, NS);
+        drawerBody(g, bb.x0 + 2.7, bb.x1 - 2.7, bb.y0 + 1.2, bb.y1 - 5, ZC - 2.6); op.parts.push({g, d: 25}); } }); }
+  const handleY = c => c.y0 >= 200 ? c.y0 + 8 : c.y1 <= 130 ? c.y1 - 9 : Math.max(c.y0 + 9, Math.min(105, c.y1 - 9));
+  function buildCols(par, cols, where) {
+    for (const col of cols) {
+      const x0 = col.x, x1 = col.x + col.w, bot = col.cells[0].y0, n = col.cells.length;
+      const side = (xa, xb, gap) => { if (gap) { box(par, xa, xb, bot, TV.y0 + .9, 0, ZC, M.ext, E); box(par, xa, xb, TV.y1 - .9, TOPY, 0, ZC, M.ext, E); } else box(par, xa, xb, bot, TOPY, 0, ZC, M.ext, E); };
+      const rc = col.cells[0].recess || 0;
+      if (rc) { for (const [xa, xb] of [[x0, x0 + T], [x1 - T, x1]]) { box(par, xa, xb, bot, col.cells[0].y1, 0, ZC - rc, M.ext, E); box(par, xa, xb, col.cells[0].y1, TOPY, 0, ZC, M.ext, E); } }   // chants en retrait au niveau de la niche
+      else { side(x0, x0 + T, col.gapL); side(x1 - T, x1, col.gapR); }
+      box(par, x0 + T, x1 - T, bot, TOPY, 0, .6, M.ext);
+      box(par, x0 + T, x1 - T, TOPY - T, TOPY, .6, ZC, M.ext, E);
+      if (bot === 8) box(par, x0, x1, 0, 8, 0, ZC - 3, M.plinth);
+      col.cells.forEach((c, i) => {
+        seed = (col.id.charCodeAt(0) * 131 + i * 977) % 2147483646 + 1; const fixR = c.fixR || 0, fx = x1 - fixR;   // fx : fin des façades ouvrantes
+        box(par, x0 + T, x1 - T, i ? c.y0 - .9 : c.y0, i ? c.y0 + .9 : c.y0 + T, .6, ZC - (i ? 0 : c.recess || 0), M.ext, E);
+        const cav = {x0: x0 + T, x1: x1 - T, y0: i ? c.y0 + .9 : c.y0 + T, y1: i === n - 1 ? TOPY - T : c.y1 - .9};
+        c.dims = `${where} ${col.id} · ${fixR ? `${fx - x0} (+ ${fixR} de façade fixe)` : col.w} × ${c.y1 - c.y0} × 35 cm · à ${c.y0} cm du sol`;
+        if (fixR && c.f !== 'tv') reg(box(par, fx + .15, x1 - .2, c.y0 + .2, c.y1 - .2, ZC, D, M.ext, E), {info: {name: 'Façade fixe (angle)', dims: `${fixR} × ${c.y1 - c.y0} cm · colonne ${col.id}`, desc: 'La façade ne s’ouvre pas : une porte charnière dans l’angle heurterait le bureau rabattable. La place derrière est accessible par l’intérieur.'}});
+        if (c.f === 'open') {
+          const vx1 = fixR ? fx - .9 : cav.x1, parts = c.split ? [[cav.x0, cav.x0 + c.split - .9], [cav.x0 + c.split + .9, vx1]] : [[cav.x0, vx1]], ref = {info: c};
+          if (fixR) box(par, fx - .9, fx + .9, cav.y0, cav.y1, .6, ZC, M.ext, E);   // séparation niche / angle
+          if (c.split) box(par, cav.x0 + c.split - .9, cav.x0 + c.split + .9, cav.y0, cav.y1, .6, ZC, M.ext, E);
+          if (c.wide) { const b = {x0: cav.x0, x1: vx1, y0: cav.y0, y1: cav.y1}; reg(box(par, b.x0 + .03, b.x1 - .03, b.y0 + .03, b.y1 - .03, .63, ZC - (c.recess || 0), M.int, NS), ref);   // niche large : livres, vase, cadre
+            deco(par, 3, 1, {x0: b.x0, x1: b.x0 + 52, y0: b.y0, y1: b.y1}); deco(par, 2, 0, {x0: b.x0 + 54, x1: b.x0 + 72, y0: b.y0, y1: b.y1}); deco(par, 2, 1, {x0: b.x0 + 74, x1: b.x1 - 2, y0: b.y0, y1: b.y1}); }
+          else parts.forEach((q, k) => { const b = {x0: q[0], x1: q[1], y0: cav.y0, y1: cav.y1}; reg(lining(par, b), ref); deco(par, c.set, k, b); });
+        } else if (c.f === 'mix') {   // niche à gauche, placard à porte à droite
+          const xs = cav.x0 + c.split; box(par, xs - .9, xs + .9, cav.y0, cav.y1, .6, ZC, M.ext, E);
+          const bn = {x0: cav.x0, x1: xs - .9, y0: cav.y0, y1: cav.y1}; reg(lining(par, bn), {info: c}); deco(par, 3, 0, bn);
+          const dc = {...c.door, y0: c.y0, y1: c.y1, dims: `Colonne ${col.id} · ${fmt(x1 - xs)} × ${c.y1 - c.y0} × 35 cm · à ${c.y0} cm du sol`}, op = mkOp('door', dc), inner = new THREE.Group(), ref = {op}, bd = {x0: xs + .9, x1: cav.x1, y0: cav.y0, y1: cav.y1};
+          par.add(inner); op.inner = inner; inner.visible = false; lining(inner, bd); bays(inner, dc.in, bd, op);
+          const g = new THREE.Group(), a = xs + .15, b = x1 - .2, w = b - a; g.position.set(b, 0, ZC); par.add(g);
+          reg(box(g, -w, 0, c.y0 + .2, c.y1 - .2, 0, T, M.ext, E), ref); const hy = handleY(c); box(g, -w + 1.8, -w + 2.6, hy - 5, hy + 5, T, T + 1.1, M.hd);
+          op.parts.push({g, s: 1, a: 95 * Math.PI / 180});
+        } else if (c.f === 'tv') {
+        } else if (c.f === 'drawer') {
+          const op = mkOp('drawer', c), g = new THREE.Group(), ref = {op}, cx = (x0 + x1) / 2; par.add(g); lining(par, cav);
+          reg(box(g, x0 + .2, x1 - .2, c.y0 + .2, c.y1 - .2, ZC, D, M.ext, E), ref); box(g, cx - 8, cx + 8, c.y1 - 3.6, c.y1 - 2.8, D, D + 1.1, M.hd);
+          drawerBody(g, cav.x0 + 1.2, cav.x1 - 1.2, cav.y0 + .6, cav.y1 - 4, ZC); op.parts.push({g, d: 25});
+        } else {
+          const op = mkOp('door', c), inner = new THREE.Group(), ref = {op}; par.add(inner); op.inner = inner; inner.visible = false;
+          lining(inner, cav); bays(inner, c.in, cav, op);
+          const leaf = (a, b, hg, ang) => { const g = new THREE.Group(), w = b - a, L = hg === 'L'; g.position.set(L ? a : b, 0, ZC); par.add(g);
+            reg(box(g, L ? 0 : -w, L ? w : 0, c.y0 + .2, c.y1 - .2, 0, T, M.ext, E), ref); const hy = handleY(c), hx = L ? w - 2.6 : -w + 1.8; box(g, hx, hx + .8, hy - 5, hy + 5, T, T + 1.1, M.hd);
+            op.parts.push({g, s: L ? -1 : 1, a: ang * Math.PI / 180}); };
+          if (c.f === 'door') leaf(x0 + .2, fx - .2, 'L', c.ang || 95); else { const m = (x0 + fx) / 2; leaf(x0 + .2, m - .15, 'L', 88); leaf(m + .15, fx - (fixR ? .15 : .2), 'R', 88); }
+        }
+      });
+    } }
+  // mur d'en face
+  box(root, p.wsX0, W, TOPY, H, 0, ZC - 2.5, M.plinth);
+  buildCols(root, COLS, 'Colonne');
+  { // niche télé (colonnes C et D réunies), télé 55″ sur ses pieds, enceintes Audioengine A2+
+    const cav = {x0: TV.x0 + T, x1: TV.x1 - T, y0: TV.y0 + .9, y1: TV.y1 - .9}, cx = (TV.x0 + TV.x1) / 2, base = TV.y0 - .9 + TV.shelf;
+    reg(lining(root, cav), {info: {name: 'Niche télé', dims: `${Math.round(cav.x1 - cav.x0)} × ${Math.round(cav.y1 - base)} × 33 cm utiles · de ${TV.y0} à ${TV.y1} cm du sol · colonnes C et D réunies`, desc: 'Niche ouverte : les colonnes C et D sont réunies sur cette hauteur. Le fond de niche est un plateau de 25 mm, posé sur le montant C/D du dessous. Les câbles passent par un passe-câble dans le fond du meuble.'}});
+    box(root, cav.x0, cav.x1, TV.y0 - .9, base, .6, ZC, M.ext, E); box(root, cx - 3, cx + 3, base + 8, base + 14, .62, .7, M.dark, NS);
+    const g = new THREE.Group(); root.add(g);
+    const zf = 17.5, z0 = zf - TV.fd / 2, z1 = zf + TV.fd / 2, pz0 = zf - TV.d / 2 + 1, pz1 = pz0 + TV.d, py0 = base + TV.lift, py1 = py0 + TV.h;
+    const tvInfo = {info: {name: 'Télé 55″ sur son pied', dims: `${TV.w} × ${TV.h} × ${TV.d} cm · ${(TV.lift + TV.h).toFixed(1)} cm de haut avec pied · centre de l’écran à ${Math.round(py0 + TV.h / 2)} cm du sol`, desc: 'Gabarit Panasonic TX-55MX800E (même format que la LX800) : deux pieds écartés de 107,9 cm, 26,9 cm de profondeur. Il reste ≈ 19 cm de chaque côté et ≈ 7 cm au-dessus.'}};
+    for (const sx of [-1, 1]) { const fx = cx + sx * TV.feet / 2; reg(box(g, fx - 3.5, fx + 3.5, base, base + .9, z0, z1, M.tvBody, E), tvInfo); box(g, fx - 1.2, fx + 1.2, base + .9, py0 + 4, pz0 + 1.5, pz0 + 4, M.tvBody, NS); }
+    reg(box(g, cx - TV.w / 2, cx + TV.w / 2, py0, py1, pz0, pz1, M.tvBody, E), tvInfo);
+    reg(box(g, cx - TV.w / 2 + .8, cx + TV.w / 2 - .8, py0 + 1.2, py1 - .8, pz1, pz1 + .1, M.tvScr, NS), tvInfo);
+    const SW = 10.2, SH = 15.2, SD = 13.3, ST = 24;
+    const spk = (x, rot, left) => { const sg = new THREE.Group(); sg.position.set(x, base, 18); sg.rotation.y = rot; root.add(sg);
+      const info = {info: {name: `Enceinte Audioengine A2+ (${left ? 'gauche, active' : 'droite, passive'})`, dims: `${SW} × ${SH} × ${SD} cm · sur pied de ${ST} cm · tweeter à ≈ ${Math.round(base + ST + SH - 3.4)} cm du sol`, desc: left ? 'L’enceinte active : alimentation, volume, entrées à l’arrière. Elle se branche sur la sortie audio de la télé.' : 'L’enceinte passive, reliée à la gauche par un câble d’enceinte, légèrement orientée vers le canapé.'}};
+      box(sg, -5, 5, 0, .8, -6, 6, M.metal); box(sg, -1.5, 1.5, .8, ST - .8, -1.5, 1.5, M.metal); box(sg, -4.5, 4.5, ST - .8, ST, -5.5, 5.5, M.metal);
+      const y0 = ST, zq = SD / 2; reg(box(sg, -SW / 2, SW / 2, y0, y0 + SH, -SD / 2, SD / 2, M.spk, E), info);
+      const disc = (r, t, y, z, m) => solid(sg, G.cyl, m, 0, y, z, r, t, r).rotation.x = Math.PI / 2;
+      disc(1.7, .25, y0 + SH - 3.4, zq + .1, M.spkRub); solid(sg, G.sph, M.spkDome, 0, y0 + SH - 3.4, zq + .22, 1, 1, .55);
+      disc(3.55, .3, y0 + 6.6, zq + .12, M.spkRub); disc(3.0, .2, y0 + 6.6, zq + .28, M.spkCone); solid(sg, G.sph, M.spkDome, 0, y0 + 6.6, zq + .38, .9, .9, .5); };
+    spk(TV.x0 + T + 9.5, .14, true); spk(TV.x1 - T - 9.5, -.14, false); }
+  function apply(o) { const e = o.t * o.t * (3 - 2 * o.t); for (const q of o.parts) { if (q.a) q.g.rotation.y = q.s * q.a * e; else q.g.position.z = q.d * e; } if (o.inner) o.inner.visible = o.t > .004; }
+  const selBox = new THREE.LineSegments(edgeGeo, new THREE.LineBasicMaterial({color: 0xc4572a, depthTest: false})); selBox.renderOrder = 9;
+  let sel = null;
+  function setOpen(o, v) { o.to = v; if (v && o.parent) o.parent.to = 1; if (!v) o.kids.forEach(k => k.to = 0); }
+  function info() { if (!sel) return 'Cliquez sur une porte, un tiroir ou une niche pour sa fiche ; double-cliquez pour ouvrir ou fermer.';
+    const o = sel.op, c = o ? o.info : sel.info; return `<b>${c.name}</b><br><span class="note">${c.dims || ''}</span><br>${c.desc || ''}${c.cap ? ` <b>Capacité : ${c.cap}.</b>` : ''}`; }
+  function select(ref, mesh) { sel = ref; if (selBox.parent) selBox.parent.remove(selBox); if (ref && mesh) mesh.add(selBox); }
+  function hit(rc) { const h = rc.intersectObjects(picks.filter(m => { for (let a = m; a; a = a.parent) if (!a.visible) return false; return true; }), false).find(h => { const o = h.object.userData.ref.op; return !o || !o.parent || o.parent.t > .5; }); return h || null; }
+  let pal = 'sauge';
+  function setPal(k) { pal = k; const q = PAL[k]; M.ext.color.set(q.ext); M.int.color.set(q.int); M.intF.color.set(q.int); M.hd.color.set(q.hd); M.plinth.color.set(q.ext).multiplyScalar(.55); }
+  setPal('sauge');
+  return {root, xroot, ops, PAL, get pal() { return pal; }, setPal(k) { setPal(k); if (p.deskFinish === 'rangement') setDeskFinish('rangement'); }, apply, setOpen, select, info, hit, get sel() { return sel; }, TV,
+    step(dt) { for (const o of ops) if (o.t !== o.to) { const d = o.to - o.t, s = dt * (o.kind === 'door' ? 1.5 : 2.2); o.t = Math.abs(d) <= s ? o.to : o.t + Math.sign(d) * s; apply(o); } },
+    place(dd) { root.position.set(dd.wallL, 0, -p.roomD); xroot.position.set(dd.wallR, 0, -(p.roomD - p.wsD)); xroot.rotation.set(0, -Math.PI / 2, 0); } };
+})();
+function wsUI() { chipsUI(); const on = !!p.wallStore, door1 = p.kitW + p.smallWall + p.doorW, blk = p.wsX0 < 1 ? door1 - (p.roomD - p.wsD) : 0;
+  $('wsWarn').textContent = on && blk > 0 ? `⚠ Porte d’entrée : le rangement passe devant ${fmt(blk)} cm de l’ouverture, le passage tombe de ${p.doorW} à ${fmt(p.doorW - blk)} cm.` : ''; $('wsCard').style.opacity = on ? 1 : .45; $('wsInfo').innerHTML = on ? WS.info() : 'Rangement mural masqué.';
+  const s = WS.sel; $('wsTog').hidden = !(on && s && s.op); if (s && s.op) $('wsTog').textContent = s.op.to ? 'Fermer' : 'Ouvrir'; }
+if (p.deskFinish === 'rangement') setDeskFinish('rangement');
+function wsClick(h, dbl) { const ref = h.object.userData.ref; WS.select(ref, h.object); if (dbl && ref.op) WS.setOpen(ref.op, ref.op.to ? 0 : 1); wsUI(); }
+$('wsPals').innerHTML = Object.entries(WS.PAL).map(([k, q]) => `<button data-wsp="${k}" aria-pressed="${k === 'sauge'}"><span style="display:inline-block;width:12px;height:12px;border-radius:3px;background:${q.ext};margin-right:3px;vertical-align:-1px"></span><span style="display:inline-block;width:12px;height:12px;border-radius:3px;background:${q.int};margin-right:6px;vertical-align:-1px"></span>${q.n}</button>`).join('');
+$('wsPals').onclick = e => { const b = e.target.closest('[data-wsp]'); if (!b) return; WS.setPal(b.dataset.wsp); document.querySelectorAll('[data-wsp]').forEach(x => x.setAttribute('aria-pressed', String(x === b))); };
+$('wsAll').onclick = () => { WS.ops.forEach(o => o.to = 1); wsUI(); }; $('wsNone').onclick = () => { WS.ops.forEach(o => o.to = 0); wsUI(); };
+$('wsTog').onclick = () => { const s = WS.sel; if (s && s.op) { WS.setOpen(s.op, s.op.to ? 0 : 1); wsUI(); } };
+wsUI();
+
+window.__h = {desk2Open: v => { desk2Tg = v; wall2UI(); }, tableAt: (rx, ry, yaw) => { p.tableRX = rx; p.tableRY = ry; if (yaw !== undefined) p.tableYaw = yaw; tableUI(); }, tableSet: (h, l) => { p.tableH = h; p.tableLen = l; tableUI(); }, pianoAt: (rx, ry, yaw) => { p.pianoRX = rx; p.pianoRY = ry; if (yaw !== undefined) p.pianoYaw = yaw; pianoChanged(true); }, deskAt: (w, pos, z0) => { p.deskWall = w; p.deskPos = pos; if (z0 !== undefined) p.deskZ0 = z0; deskUI(); }, setPos, setSlide, deskOpen: v => { deskTg = v; deskUI(); }, deskUI, p, get st() { return st; }, get free() { return free; }, setMode, setView, out: () => { freeT = {dy: 110, dx: 45, rot: 30}; }};
+}
+</script>
+</body>
+</html>

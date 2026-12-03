@@ -141,6 +141,18 @@
     </section>
 
     <aside class="cadre panneau">
+      <div class="bloc" id="bloc-mobilier">
+        <h3>Mobilier retenu</h3>
+        <p class="sous">Armoire-lit et canapé, rangement mural avec niche télé, bureau et table de cuisine rabattables, table Levante. Repris de ta page « Lit-canapé hybride », à leurs cotes exactes.</p>
+        <div class="groupe" role="group" aria-label="Position de l'armoire-lit">
+          <button id="mob-salon" aria-pressed="true">Salon</button>
+          <button id="mob-repas" aria-pressed="false">Salle à manger</button>
+          <button id="mob-nuit" aria-pressed="false">Nuit</button>
+        </div>
+        <label class="ligne" for="mob-ouvert"><input type="checkbox" id="mob-ouvert"> Rangement et bureaux ouverts</label>
+        <label class="ligne" for="mob-affiche"><input type="checkbox" id="mob-affiche" checked> Afficher le mobilier</label>
+        <span class="sous" id="mob-etat">Chargement du mobilier…</span>
+      </div>
       <div class="bloc">
         <h3>Aménagement</h3>
         <div class="groupe" role="group" aria-label="Variante d'aménagement">
@@ -277,7 +289,8 @@ basculer(["fiche-lavabo", "fiche-kitchenette", "fiche-fenetre"], i => {
 });
 
 // =================================================================== géométrie 2D (cm)
-const OBSTACLES = D.solides.filter(o => !["sol", "dalle", "debattement", "cuve"].includes(o.cat));
+const OBST_BASE = D.solides.filter(o => !["sol", "dalle", "debattement", "cuve"].includes(o.cat));
+let OBSTACLES = OBST_BASE;   // + le mobilier retenu affiché (voir majMobilier)
 const DEBATTEMENTS = D.solides.filter(o => o.cat === "debattement");
 function polyMeuble(m) {
   const a = m.rot * Math.PI / 180, c = Math.cos(a), s = Math.sin(a), hl = m.l / 2, hp = m.p / 2;
@@ -474,6 +487,7 @@ function construireFixe() {
     if (o.cat === "mur") { const c = new THREE.Mesh(prisme(o.poly, z1, z1 + 0.4), matChape); c.userData.nom = o.nom; gFixe.add(c); }
   }
   construirePortes();
+  majCoupeMob();
 }
 
 // Étiquettes : un petit panneau de texte toujours face à la caméra
@@ -1223,6 +1237,60 @@ async function charger() {
 }
 basculer(["var-a", "var-b", "var-c"], i => { variante = "abc"[i]; charger(); });
 
+// =================================================================== mobilier retenu
+// Repris de la page « Lit-canapé hybride » : chaque meuble est exporté en glTF déjà placé dans l'appartement (mobilier/*.json),
+// avec ses boîtes d'encombrement (D.mobilier) qui servent aux collisions de la visite et des meubles posés.
+const gMob = new THREE.Group(); scene.add(gMob);
+const MOB = { mode: "salon", ouvert: false, cache: {}, cuit: [], demande: "" };
+const MOB_NOMS = { armoire: "Armoire-lit", canape: "Canapé de l'armoire-lit", table: "Table Levante", rangement: "Rangement mural", bureau: "Bureau rabattable", bureau2: "Table de cuisine rabattable" };
+const coupeMob = new THREE.Plane(new THREE.Vector3(0, -1, 0), 2.6);   // le mobilier est coupé à la même hauteur que les murs
+rendu.localClippingEnabled = true;
+function nomMobilier(o) {
+  for (let a = o; a; a = a.parent) {
+    const n = a.name || "";
+    if (/^bureau2_/.test(n)) return MOB_NOMS.bureau2;
+    if (/^bureau_/.test(n)) return MOB_NOMS.bureau;
+    if (/^table_levante/.test(n)) return MOB_NOMS.table;
+    if (/^rangement_mural/.test(n)) return MOB_NOMS.rangement;
+    if (/^canape|^accoudoir|^gigogne|^ergot/.test(n)) return MOB_NOMS.canape;
+    if (/^armoire_lit/.test(n)) return MOB_NOMS.armoire;
+  }
+  return "Mobilier retenu";
+}
+function boitesMobilier() {
+  if (!D.mobilier || !$("mob-affiche").checked) return [];
+  return [...D.mobilier.modes[MOB.mode], ...D.mobilier.fixes[MOB.ouvert ? "ouverts" : "fermes"]]
+    .map(b => ({ nom: MOB_NOMS[b.groupe] || "Mobilier retenu", poly: b.poly, z0: b.z0, z1: b.z1, cat: "mobilier_retenu" }));
+}
+function chargerMob(nom) {
+  return MOB.cache[nom] || (MOB.cache[nom] = new Promise((ok, ko) => new THREE.GLTFLoader().load("mobilier/" + nom + ".json", g => {
+    g.scene.traverse(o => {
+      if (o.material) for (const m of [].concat(o.material)) { m.clippingPlanes = [coupeMob]; m.clipShadows = true; }   // arêtes comprises
+      if (!o.isMesh) return;
+      o.castShadow = o.receiveShadow = true; o.userData.nom = nomMobilier(o);
+    });
+    g.scene.visible = false; gMob.add(g.scene); ok(g.scene);
+  }, undefined, ko)));
+}
+async function majMobilier() {
+  OBSTACLES = OBST_BASE.concat(boitesMobilier());
+  dessinerMeubles(); montrerCuit();
+  if (!D.mobilier) { $("bloc-mobilier").hidden = true; return; }
+  const voulu = ["armoire_lit_" + MOB.mode, MOB.ouvert ? "meubles_ouverts" : "meubles_fermes"], cle = voulu.join();
+  MOB.demande = cle;
+  if (!voulu.every(n => MOB.cache[n])) $("mob-etat").textContent = "Chargement du mobilier…";
+  try {
+    const objs = await Promise.all(voulu.map(chargerMob));
+    if (MOB.demande !== cle) return;   // un autre choix a été fait entre-temps
+    gMob.children.forEach(c => { c.visible = objs.includes(c); });
+    $("mob-etat").textContent = { salon: "Mode salon : lit replié, canapé sorti.", repas: "Mode salle à manger : lit replié, canapé rangé dans l'armoire.", nuit: "Mode nuit : lit ouvert au-dessus du canapé rangé." }[MOB.mode]
+      + (MOB.ouvert ? " Portes, tiroirs et bureaux ouverts." : "");
+  } catch (e) { $("mob-etat").textContent = "Le mobilier n'a pas pu être chargé. Recharge la page pour réessayer."; }
+}
+basculer(["mob-salon", "mob-repas", "mob-nuit"], i => { MOB.mode = ["salon", "repas", "nuit"][i]; majMobilier(); });
+$("mob-ouvert").onchange = e => { MOB.ouvert = e.target.checked; majMobilier(); };
+$("mob-affiche").onchange = () => majMobilier();
+
 // =================================================================== points de vue
 function cadrer() {
   const l = toile.clientWidth, h = toile.clientHeight; if (!l || !h) return;
@@ -1275,6 +1343,11 @@ function montrerCuit() {
   const actif = interieur && !!gCuit;
   if (gCuit) gCuit.visible = actif;
   gFixe.visible = !actif; gPlafond.visible = interieur && !actif;
+  // le mobilier cuit (mode salon, fermé) remplace le mobilier temps réel quand il correspond à ce qui est affiché
+  const cuitOk = actif && MOB.cuit.length > 0 && MOB.mode === "salon" && !MOB.ouvert && $("mob-affiche").checked;
+  MOB.cuit.forEach(o => { o.visible = cuitOk; });
+  majCoupeMob();
+  gMob.visible = $("mob-affiche").checked && !cuitOk;
 }
 function chargerVisite() {
   if (cuitEtat !== "non" || !THREE.GLTFLoader) return;
@@ -1284,7 +1357,8 @@ function chargerVisite() {
   new THREE.GLTFLoader().load("visite/visite.json", g => {
     g.scene.traverse(o => {
       if (!o.isMesh) return;
-      const groupe = /cuit_(murs|sols|equipements|plafond)/.exec(o.name + " " + (o.parent ? o.parent.name : "")), a = o.material;
+      const groupe = /cuit_(murs|sols|equipements|plafond|mobilier)/.exec(o.name + " " + (o.parent ? o.parent.name : "")), a = o.material;
+      if (groupe && groupe[1] === "mobilier") MOB.cuit.push(o);
       if (groupe && o.geometry.attributes.uv2) o.material = new THREE.MeshBasicMaterial({ color: a.color, map: a.map, lightMap: lumiere(groupe[1]) });
       else if (a.transparent || a.opacity < 1) o.material = new THREE.MeshBasicMaterial({ color: a.color, transparent: true, opacity: 0.3, depthWrite: false });
       else o.material = new THREE.MeshBasicMaterial({ color: 0xfff1cf });   // lampes allumées
@@ -1355,6 +1429,8 @@ basculer(["vue-3d", "vue-dessus", "vue-interieure"], i => [vue3d, vueDessus, vue
 function couleurFond() { scene.background = new THREE.Color(getComputedStyle(document.documentElement).getPropertyValue("--scene").trim()); }
 $("coupe").oninput = e => { $("coupe-val").textContent = e.target.value + " cm"; construireFixe(); };
 $("equipements").onchange = construireFixe;
+function majCoupeMob() { coupeMob.constant = (interieur ? D.H + 50 : +$("coupe").value) / 100; }
+$("coupe").addEventListener("input", majCoupeMob);
 $("etiquettes").onchange = e => { gNoms.visible = e.target.checked && !gCotes.visible && !interieur; };
 
 // =================================================================== souris et doigts
@@ -1441,7 +1517,8 @@ toile.addEventListener("pointerup", e => {
     return;
   }
   const tp = rayon.intersectObjects(gPortes.children, true)[0];
-  const touche = rayon.intersectObjects(gFixe.children)[0];
+  const touche = rayon.intersectObjects(gFixe.children.concat(gMob.visible ? gMob.children.filter(c => c.visible) : []), true)
+    .find(h => !h.object.material || ![].concat(h.object.material)[0].clippingPlanes || h.point.y <= coupeMob.constant + 1e-3);
   if (tp && (!touche || tp.distance <= touche.distance)) {   // clic sur une porte : elle s'ouvre ou se ferme
     basculerPorte(tp.object.userData.porte); $("selection").textContent = "Sélection : " + tp.object.userData.nom + ". Clique dessus pour l'ouvrir ou la fermer."; return;
   }
@@ -1451,7 +1528,7 @@ toile.addEventListener("pointerup", e => {
 toile.addEventListener("pointercancel", () => { if (geste && geste.type === "glisser") controle.enabled = true; geste = null; });
 
 // =================================================================== démarrage
-couleurFond(); construireFixe(); nommerPieces(); cadrer(); vue3d(); charger();
+couleurFond(); construireFixe(); nommerPieces(); cadrer(); vue3d(); charger(); majCoupeMob(); majMobilier();
 new ResizeObserver(cadrer).observe(toile);
 matchMedia("(prefers-color-scheme: dark)").addEventListener("change", couleurFond);
 new MutationObserver(couleurFond).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });

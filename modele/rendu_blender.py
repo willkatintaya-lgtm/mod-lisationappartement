@@ -336,6 +336,54 @@ def plinthes(piece, portes):
             s += 2
 
 
+def importer_mobilier():
+    """Mobilier retenu (page « Lit-canapé hybride ») : glTF déjà dans le repère de l'appartement, mode salon, fermé."""
+    import shutil
+    import tempfile
+    dossier = RACINE / "sorties" / "mobilier"
+    for nom in ("meubles_fermes", "armoire_lit_salon"):
+        src = dossier / f"{nom}.json"
+        if not src.exists():
+            continue
+        tmp = Path(tempfile.mkdtemp()) / f"{nom}.gltf"
+        shutil.copy(src, tmp)
+        avant = set(bpy.data.objects)
+        bpy.ops.import_scene.gltf(filepath=str(tmp))
+        nouveaux = [o for o in bpy.data.objects if o not in avant]
+        bpy.ops.object.select_all(action="DESELECT")
+        for o in nouveaux:
+            o.select_set(True)
+        bpy.context.view_layer.objects.active = nouveaux[0]
+        bpy.ops.object.make_single_user(object=True, obdata=True)
+        bpy.ops.object.parent_clear(type="CLEAR_KEEP_TRANSFORM")
+        for o in nouveaux:
+            if o.type != "MESH":
+                bpy.data.objects.remove(o)
+        mailles = [o for o in bpy.data.objects if o not in avant]
+        bpy.ops.object.select_all(action="DESELECT")
+        for o in mailles:
+            o.select_set(True)
+            o["cat"] = "mobilier_retenu"
+        bpy.context.view_layer.objects.active = mailles[0]
+        bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
+        # faces à sens unique (doublures des niches, vues de l'intérieur) : Cycles affiche les deux faces, on rend l'envers transparent
+        for m in {s_.material for o in mailles for s_ in o.material_slots if s_.material}:
+            if not m.use_backface_culling or not m.use_nodes or m.get("envers_transparent"):
+                continue
+            nt = m.node_tree
+            sortie = next(n for n in nt.nodes if n.type == "OUTPUT_MATERIAL")
+            lien = sortie.inputs["Surface"].links[0] if sortie.inputs["Surface"].links else None
+            if not lien:
+                continue
+            geo, tr, mix = nt.nodes.new("ShaderNodeNewGeometry"), nt.nodes.new("ShaderNodeBsdfTransparent"), nt.nodes.new("ShaderNodeMixShader")
+            nt.links.new(geo.outputs["Backfacing"], mix.inputs[0])
+            nt.links.new(lien.from_socket, mix.inputs[1])
+            nt.links.new(tr.outputs[0], mix.inputs[2])
+            nt.links.new(mix.outputs[0], sortie.inputs["Surface"])
+            m["envers_transparent"] = True
+        shutil.rmtree(tmp.parent, ignore_errors=True)
+
+
 def lampe(nom, pos, watts, couleur="#ffd9a8", rayon=0.04):
     la = bpy.data.lights.new(nom, "POINT")
     if CUISSON:   # une seule exposition pour tout l'appartement : les lampes sont ramenées au niveau du jour, et moins orangées
@@ -367,6 +415,7 @@ def construire():
     for o in portes:
         if o.get("charniere"):
             poignees(o)
+    importer_mobilier()
     for p in D["pieces"]:
         if p["nom"] in ("Pièce principale", "Entrée"):
             plinthes(p, portes)
@@ -419,6 +468,8 @@ VUES = {  # nom : (position de l'œil, point regardé), en cm
     "plaque": ((322, 214, 168), (408, 196, 92)),
     "evier": ((338, 268, 150), (424, 247, 96)),
     "lavabo": ((588, 208, 128), (601, 262, 88)),
+    "rangement": ((205, 215, 160), (195, 0, 118)),
+    "armoire": ((175, 55, 160), (235, 284, 105)),
     "radiateur": ((118, 100, 88), (54, 4, 33)),
     "plafonnier": ((290, 50, 150), (192, 142, 250)),
     "entree": ((398, 38, 160), (560, 68, 185)),
@@ -578,6 +629,7 @@ def materiau_eclaire(nom, fichier):
     nt.links.new(uv.outputs["UV"], img.inputs["Vector"])
     nt.links.new(img.outputs["Color"], fond.inputs["Color"])
     nt.links.new(fond.outputs[0], so.inputs["Surface"])
+    m.use_backface_culling = True   # exporté « une seule face » : les doublures des niches restent ouvertes dans les visionneuses
     return m
 
 
@@ -599,7 +651,8 @@ def cuire(tailles, echantillons):
         if m.use_nodes and "Principled BSDF" in m.node_tree.nodes:
             m.node_tree.nodes["Principled BSDF"].inputs["Metallic"].default_value = 0
     hors = ("decor", "porte_battante", "poignee", "vitre")
-    cibles = [ob for ob in sc.objects if ob.type == "MESH" and ob.get("cat") not in hors and ob.active_material.name != "lampe allumée"]
+    cibles = [ob for ob in sc.objects if ob.type == "MESH" and ob.get("cat") not in hors and len(ob.data.polygons)
+              and not (ob.active_material and ob.active_material.name == "lampe allumée")]
     regles = {"lino beige": ("xy", 1.0), "sol gris moucheté": ("xy", 0.5), "faïence fond": ("yz", 0.15), "faïence côté": ("xz", 0.15)}
     for ob in cibles:
         ob.modifiers.clear()
@@ -612,8 +665,9 @@ def cuire(tailles, echantillons):
                 co = ob.data.vertices[boucle.vertex_index].co
                 uv.data[boucle.index].uv = (co[ia] / t, co[ib] / t)
     groupes = {"murs": [o for o in cibles if o["cat"] == "mur" and o.name != "Plafond"], "plafond": [o for o in cibles if o.name == "Plafond"],
-               "sols": [o for o in cibles if o["cat"] in ("sol", "dalle")]}
-    groupes["equipements"] = [o for o in cibles if not any(o in groupes[g] for g in ("murs", "plafond", "sols"))]
+               "sols": [o for o in cibles if o["cat"] in ("sol", "dalle")], "mobilier": [o for o in cibles if o.get("cat") == "mobilier_retenu"]}
+    groupes["equipements"] = [o for o in cibles if not any(o in groupes[g] for g in ("murs", "plafond", "sols", "mobilier"))]
+    groupes = {k: v for k, v in groupes.items() if v}
     images, couleurs = {}, {}
     for nom, obs in groupes.items():
         bpy.ops.object.select_all(action="DESELECT")
@@ -644,7 +698,7 @@ def cuire(tailles, echantillons):
         t0 = time.time()
         bpy.ops.object.bake(type="DIFFUSE", pass_filter={"DIRECT", "INDIRECT"}, margin=1, use_clear=True, uv_layer="lumiere")
         brut = np.array(img.pixels[:], dtype=np.float32).reshape(taille, taille, 4)[::-1]
-        images[nom] = lisser(brut[..., :3], brut[..., 3] > 0.5, taille / 2048 * {"murs": 8.0, "plafond": 12.0, "sols": 12.0, "equipements": 8.0}[nom])
+        images[nom] = lisser(brut[..., :3], brut[..., 3] > 0.5, taille / 2048 * {"murs": 8.0, "plafond": 12.0, "sols": 12.0, "equipements": 8.0, "mobilier": 5.0}[nom])
         # Seconde passe, rapide : la couleur propre des surfaces (textures comprises), dans les mêmes coordonnées
         img_c = bpy.data.images.new("couleur_" + nom, taille, taille, float_buffer=True, alpha=True)
         for emplacement in g.material_slots:
@@ -680,7 +734,7 @@ def cuire(tailles, echantillons):
                 pass
     bpy.ops.object.select_all(action="DESELECT")
     for ob in sc.objects:
-        if ob.type == "MESH" and (ob.name.startswith("cuit_") or ob.get("cat") == "vitre" or ob.active_material.name == "lampe allumée"):
+        if ob.type == "MESH" and (ob.name.startswith("cuit_") or ob.get("cat") == "vitre" or (ob.active_material and ob.active_material.name == "lampe allumée")):
             ob.select_set(True)
     bpy.ops.export_scene.gltf(filepath=str(sortie / "visite.glb"), export_format="GLB", use_selection=True, export_apply=True)
     glb_vers_json(sortie / "visite.glb", sortie / "visite.json")
@@ -691,7 +745,9 @@ def cuire(tailles, echantillons):
     fond = chape.node_tree.nodes.new("ShaderNodeBackground")
     fond.inputs["Color"].default_value = lin("#4a5057")
     chape.node_tree.links.new(fond.outputs[0], chape.node_tree.nodes.new("ShaderNodeOutputMaterial").inputs["Surface"])
-    for nom in ("murs", "sols", "equipements"):
+    for nom in ("murs", "sols", "equipements", "mobilier"):
+        if "cuit_" + nom not in sc.objects:
+            continue
         g = sc.objects["cuit_" + nom]
         g.data.materials.clear()
         g.data.materials.append(materiau_eclaire("eclaire_" + nom, sortie / f"eclaire_{nom}.jpg"))
@@ -703,8 +759,8 @@ def cuire(tailles, echantillons):
         g.data.uv_layers["lumiere"].active_render = True
     bpy.ops.object.select_all(action="DESELECT")
     for ob in sc.objects:
-        if ob.type == "MESH" and (ob.name in ("cuit_murs", "cuit_sols", "cuit_equipements") or ob.get("cat") in ("vitre", "porte_battante", "poignee")
-                                  or ob.active_material.name == "lampe allumée"):
+        if ob.type == "MESH" and (ob.name in ("cuit_murs", "cuit_sols", "cuit_equipements", "cuit_mobilier") or ob.get("cat") in ("vitre", "porte_battante", "poignee")
+                                  or (ob.active_material and ob.active_material.name == "lampe allumée")):
             ob.select_set(True)
     bpy.ops.export_scene.gltf(filepath=str(RACINE / "sorties" / "appartement_eclaire.glb"), export_format="GLB", use_selection=True,
                               export_apply=True, export_image_format="JPEG")
@@ -715,9 +771,9 @@ def main():
     construire()
     if CUISSON:
         if ESSAI:
-            cuire(dict(murs=1024, sols=512, equipements=512), dict(murs=48, sols=48, equipements=48))
+            cuire(dict(murs=1024, sols=512, equipements=512, mobilier=1024), dict(murs=48, sols=48, equipements=48, mobilier=48))
         else:
-            cuire(dict(murs=2048, sols=1024, equipements=1024), dict(murs=128, sols=192, equipements=160))
+            cuire(dict(murs=2048, sols=1024, equipements=1024, mobilier=2048), dict(murs=128, sols=192, equipements=160, mobilier=128))
         return
     ranger_decor()
     if EXPORT_SEUL:
