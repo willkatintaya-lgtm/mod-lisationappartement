@@ -144,7 +144,7 @@
       <div class="bloc" id="bloc-mobilier">
         <h3>Mobilier retenu</h3>
         <p class="sous">Armoire-lit et canapé, rangement mural avec niche télé, bureau et table de cuisine rabattables, table Levante. Repris de ta page « Lit-canapé hybride », à leurs cotes exactes.</p>
-        <div class="groupe" role="group" aria-label="Position de l'armoire-lit">
+        <div class="groupe" role="group" aria-label="Position de l'armoire-lit" id="mob-modes">
           <button id="mob-salon" aria-pressed="true">Salon</button>
           <button id="mob-repas" aria-pressed="false">Salle à manger</button>
           <button id="mob-nuit" aria-pressed="false">Nuit</button>
@@ -173,6 +173,13 @@
         <h3>Meubles posés</h3>
         <div id="liste"></div>
         <p class="vide" id="liste-vide">Aucun meuble pour l'instant. Choisis-en un au-dessus et clique sur Ajouter : il apparaît au milieu de la pièce, tu le glisses où tu veux.</p>
+      </div>
+      <div class="bloc" id="editeur-retenu" hidden>
+        <h3>Meuble sur mesure sélectionné</h3>
+        <b id="r-nom"></b>
+        <span class="sous" id="r-info"></span>
+        <div class="rang"><button id="r-supprimer">Supprimer</button></div>
+        <span class="sous">Il est posé à l'emplacement prévu par ta page « Lit-canapé hybride ». Pour le remettre après l'avoir supprimé : catalogue, rubrique « Mobilier sur mesure ».</span>
       </div>
       <div class="bloc" id="editeur" hidden>
         <h3>Meuble sélectionné</h3>
@@ -563,7 +570,26 @@ const CATALOGUE = [
   ["Piano Yamaha Clavinova (CLP-835/845)", 145, 46, 93, "#1f1d1c", "piano"], ["Banquette de piano", 60, 30, 50, "#1f1d1c", "banc"],
   ["Table Levante (basse ↔ repas, 95 à 195 cm)", 95, 90, 36, "#9a6a3e", "levante"], ["Lit plafond Éclectique + niche TV", 165, 35, 246, "#f3f1ec", "litplafond"], ["Lit escamotable + canapé et méridienne", 160, 120, 225, "#d3b98f", "litmural"], ["Lit escamotable seul (armoire-lit)", 160, 40, 225, "#d3b98f", "litseul"], ["Tapis 160 × 230", 160, 230, 1, "#a89bb5"], ["Meuble sur mesure", 60, 60, 60, "#a3b39a"],
 ];
-$("catalogue").innerHTML = CATALOGUE.map((c, i) => `<option value="${i}">${c[0]}</option>`).join("");
+// Mobilier sur mesure : les meubles de la page « Lit-canapé hybride », posés à leur emplacement prévu
+const PIECES_ORDRE = ["armoire", "rangement", "bureau", "bureau2", "table"];
+const PIECES = {
+  armoire: { nom: "Armoire-lit et canapé (sur mesure)", groupes: ["armoire", "canape"], info: "Lit escamotable sur rail et canapé qui s'escamote. Modes salon, salle à manger et nuit dans le bloc « Mobilier retenu »." },
+  rangement: { nom: "Rangement mural avec niche télé (sur mesure)", groupes: ["rangement"], info: "Penderie, tiroirs, niche télé avec la télé 55 pouces et les enceintes, niches au-dessus du radiateur." },
+  bureau: { nom: "Bureau rabattable côté fenêtre (sur mesure)", groupes: ["bureau"], info: "Abattant qui se rabat en plan de travail à 75 cm du sol." },
+  bureau2: { nom: "Table de cuisine rabattable (sur mesure)", groupes: ["bureau2"], info: "Sur le petit mur près de la porte ; plan ouvert à la hauteur du plan de travail." },
+  table: { nom: "Table Levante (sur mesure)", groupes: ["table"], info: "Table basse relevable en table de repas, à allonges." },
+};
+for (const [k, pc] of Object.entries(PIECES)) {   // encombrement de chaque meuble, d'après ses boîtes (mode salon, fermé)
+  const bs = D.mobilier ? [...D.mobilier.modes.salon, ...D.mobilier.fixes.fermes].filter(b => pc.groupes.includes(b.groupe) && !/^rail|^butee/.test(b.nom)) : [];
+  if (!bs.length) continue;
+  const xs = bs.flatMap(b => b.poly.map(q => q[0])), ys = bs.flatMap(b => b.poly.map(q => q[1]));
+  const l = Math.max(...xs) - Math.min(...xs), p = Math.max(...ys) - Math.min(...ys), h = Math.max(...bs.map(b => b.z1));
+  pc.emprise = { l: Math.round(Math.max(l, p)), p: Math.round(Math.min(l, p)), h: Math.round(h) };
+}
+const pieceDuGroupe = g => PIECES_ORDRE.find(k => PIECES[k].groupes.includes(g));
+let retenus = D.mobilier ? PIECES_ORDRE.slice() : [], selRetenu = null;
+$("catalogue").innerHTML = CATALOGUE.map((c, i) => `<option value="${i}">${c[0]}</option>`).join("")
+  + (D.mobilier ? `<optgroup label="Mobilier sur mesure">${PIECES_ORDRE.map(k => `<option value="r:${k}">${PIECES[k].nom}</option>`).join("")}</optgroup>` : "");
 let meubles = [], selection = null, variante = "a";
 const parId = id => meubles.find(m => m.id === id);
 const nombre = (v, min, max, defaut) => { const n = Number(v); return Number.isFinite(n) ? Math.min(max, Math.max(min, n)) : defaut; };
@@ -1093,7 +1119,19 @@ function dessinerAides() {
 }
 function dessinerListe() {
   const liste = $("liste"); liste.textContent = "";
-  $("liste-vide").hidden = meubles.length > 0;
+  $("liste-vide").hidden = meubles.length > 0 || retenus.length > 0;
+  for (const k of retenus) {   // mobilier sur mesure (page « Lit-canapé hybride »)
+    const b = document.createElement("button"), n = document.createElement("span"), d = document.createElement("span"), e = PIECES[k].emprise;
+    n.textContent = PIECES[k].nom; d.textContent = e ? `${fr(e.l)} × ${fr(e.p)} × ${fr(e.h)}` : "";
+    b.append(n, d); b.setAttribute("aria-pressed", String(k === selRetenu));
+    b.onclick = () => selectionnerRetenu(k); liste.append(b);
+  }
+  $("editeur-retenu").hidden = !selRetenu;
+  if (selRetenu) {
+    const e = PIECES[selRetenu].emprise;
+    $("r-nom").textContent = PIECES[selRetenu].nom;
+    $("r-info").textContent = (e ? `Encombrement ${fr(e.l)} × ${fr(e.p)} × ${fr(e.h)} cm. ` : "") + PIECES[selRetenu].info;
+  }
   for (const m of meubles) {
     const b = document.createElement("button"), n = document.createElement("span"), d = document.createElement("span");
     n.textContent = m.nom; d.textContent = `${fr(m.l)} × ${fr(m.p)} × ${fr(m.h)}` + (m.modele === "tv" ? ` · ${fr(m.ecran)}"` : "");
@@ -1129,7 +1167,10 @@ function dessinerListe() {
   e.textContent = diag.hors ? "Hors de l'appartement." : diag.heurts.length ? "Chevauche : " + diag.heurts.join(", ") + "." :
     diag.genes.length ? "Gêne l'ouverture : " + diag.genes.join(", ") + "." : "Ça passe, rien ne se chevauche.";
 }
-function selectionner(id) { selection = id; dessinerMeubles(); }
+function selectionner(id) { selection = id; if (id) selRetenu = null; dessinerMeubles(); }
+function selectionnerRetenu(k) { selRetenu = k; selection = null; dessinerMeubles(); }
+function poserRetenus(liste) { retenus = PIECES_ORDRE.filter(k => liste.includes(k)); if (!retenus.includes(selRetenu)) selRetenu = null; majMobilier(); sauver(); }
+$("r-supprimer").onclick = () => { if (selRetenu) poserRetenus(retenus.filter(k => k !== selRetenu)); };
 function modifie() { dessinerMeubles(); sauver(); }
 $("ajouter").onclick = () => {
   const [nom, l, p, h, couleur, modele = ""] = CATALOGUE[+$("catalogue").value];
@@ -1138,6 +1179,15 @@ $("ajouter").onclick = () => {
   if (modele === "litmural" || modele === "litseul") { m.lm = sanLM({}); normaliserLM(m); Object.assign(m, { x: 160, y: 284 - m.p / 2, rot: 180 }); plaquer(m); }   // contre le mur du fond, façade vers la pièce
   meubles.push(m); selection = m.id; modifie();
 };
+{ const ajouterDuCatalogue = $("ajouter").onclick;
+  $("ajouter").onclick = () => {
+    const v = $("catalogue").value;
+    if (!v.startsWith("r:")) return ajouterDuCatalogue();
+    const k = v.slice(2);
+    if (retenus.includes(k)) { selectionnerRetenu(k); $("selection").textContent = PIECES[k].nom + " est déjà posé."; return; }
+    poserRetenus([...retenus, k]); selectionnerRetenu(k);
+    if (!$("mob-affiche").checked) { $("mob-affiche").checked = true; majMobilier(); }
+  }; }
 for (const [id, cle] of [["m-l", "l"], ["m-p", "p"], ["m-h", "h"], ["m-rot", "rot"], ["m-z", "z"], ["m-ecran", "ecran"]]) $(id).oninput = e => {
   const m = parId(selection); if (!m || e.target.value === "") return;
   const lim = { l: [1, 600], p: [1, 600], h: [1, 260], rot: [-360, 360], z: [0, 259], ecran: [24, 85] }[cle];
@@ -1197,6 +1247,7 @@ $("m-dupliquer").onclick = () => { const m = parId(selection); if (!m) return;
   const n = { ...JSON.parse(JSON.stringify(m)), id: "m" + Date.now().toString(36), x: m.x + 20, y: m.y - 20 }; meubles.push(n); selection = n.id; modifie(); };
 $("m-supprimer").onclick = () => { meubles = meubles.filter(m => m.id !== selection); selection = null; modifie(); };
 addEventListener("keydown", e => {
+  if (selRetenu && e.key === "Delete" && !/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)) { $("r-supprimer").onclick(); return; }
   const m = parId(selection); if (!m || /INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)) return;
   const pas = e.shiftKey ? 10 : 1, d = { ArrowLeft: [-pas, 0], ArrowRight: [pas, 0], ArrowUp: [0, pas], ArrowDown: [0, -pas] }[e.key];
   if (d) { m.x += d[0]; m.y += d[1]; e.preventDefault(); modifie(); }
@@ -1210,27 +1261,30 @@ let base = null, baseConnue = false, minuterie = null, ecriture = false, enAtten
 const cleLocale = () => "amenagement-" + variante;
 function annoncer(t) { $("sauvegarde").textContent = t; }
 function lireLocal() { try { return assainir(JSON.parse(localStorage.getItem(cleLocale()) || "[]")); } catch (e) { return []; } }
+function assainirRetenus(v) { return Array.isArray(v) ? PIECES_ORDRE.filter(k => v.includes(k)) : (D.mobilier ? PIECES_ORDRE.slice() : []); }   // absent : tout est posé
+function lireRetenusLocal() { try { const t = localStorage.getItem("retenus-" + variante); return assainirRetenus(t === null ? null : JSON.parse(t)); } catch (e) { return assainirRetenus(null); } }
 function sauver() {
-  try { localStorage.setItem(cleLocale(), JSON.stringify(meubles)); } catch (e) {}
+  try { localStorage.setItem(cleLocale(), JSON.stringify(meubles)); localStorage.setItem("retenus-" + variante, JSON.stringify(retenus)); } catch (e) {}
   if (!base) { annoncer("Enregistré sur cet appareil seulement."); return; }
   annoncer("Enregistrement…"); clearTimeout(minuterie); minuterie = setTimeout(ecrire, 700);
 }
 async function ecrire() {
   if (ecriture) { enAttente = true; return; }
   ecriture = true; const cible = variante;
-  try { await base.doc("amenagements/" + cible).set({ meubles: JSON.parse(JSON.stringify(meubles)), maj: Date.now() }); annoncer("Enregistré."); }
+  try { await base.doc("amenagements/" + cible).set({ meubles: JSON.parse(JSON.stringify(meubles)), retenus: retenus.slice(), maj: Date.now() }); annoncer("Enregistré."); }
   catch (e) { annoncer("Enregistré sur cet appareil seulement (l'enregistrement partagé a été refusé)."); }
   ecriture = false; if (enAttente) { enAttente = false; ecrire(); }
 }
 async function charger() {
-  selection = null; meubles = lireLocal(); dessinerMeubles();
+  selection = null; selRetenu = null; meubles = lireLocal(); retenus = lireRetenusLocal(); majMobilier();
   if (!base) { annoncer("Enregistré sur cet appareil seulement."); if (baseConnue) migrerLitMural(); return; }
   const cible = variante; annoncer("Chargement…");
   try {
     const doc = await base.doc("amenagements/" + cible).get();
     if (cible !== variante) return;
     const d = doc.exists ? doc.data() : null;
-    if (d && Array.isArray(d.meubles)) { meubles = assainir(d.meubles); dessinerMeubles(); }
+    if (d && Array.isArray(d.meubles)) { meubles = assainir(d.meubles); }
+    retenus = assainirRetenus(d ? d.retenus : null); majMobilier();
     annoncer("Enregistré.");
   } catch (e) { annoncer("Enregistré sur cet appareil seulement."); }
   if (cible === variante) migrerLitMural();
@@ -1257,9 +1311,20 @@ function nomMobilier(o) {
   }
   return "Mobilier retenu";
 }
+function pieceDuNom(o) {
+  for (let a = o; a; a = a.parent) {
+    const n = a.name || "";
+    if (/^bureau2_/.test(n)) return "bureau2";
+    if (/^bureau_/.test(n)) return "bureau";
+    if (/^table_levante/.test(n)) return "table";
+    if (/^rangement_mural/.test(n)) return "rangement";
+    if (/^armoire_lit/.test(n)) return "armoire";
+  }
+  return null;
+}
 function boitesMobilier() {
   if (!D.mobilier || !$("mob-affiche").checked) return [];
-  return [...D.mobilier.modes[MOB.mode], ...D.mobilier.fixes[MOB.ouvert ? "ouverts" : "fermes"]]
+  return [...D.mobilier.modes[MOB.mode], ...D.mobilier.fixes[MOB.ouvert ? "ouverts" : "fermes"]].filter(b => retenus.includes(pieceDuGroupe(b.groupe)))
     .map(b => ({ nom: MOB_NOMS[b.groupe] || "Mobilier retenu", poly: b.poly, z0: b.z0, z1: b.z1, cat: "mobilier_retenu" }));
 }
 function chargerMob(nom) {
@@ -1267,7 +1332,7 @@ function chargerMob(nom) {
     g.scene.traverse(o => {
       if (o.material) for (const m of [].concat(o.material)) { m.clippingPlanes = [coupeMob]; m.clipShadows = true; }   // arêtes comprises
       if (!o.isMesh) return;
-      o.castShadow = o.receiveShadow = true; o.userData.nom = nomMobilier(o);
+      o.castShadow = o.receiveShadow = true; o.userData.nom = nomMobilier(o); o.userData.piece = pieceDuNom(o);
     });
     g.scene.visible = false; gMob.add(g.scene); ok(g.scene);
   }, undefined, ko)));
@@ -1276,6 +1341,7 @@ async function majMobilier() {
   OBSTACLES = OBST_BASE.concat(boitesMobilier());
   dessinerMeubles(); montrerCuit();
   if (!D.mobilier) { $("bloc-mobilier").hidden = true; return; }
+  $("mob-modes").hidden = !retenus.includes("armoire");
   const voulu = ["armoire_lit_" + MOB.mode, MOB.ouvert ? "meubles_ouverts" : "meubles_fermes"], cle = voulu.join();
   MOB.demande = cle;
   if (!voulu.every(n => MOB.cache[n])) $("mob-etat").textContent = "Chargement du mobilier…";
@@ -1283,6 +1349,7 @@ async function majMobilier() {
     const objs = await Promise.all(voulu.map(chargerMob));
     if (MOB.demande !== cle) return;   // un autre choix a été fait entre-temps
     gMob.children.forEach(c => { c.visible = objs.includes(c); });
+    for (const o of objs) o.traverse(c => { const k = pieceDuNom(c); if (k && c.parent && pieceDuNom(c.parent) !== k) c.visible = retenus.includes(k); });   // chaque meuble à part
     $("mob-etat").textContent = { salon: "Mode salon : lit replié, canapé sorti.", repas: "Mode salle à manger : lit replié, canapé rangé dans l'armoire.", nuit: "Mode nuit : lit ouvert au-dessus du canapé rangé." }[MOB.mode]
       + (MOB.ouvert ? " Portes, tiroirs et bureaux ouverts." : "");
   } catch (e) { $("mob-etat").textContent = "Le mobilier n'a pas pu être chargé. Recharge la page pour réessayer."; }
@@ -1344,7 +1411,7 @@ function montrerCuit() {
   if (gCuit) gCuit.visible = actif;
   gFixe.visible = !actif; gPlafond.visible = interieur && !actif;
   // le mobilier cuit (mode salon, fermé) remplace le mobilier temps réel quand il correspond à ce qui est affiché
-  const cuitOk = actif && MOB.cuit.length > 0 && MOB.mode === "salon" && !MOB.ouvert && $("mob-affiche").checked;
+  const cuitOk = actif && MOB.cuit.length > 0 && MOB.mode === "salon" && !MOB.ouvert && $("mob-affiche").checked && retenus.length === PIECES_ORDRE.length;
   MOB.cuit.forEach(o => { o.visible = cuitOk; });
   majCoupeMob();
   gMob.visible = $("mob-affiche").checked && !cuitOk;
@@ -1522,7 +1589,11 @@ toile.addEventListener("pointerup", e => {
   if (tp && (!touche || tp.distance <= touche.distance)) {   // clic sur une porte : elle s'ouvre ou se ferme
     basculerPorte(tp.object.userData.porte); $("selection").textContent = "Sélection : " + tp.object.userData.nom + ". Clique dessus pour l'ouvrir ou la fermer."; return;
   }
-  if (selection) selectionner(null);
+  if (touche && touche.object.userData.piece) {
+    selectionnerRetenu(touche.object.userData.piece);
+    $("selection").textContent = "Sélection : " + PIECES[touche.object.userData.piece].nom + ". Supprimer : bouton dans le panneau ou touche Suppr."; return;
+  }
+  if (selection || selRetenu) { selRetenu = null; selectionner(null); }
   $("selection").textContent = touche ? "Sélection : " + touche.object.userData.nom : "Clique sur un élément pour l'identifier, ou attrape un meuble pour le déplacer.";
 });
 toile.addEventListener("pointercancel", () => { if (geste && geste.type === "glisser") controle.enabled = true; geste = null; });
