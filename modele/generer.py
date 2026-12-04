@@ -466,10 +466,11 @@ def construire(p):
         y_pp0 = pp["porte_dist_angle"]
         geo["agencement"] = agencer(a, {
             "long": ((x_ent_bas0 + a["entree_long_retrait"], 0), x_ent_bas1 - en["porte_entree_largeur"] - a["entree_long_marge_porte"]),
+            "long_court": ((x_k, 0), x_ent_bas1 - en["porte_entree_largeur"] - a["entree_long_marge_porte"]),   # commence après le placard
             "sdb": ((x_k, y_ent), x_porte_sdb0 - a["entree_sdb_retrait"])})
         geo["reperes"] = {"porte_pp": [y_pp0, y_pp0 + pp["porte_largeur"]], "y_placard": y_plac, "y_entree": y_ent,
                           "marge_porte": a["entree_long_marge_porte"]}
-        r1, r2 = (u for u in geo["agencement"] if u["cle"] != "tele")
+        r1, r2 = (next(u for u in geo["agencement"] if u["cle"] == c) for c in ("entree_long", "entree_sdb"))
         controles += [
             {"quoi": "Passage à l'entrée de la pièce principale, rangement du mur long posé", "modele": y_pp0 + pp["porte_largeur"] - max(y_pp0, r1["prof"]), "mesure": None},
             {"quoi": "Couloir entre les deux rangements de l'entrée", "modele": y_ent - r1["prof"] - r2["prof"], "mesure": None},
@@ -560,20 +561,27 @@ def agencer(a, lieux):
     enc(cx - tw / 2, cx + tw / 2, d0, d0 + td, ht, ht + lift + th)
     out.append(m)
 
-    # --- Rangement du mur long de l'entrée : de la cloison de la pièce principale jusqu'avant le débattement de la porte d'entrée
-    (o, fin), pr = lieux["long"], a["entree_long_profondeur"]
-    lg = fin - o[0]
-    m, b, enc = meuble_fixe("entree_long", "Rangement d'entrée, mur long",
-                            "Trois colonnes du sol au plafond, peu profondes : chaussures, sacs, courrier ; une niche vide-poche près de la porte d'entrée.",
-                            o, (1, 0), (0, 1), lg, pr, zh)
-    w = lg / 3
-    b("Socle", 0, lg, 0, pr - 3, 0, zs, SOCLE)
-    facades(b, 0, w, pr, [(zs, 216, "porte", "Porte", "d"), (216, zh, "porte", "Coffre haut", "d")], T)
-    facades(b, w, w, pr, [(zs, 216, "porte", "Porte", "g"), (216, zh, "porte", "Coffre haut", "g")], T)
-    facades(b, 2 * w, w, pr, [(zs, 88, "porte", "Porte basse", "g"), (88, 128, "niche", "Niche vide-poche", ""),
-                              (128, 216, "porte", "Porte", "g"), (216, zh, "porte", "Coffre haut", "g")], T)
-    enc(0, lg, 0, pr, 0, zh)
-    out.append(dict(m, reglable=True, pmin=10, pmax=40))
+    # --- Rangement du mur long de l'entrée, en deux options au choix dans la page :
+    #     toute la longueur, de la cloison de la pièce principale jusqu'avant le débattement de la porte d'entrée ;
+    #     raccourci : seulement face au rangement du mur de la salle de bain, le passage vers la pièce et le placard restent dégagés
+    pr = a["entree_long_profondeur"]
+    for cle, lieu, option, texte, extra in (
+            ("entree_long", "long", "Toute la longueur", "Trois colonnes du sol au plafond, peu profondes : chaussures, sacs, courrier ; une niche vide-poche près de la porte d'entrée.",
+             dict(defaut=True, devant_passage=True, face_placard=True)),
+            ("entree_long_court", "long_court", "Raccourci", "Deux colonnes du sol au plafond, seulement face à l'autre rangement : le passage vers la pièce et le devant du placard restent libres.",
+             dict(defaut=False, devant_passage=False, face_placard=False, suffixe="court", visite="visite_court"))):
+        o, fin = lieux[lieu]
+        lg = fin - o[0]
+        m, b, enc = meuble_fixe(cle, "Rangement d'entrée, mur long", texte, o, (1, 0), (0, 1), lg, pr, zh)
+        n = 3 if lg > 120 else 2
+        w = lg / n
+        b("Socle", 0, lg, 0, pr - 3, 0, zs, SOCLE)
+        for i in range(n - 1):
+            facades(b, i * w, w, pr, [(zs, 216, "porte", "Porte", "g" if i % 2 else "d"), (216, zh, "porte", "Coffre haut", "g" if i % 2 else "d")], T)
+        facades(b, (n - 1) * w, w, pr, [(zs, 88, "porte", "Porte basse", "g"), (88, 128, "niche", "Niche vide-poche", ""),
+                                        (128, 216, "porte", "Porte", "g"), (216, zh, "porte", "Coffre haut", "g")], T)
+        enc(0, lg, 0, pr, 0, zh)
+        out.append(dict(m, reglable=True, pmin=10, pmax=40, famille="entree_long", option=option, **extra))
 
     # --- Rangement du mur de la salle de bain : entre le retour du placard et l'ouverture de la salle de bain
     (o, fin), pr = lieux["sdb"], a["entree_sdb_profondeur"]
@@ -719,6 +727,8 @@ def plan_2d(geo, table):
                 q = quad(m, a, b, m["ep"] / 2, m["ep"] / 2)
                 ax.plot([q[0][0], q[1][0]], [q[0][1], q[1][1]], color="#555555", lw=1.2, ls="--", zorder=5)
     for u in geo.get("agencement", []):
+        if u.get("defaut") is False:
+            continue
         for bt in u["boites"][:1]:
             xs, ys = [q[0] for q in bt["poly"]], [q[1] for q in bt["poly"]]
             ax.add_patch(Polygon(bt["poly"], closed=True, fc=SAUGE, ec="#4a4a4a", lw=0.8, alpha=0.8, zorder=5))
@@ -842,6 +852,8 @@ def ifc(geo):
             element("IfcFurniture", nom + " (encombrement)", [prisme(rect(r["x0"], r["y0"], r["x1"], r["y1"]), 0, r["z1"])],
                     MOBILIER.get(r["groupe"], ("", "#cccccc"))[1])
     for u in geo.get("agencement", []):
+        if u.get("defaut") is False:
+            continue
         element("IfcFurniture", f"{u['nom']} ({u['lg']:g} × {u['prof']:g} × {u['h']:g})", [prisme(o["poly"], o["z0"], o["z1"]) for o in u["solides"]], SAUGE)
     for pc in geo["pieces"]:
         element("IfcCovering", f"Sol — {pc['nom']} ({pc['aire']} m²)", [prisme(pc["poly"], 0, 0.5)], pc["couleur"])

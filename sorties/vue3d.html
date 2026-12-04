@@ -450,19 +450,23 @@ function vider(g) { while (g.children.length) { const m = g.children.pop(); if (
 // Rangements du projet (variante) : meuble télé et rangements d'entrée. Chacun se masque ; ceux de l'entrée ont une profondeur réglable.
 // Le réglage étire le meuble : tout ce qui est dans sa moitié avant (façades, poignées, chants) avance ou recule, le fond reste au mur.
 const gAg = new THREE.Group(); scene.add(gAg);
-const AG = (D.agencement || []).map(u => ({ ...u, visible: true, p: u.prof, solides: D.solides.filter(o => o.cat === "agencement" && o.groupe === u.cle) }));
-const AG_CUIT = [];
+const AG = (D.agencement || []).map(u => ({ ...u, visible: true, p: u.prof, choisi: u.defaut !== false, solides: D.solides.filter(o => o.cat === "agencement" && o.groupe === u.cle) }));
+const AG_CARTES = [];
+for (const u of AG) { const id = u.famille || u.cle; let c = AG_CARTES.find(x => x.id === id); if (!c) AG_CARTES.push(c = { id, unites: [] }); c.unites.push(u); }
+const carteActive = c => c.unites.find(u => u.choisi) || c.unites[0];
+const montre = u => u.visible && u.choisi;   // une famille (même mur, plusieurs longueurs) n'affiche que l'option choisie
 function etirer(u, poly) {
   const dp = u.p - u.prof; if (!dp) return poly;
   return poly.map(([x, y]) => (x - u.o[0]) * u.n[0] + (y - u.o[1]) * u.n[1] > u.prof / 2 ? [x + u.n[0] * dp, y + u.n[1] * dp] : [x, y]);
 }
 const nomAg = u => `${u.nom} (${fr(Math.round(u.lg * 10) / 10)} × ${fr(u.p)} × ${fr(u.h)} cm)`;
-function boitesAgencement() { return AG.filter(u => u.visible).flatMap(u => u.boites.map(b => ({ nom: u.nom, poly: etirer(u, b.poly), z0: b.z0, z1: b.z1, cat: "agencement" }))); }
-const agDefaut = () => AG.every(u => u.visible && u.p === u.prof);
+function boitesAgencement() { return AG.filter(montre).flatMap(u => u.boites.map(b => ({ nom: u.nom, poly: etirer(u, b.poly), z0: b.z0, z1: b.z1, cat: "agencement" }))); }
+const agConforme = () => AG.every(u => !u.choisi || (u.visible && u.p === u.prof));   // tel que Blender l'a éclairé
+const dossierCuit = () => (AG.find(u => u.choisi && u.visite) || {}).visite || "visite";   // chaque option a son éclairage cuit
 function construireAgencement() {
   vider(gAg); const coupe = +$("coupe").value;
   for (const u of AG) {
-    if (!u.visible) continue;
+    if (!montre(u)) continue;
     for (const o of u.solides) {
       if (o.z0 >= coupe) continue;
       const m = new THREE.Mesh(prisme(etirer(u, o.poly), o.z0, Math.min(o.z1, coupe)), materiau(o));
@@ -511,6 +515,7 @@ function construireFixe() {
   for (const o of D.solides) {
     const sol = o.cat === "sol" || o.cat === "dalle" || o.cat === "debattement";
     if (o.cat === "porte" && o.charniere) continue;   // porte battante : voir construirePortes
+    if (o.cat === "agencement") continue;             // rangements du projet : voir construireAgencement
     if (!sol && o.z0 >= coupe) continue;
     if (o.cat === "mobilier" && !avecEquip) continue;
     const z1 = sol ? o.z1 : Math.min(o.z1, coupe);
@@ -1328,12 +1333,17 @@ function annoncer(t) { $("sauvegarde").textContent = t; }
 function lireLocal() { try { return assainir(JSON.parse(localStorage.getItem(cleLocale()) || "[]")); } catch (e) { return []; } }
 function assainirRetenus(v) { return Array.isArray(v) ? PIECES_ORDRE.filter(k => v.includes(k)) : (D.mobilier ? PIECES_ORDRE.slice() : []); }   // absent : tout est posé
 function lireRetenusLocal() { try { const t = localStorage.getItem("retenus-" + variante); return assainirRetenus(t === null ? null : JSON.parse(t)); } catch (e) { return assainirRetenus(null); } }
-function etatAg() { return Object.fromEntries(AG.map(u => [u.cle, { v: u.visible, p: u.p }])); }
+function etatAg() { return Object.fromEntries(AG.map(u => [u.cle, { v: u.visible, p: u.p, c: u.choisi }])); }
 function poserAg(e) {   // absent : tout est affiché, aux profondeurs proposées
   for (const u of AG) {
     const d = e && e[u.cle];
     u.visible = d ? d.v !== false : true;
     u.p = d && u.reglable && isFinite(+d.p) ? Math.min(u.pmax, Math.max(u.pmin, Math.round(+d.p))) : u.prof;
+    u.choisi = u.famille ? !!(d && d.c === true) : true;
+  }
+  for (const c of AG_CARTES) {   // une option et une seule par famille ; à défaut, celle proposée
+    const ch = c.unites.filter(u => u.choisi);
+    if (ch.length !== 1) c.unites.forEach(u => { u.choisi = u.defaut !== false; });
   }
   majPanneauAg(); construireAgencement();
 }
@@ -1370,34 +1380,41 @@ basculer(["var-a", "var-b", "var-c"], i => { variante = "abc"[i]; charger(); });
 // =================================================================== rangements du projet : panneau
 function majPanneauAg() {
   if (!AG.length) return;
-  for (const u of AG) {
-    $("ag-v-" + u.cle).checked = u.visible;
-    if (u.reglable) { $("ag-p-" + u.cle).value = u.p; $("ag-p-" + u.cle).disabled = !u.visible; $("ag-pv-" + u.cle).textContent = u.p + " cm"; }
-    $("ag-d-" + u.cle).textContent = `${fr(Math.round(u.lg * 10) / 10)} × ${fr(u.p)} × ${fr(u.h)} cm`;
+  for (const c of AG_CARTES) {
+    const u = carteActive(c);
+    $("ag-v-" + c.id).checked = u.visible;
+    if (u.reglable) { $("ag-p-" + c.id).value = u.p; $("ag-p-" + c.id).disabled = !u.visible; $("ag-pv-" + c.id).textContent = u.p + " cm"; }
+    $("ag-d-" + c.id).textContent = `${fr(Math.round(u.lg * 10) / 10)} × ${fr(u.p)} × ${fr(u.h)} cm`;
+    $("ag-i-" + c.id).textContent = u.info;
+    for (const v of c.unites) if (c.unites.length > 1) $("ag-o-" + v.cle).setAttribute("aria-pressed", String(v.choisi));
   }
-  const R = D.reperes, a = AG.find(u => u.cle === "entree_long"), b = AG.find(u => u.cle === "entree_sdb");
+  const R = D.reperes, a = AG.find(u => u.famille === "entree_long" && u.choisi), b = AG.find(u => u.cle === "entree_sdb");
   const pa = a && a.visible ? a.p : 0, pb = b && b.visible ? b.p : 0, lignes = [];
   const ligne = (texte, val, seuil) => lignes.push(`<span${val < seuil ? ' class="etroit"' : ""}>${texte} : <b>${fr(val)} cm</b>${val < seuil ? " (étroit)" : ""}</span>`);
-  const ouv = R.porte_pp[1] - R.porte_pp[0], pris = Math.max(0, pa - R.porte_pp[0]);
-  ligne(`Passage à l'entrée de la pièce principale` + (pris ? ` (ouverture de ${fr(ouv)}, le rangement en prend ${fr(pris)})` : ""), ouv - pris, 60);
-  ligne("Couloir entre le rangement du mur long et la façade du placard", R.y_placard - pa, 65);
+  const ouv = R.porte_pp[1] - R.porte_pp[0], pris = a && a.devant_passage ? Math.max(0, pa - R.porte_pp[0]) : 0;
+  ligne(`Passage à l'entrée de la pièce principale` + (pris ? ` (ouverture de ${fr(ouv)}, le rangement en prend ${fr(pris)})` : " (entièrement libre)"), ouv - pris, 60);
+  ligne(a && a.face_placard && pa ? "Couloir entre le rangement du mur long et la façade du placard" : "Couloir devant le placard", R.y_placard - (a && a.face_placard ? pa : 0), 65);
   ligne("Couloir entre les deux rangements", R.y_entree - pa - pb, 65);
   if (b && b.visible) { const d = pb - (R.y_entree - R.y_placard);
     lignes.push(`<span>Rangement du mur de la salle de bain : ${d > 0 ? `dépasse la façade du placard de <b>${fr(d)} cm</b>` : d < 0 ? `en retrait de <b>${fr(-d)} cm</b> sur la façade du placard` : "<b>à fleur</b> de la façade du placard"}.</span>`); }
   if (a && a.visible) lignes.push(`<span>Porte d'entrée : libre. Le rangement s'arrête à ${fr(R.marge_porte)} cm de la porte ouverte à 90° ; sa profondeur ne la gêne pas.</span>`);
+  const vol = AG.filter(u => montre(u) && u.reglable).reduce((t, u) => t + u.lg * u.p * (u.h - 8) / 1000, 0);
+  lignes.push(`<span>Volume des rangements d'entrée (hors socle) : <b>${fr(Math.round(vol / 10) * 10)} L</b>.</span>`);
   $("ag-etat").innerHTML = lignes.join("");
 }
 if (AG.length) {
   $("bloc-agencement").hidden = false;
-  $("ag-liste").innerHTML = AG.map(u => `<div class="ag-carte">
-    <label class="ligne" for="ag-v-${u.cle}"><input type="checkbox" id="ag-v-${u.cle}" checked> <b>${u.nom}</b></label>
-    <span class="sous"><span id="ag-d-${u.cle}"></span>. ${u.info}</span>
-    ${u.reglable ? `<label class="ligne" for="ag-p-${u.cle}">Profondeur <input type="range" id="ag-p-${u.cle}" min="${u.pmin}" max="${u.pmax}" step="1" style="flex:1"> <output id="ag-pv-${u.cle}"></output></label>` : ""}
-  </div>`).join("");
+  $("ag-liste").innerHTML = AG_CARTES.map(c => { const u = c.unites[0]; return `<div class="ag-carte">
+    <label class="ligne" for="ag-v-${c.id}"><input type="checkbox" id="ag-v-${c.id}" checked> <b>${u.nom}</b></label>
+    ${c.unites.length > 1 ? `<div class="groupe" role="group" aria-label="Longueur du rangement">${c.unites.map(v => `<button id="ag-o-${v.cle}" aria-pressed="${v.choisi}">${v.option} (${fr(v.lg)} cm)</button>`).join("")}</div>` : ""}
+    <span class="sous"><span id="ag-d-${c.id}"></span>. <span id="ag-i-${c.id}"></span></span>
+    ${u.reglable ? `<label class="ligne" for="ag-p-${c.id}">Profondeur <input type="range" id="ag-p-${c.id}" min="${u.pmin}" max="${u.pmax}" step="1" style="flex:1"> <output id="ag-pv-${c.id}"></output></label>` : ""}
+  </div>`; }).join("");
   const appliquer = fin => { majPanneauAg(); construireAgencement(); if (fin) { majMobilier(); sauver(); } };
-  for (const u of AG) {
-    $("ag-v-" + u.cle).onchange = e => { u.visible = e.target.checked; appliquer(true); };
-    if (u.reglable) { $("ag-p-" + u.cle).oninput = e => { u.p = +e.target.value; appliquer(false); }; $("ag-p-" + u.cle).onchange = () => appliquer(true); }
+  for (const c of AG_CARTES) {
+    $("ag-v-" + c.id).onchange = e => { c.unites.forEach(u => { u.visible = e.target.checked; }); appliquer(true); };
+    if (c.unites[0].reglable) { $("ag-p-" + c.id).oninput = e => { c.unites.forEach(u => { u.p = +e.target.value; }); appliquer(false); }; $("ag-p-" + c.id).onchange = () => appliquer(true); }
+    if (c.unites.length > 1) for (const v of c.unites) $("ag-o-" + v.cle).onclick = () => { c.unites.forEach(u => { u.choisi = u === v; }); appliquer(true); };
   }
   $("ag-defaut").onclick = () => { for (const u of AG) { u.visible = true; u.p = u.prof; } appliquer(true); };
   majPanneauAg();
@@ -1521,38 +1538,41 @@ function pasVisite(dt) {
 }
 // Éclairage réaliste : la lumière calculée par Blender est enregistrée dans des images (visite/lm_*.jpg)
 // plaquées sur la géométrie exportée (visite/visite.json, un glTF en un seul fichier). Chargé à la première visite ; sans lui, l'affichage simple reste.
-let gCuit = null, cuitEtat = "non";
+const CUITS = {};   // dossier → { etat: "charge" | "pret" | "echec", scene, mob: [], ag: [] }
 function montrerCuit() {
-  const actif = interieur && !!gCuit;
-  if (gCuit) gCuit.visible = actif;
+  const dossier = dossierCuit();
+  if (interieur && !CUITS[dossier]) chargerVisite(dossier);
+  const jeu = CUITS[dossier], actif = interieur && !!jeu && jeu.etat === "pret";
+  for (const [k, j] of Object.entries(CUITS)) if (j.scene) j.scene.visible = actif && k === dossier;
   gFixe.visible = !actif; gPlafond.visible = interieur && !actif;
   // le mobilier cuit (mode salon, fermé) remplace le mobilier temps réel quand il correspond à ce qui est affiché
-  const cuitOk = actif && MOB.cuit.length > 0 && MOB.mode === "salon" && !MOB.ouvert && $("mob-affiche").checked && retenus.length === PIECES_ORDRE.length;
-  MOB.cuit.forEach(o => { o.visible = cuitOk; });
-  const agCuit = actif && AG_CUIT.length > 0 && agDefaut();
-  AG_CUIT.forEach(o => { o.visible = agCuit; }); gAg.visible = !agCuit;
+  const cuitOk = actif && jeu.mob.length > 0 && MOB.mode === "salon" && !MOB.ouvert && $("mob-affiche").checked && retenus.length === PIECES_ORDRE.length;
+  if (actif) jeu.mob.forEach(o => { o.visible = cuitOk; });
+  const agCuit = actif && jeu.ag.length > 0 && agConforme();
+  if (actif) jeu.ag.forEach(o => { o.visible = agCuit; });
+  gAg.visible = !agCuit;
   majCoupeMob();
   gMob.visible = $("mob-affiche").checked && !cuitOk;
 }
-function chargerVisite() {
-  if (cuitEtat !== "non" || !THREE.GLTFLoader) return;
-  cuitEtat = "charge";
+function chargerVisite(dossier) {
+  if (CUITS[dossier] || !THREE.GLTFLoader) return;
+  const jeu = CUITS[dossier] = { etat: "charge", scene: null, mob: [], ag: [] };
   const images = new THREE.TextureLoader(), lumieres = {};
-  const lumiere = nom => lumieres[nom] || (lumieres[nom] = Object.assign(images.load("visite/lm_" + nom + ".jpg"), { flipY: false, encoding: THREE.sRGBEncoding }));
-  new THREE.GLTFLoader().load("visite/visite.json", g => {
+  const lumiere = nom => lumieres[nom] || (lumieres[nom] = Object.assign(images.load(dossier + "/lm_" + nom + ".jpg"), { flipY: false, encoding: THREE.sRGBEncoding }));
+  new THREE.GLTFLoader().load(dossier + "/visite.json", g => {
     g.scene.traverse(o => {
       if (!o.isMesh) return;
       const groupe = /cuit_(murs|sols|equipements|plafond|mobilier|agencement)/.exec(o.name + " " + (o.parent ? o.parent.name : "")), a = o.material;
-      if (groupe && groupe[1] === "mobilier") { MOB.cuit.push(o); o.material = new THREE.MeshBasicMaterial({ map: a.map }); o.userData.nom = "Mobilier retenu"; return; }   // déjà éclairé
-      if (groupe && groupe[1] === "agencement") AG_CUIT.push(o);
+      if (groupe && groupe[1] === "mobilier") { jeu.mob.push(o); o.material = new THREE.MeshBasicMaterial({ map: a.map }); o.userData.nom = "Mobilier retenu"; return; }   // déjà éclairé
+      if (groupe && groupe[1] === "agencement") jeu.ag.push(o);
       if (groupe && o.geometry.attributes.uv2) o.material = new THREE.MeshBasicMaterial({ color: a.color, map: a.map, lightMap: lumiere(groupe[1]) });
       else if (a.transparent || a.opacity < 1) o.material = new THREE.MeshBasicMaterial({ color: a.color, transparent: true, opacity: 0.3, depthWrite: false });
       else o.material = new THREE.MeshBasicMaterial({ color: 0xfff1cf });   // lampes allumées
       o.userData.nom = "Appartement";
     });
-    gCuit = g.scene; scene.add(gCuit); cuitEtat = "pret"; montrerCuit();
+    jeu.scene = g.scene; jeu.scene.visible = false; scene.add(jeu.scene); jeu.etat = "pret"; montrerCuit();
     if (interieur) $("selection").textContent = "Éclairage réaliste chargé. ZQSD ou flèches pour marcher, clic pour tourner la tête à la souris, E pour ouvrir une porte.";
-  }, undefined, () => { cuitEtat = "echec"; });
+  }, undefined, () => { jeu.etat = "echec"; });
 }
 function regarderDepuis(x, y, versX, versY) { visite.x = x; visite.y = y; visite.cap = Math.atan2(versY - y, versX - x); visite.tete = 0; }
 function quitterInterieur() {
@@ -1569,7 +1589,7 @@ function vueInterieure() {
   interieur = true; camera = persp; controle.enabled = false; persp.up.set(0, 1, 0);
   persp.fov = 68; persp.updateProjectionMatrix();
   $("coupe").value = D.H; $("coupe").disabled = true; $("coupe-val").textContent = D.H + " cm"; construireFixe();
-  gNoms.visible = false; chargerVisite(); montrerCuit();
+  gNoms.visible = false; montrerCuit();
   if (selection) selectionner(null);
   const entree = D.pieces.find(p => p.nom === "Entrée");   // on arrive par l'entrée, face à la porte de la pièce principale
   regarderDepuis(entree.label[0] + 45, entree.label[1] + 5, entree.label[0] - 200, entree.label[1] + 5);

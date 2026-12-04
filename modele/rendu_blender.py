@@ -7,6 +7,8 @@ physiques, la lumière du jour par la fenêtre et les lampes, puis calcule les v
 Installation : pip install bpy pillow numpy
 Usage : python3 modele/rendu_blender.py [--variante v2] [--essai] [--export | --cuisson] [nom_de_vue ...]
 Avec --variante NOM, la scène lue et les fichiers écrits sont ceux de sorties/NOM/.
+Avec --option CLE (par exemple entree_long_court), le rangement CLE remplace celui proposé par défaut dans sa famille ;
+les fichiers écrits portent alors son suffixe (visite_court/, rendus/…_court.png, appartement_court.blend).
 """
 import json
 import math
@@ -32,7 +34,15 @@ H = D["H"]
 ESSAI = "--essai" in sys.argv
 EXPORT_SEUL = "--export" in sys.argv   # ne refait que les fichiers 3D (.blend et .glb), sans calculer d'image
 CUISSON = "--cuisson" in sys.argv       # calcule l'éclairage une fois pour toutes, pour la visite à pied de la page
-CHOIX = [a for i, a in enumerate(sys.argv[1:], 1) if not a.startswith("--") and sys.argv[i - 1] != "--variante"]
+OPTION = sys.argv[sys.argv.index("--option") + 1] if "--option" in sys.argv else None
+CHOIX = [a for i, a in enumerate(sys.argv[1:], 1) if not a.startswith("--") and sys.argv[i - 1] not in ("--variante", "--option")]
+_UNITES = D.get("agencement") or []
+_OPT = next((u for u in _UNITES if u["cle"] == OPTION), None)
+if OPTION and not _OPT:
+    sys.exit(f"Option inconnue : {OPTION}")
+SUF = "_" + _OPT["suffixe"] if _OPT else ""
+# rangements construits : ceux proposés par défaut, sauf dans la famille de l'option demandée
+RANGEMENTS = {u["cle"] for u in _UNITES if (u["cle"] == OPTION if _OPT and u.get("famille") == _OPT.get("famille") else u.get("defaut") is not False)}
 
 
 def lin(hexa):
@@ -416,7 +426,7 @@ def construire():
     textures()
     portes = [o for o in D["solides"] if o["cat"] == "porte"]
     for o in D["solides"]:
-        if o["cat"] == "debattement":
+        if o["cat"] == "debattement" or (o["cat"] == "agencement" and o["groupe"] not in RANGEMENTS):
             continue
         mat = materiau(o)
         if o["cat"] == "cuve":
@@ -597,7 +607,7 @@ def exporter_glb():
     for ob in bpy.context.scene.objects:
         if ob.type == "MESH" and ob.name not in DECOR:
             ob.select_set(True)
-    bpy.ops.export_scene.gltf(filepath=str(BASE / "appartement.glb"), export_format="GLB", use_selection=True, export_apply=True)
+    bpy.ops.export_scene.gltf(filepath=str(BASE / f"appartement{SUF}.glb"), export_format="GLB", use_selection=True, export_apply=True)
 
 
 def lisser(px, masque, sigma):
@@ -677,7 +687,7 @@ def cuire(tailles, echantillons):
     et sorties/appartement_eclaire.glb : l'appartement avec la lumière de Blender intégrée, pour les visionneuses en ligne.
     """
     sc = bpy.context.scene
-    sortie = BASE / "visite"
+    sortie = BASE / f"visite{SUF}"
     sortie.mkdir(parents=True, exist_ok=True)
     sc.render.engine = "CYCLES"
     sc.cycles.device = "CPU"
@@ -809,7 +819,7 @@ def cuire(tailles, echantillons):
         if ob.type == "MESH" and (ob.name in ("cuit_murs", "cuit_sols", "cuit_equipements", "cuit_mobilier", "cuit_agencement") or ob.get("cat") in ("vitre", "porte_battante", "poignee")
                                   or (ob.active_material and ob.active_material.name == "lampe allumée")):
             ob.select_set(True)
-    bpy.ops.export_scene.gltf(filepath=str(BASE / "appartement_eclaire.glb"), export_format="GLB", use_selection=True,
+    bpy.ops.export_scene.gltf(filepath=str(BASE / f"appartement_eclaire{SUF}.glb"), export_format="GLB", use_selection=True,
                               export_apply=True, export_image_format="JPEG")
     print("exposition k =", round(k, 3), flush=True)
 
@@ -825,7 +835,7 @@ def main():
     ranger_decor()
     if EXPORT_SEUL:
         preparer_ouverture()
-        bpy.ops.wm.save_as_mainfile(filepath=str(BASE / "appartement.blend"))
+        bpy.ops.wm.save_as_mainfile(filepath=str(BASE / f"appartement{SUF}.blend"))
         exporter_glb()
         return
     sc = bpy.context.scene
@@ -850,11 +860,11 @@ def main():
             moy = np.asarray(Image.open(SORTIES / "_essai.png").convert("L"), dtype=float).mean() / 255
             sc.view_settings.exposure += max(-3, min(3, math.log2(0.52 / max(moy, 0.02)) * 0.85))
         t = time.time()
-        rendre(nom, *((540, 720, 48) if ESSAI else (720, 960, 110)), SORTIES / f"{nom}.png")
+        rendre(nom, *((540, 720, 48) if ESSAI else (720, 960, 110)), SORTIES / f"{nom}{SUF}.png")
         print(f"{nom} : exposition {sc.view_settings.exposure:+.2f}, rendu en {time.time() - t:.0f} s", flush=True)
     (SORTIES / "_essai.png").unlink(missing_ok=True)
     preparer_ouverture()
-    bpy.ops.wm.save_as_mainfile(filepath=str(BASE / "appartement.blend"))
+    bpy.ops.wm.save_as_mainfile(filepath=str(BASE / f"appartement{SUF}.blend"))
     exporter_glb()
 
 
