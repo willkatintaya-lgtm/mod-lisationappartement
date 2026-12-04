@@ -9,6 +9,9 @@ Usage : python3 modele/rendu_blender.py [--variante v2] [--essai] [--export | --
 Avec --variante NOM, la scène lue et les fichiers écrits sont ceux de sorties/NOM/.
 Avec --option CLE (par exemple entree_long_court), le rangement CLE remplace celui proposé par défaut dans sa famille ;
 les fichiers écrits portent alors son suffixe (visite_court/, rendus/…_court.png, appartement_court.blend).
+Dans les passages où la porte est au choix, c'est le type retenu par la variante qui est posé ; --portes battante|pliante|sans
+en pose un autre et --portes-ouvertes ouvre ces portes en grand. Ces deux réglages ne servent qu'aux images
+(…_pliante.png, …_ouvertes.png) : les fichiers 3D gardent les portes retenues, fermées.
 """
 import json
 import math
@@ -35,8 +38,9 @@ ESSAI = "--essai" in sys.argv
 EXPORT_SEUL = "--export" in sys.argv   # ne refait que les fichiers 3D (.blend et .glb), sans calculer d'image
 CUISSON = "--cuisson" in sys.argv       # calcule l'éclairage une fois pour toutes, pour la visite à pied de la page
 OPTION = sys.argv[sys.argv.index("--option") + 1] if "--option" in sys.argv else None
-PORTES_OUVERTES = "--portes-ouvertes" in sys.argv   # portes pliantes repliées, pour les images (les fichiers 3D gardent les portes fermées)
-CHOIX = [a for i, a in enumerate(sys.argv[1:], 1) if not a.startswith("--") and sys.argv[i - 1] not in ("--variante", "--option")]
+PORTES_OUVERTES = "--portes-ouvertes" in sys.argv   # portes au choix ouvertes, pour les images (les fichiers 3D gardent les portes fermées)
+PORTES = sys.argv[sys.argv.index("--portes") + 1] if "--portes" in sys.argv else None   # battante, pliante ou sans : remplace le type retenu, pour les images
+CHOIX = [a for i, a in enumerate(sys.argv[1:], 1) if not a.startswith("--") and sys.argv[i - 1] not in ("--variante", "--option", "--portes")]
 _UNITES = D.get("agencement") or []
 _OPT = next((u for u in _UNITES if u["cle"] == OPTION), None)
 if OPTION and not _OPT:
@@ -354,6 +358,30 @@ def plinthes(piece, portes):
             s += 2
 
 
+def type_porte(cle):
+    """Type de porte posé dans un passage au choix : celui retenu par la variante, sauf demande contraire (--portes).
+    L'éclairage de la visite est calculé passages ouverts : la page pose et anime elle-même la porte choisie."""
+    if CUISSON:
+        return "sans"
+    return PORTES or next((c["retenue"] for c in D.get("portes_choix") or [] if c["cle"] == cle), "battante")
+
+
+def porte_battante_ouverte(o):
+    """La porte battante au choix, ouverte en grand : elle tourne autour de ses charnières, du côté de son débattement."""
+    arc = next((d["poly"] for d in D["solides"] if d["cat"] == "debattement" and d.get("choix") == o["choix"]), None)
+    if not arc:
+        return o
+    q = o["poly"]
+    bout = (q[0], q[3]) if o["charniere"] == "debut" else (q[1], q[2])
+    h = min(bout, key=lambda c: math.dist(c, arc[-1]))
+    libre = q[1] if o["charniere"] == "debut" else q[0]
+    def tourner(a):
+        co, si = math.cos(a), math.sin(a)
+        return lambda c: [h[0] + (c[0] - h[0]) * co - (c[1] - h[1]) * si, h[1] + (c[0] - h[0]) * si + (c[1] - h[1]) * co]
+    t = min((tourner(a) for a in (math.radians(88), -math.radians(88))), key=lambda f: math.dist(f(libre), arc[-1]))
+    return {**o, "poly": [t(c) for c in q]}
+
+
 def importer_portes_pliantes():
     """Portes pliantes-pivotantes (modele/porte_rst.py) : un glTF par porte, déjà dans le repère de l'appartement, porte fermée.
     Quatre objets par porte : bâti, vantail 1/3, vantail 2/3 et coulisseau du rail."""
@@ -361,6 +389,8 @@ def importer_portes_pliantes():
     import tempfile
     from mathutils import Matrix
     for pl in D.get("portes_pliantes") or []:
+        if type_porte(pl["cle"]) != "pliante":
+            continue
         tmp = Path(tempfile.mkdtemp()) / f"{pl['cle']}.gltf"
         shutil.copy(BASE / pl["fichier"], tmp)
         avant = set(bpy.data.objects)
@@ -465,8 +495,10 @@ def lampe(nom, pos, watts, couleur="#ffd9a8", rayon=0.04):
 def construire():
     bpy.ops.wm.read_factory_settings(use_empty=True)
     textures()
-    portes = [o for o in D["solides"] if o["cat"] == "porte"]
-    for o in D["solides"]:
+    portes = [o for o in D["solides"] if o["cat"] == "porte" and (not o.get("choix") or type_porte(o["choix"]) == "battante")]
+    if PORTES_OUVERTES:
+        portes = [porte_battante_ouverte(o) if o.get("choix") else o for o in portes]
+    for o in [o for o in D["solides"] if o["cat"] != "porte"] + portes:
         if o["cat"] == "debattement" or (o["cat"] == "agencement" and o["groupe"] not in RANGEMENTS):
             continue
         mat = materiau(o)
@@ -548,9 +580,10 @@ VUES = {  # nom : (position de l'œil, point regardé), en cm
     "entree_depuis_porte": ((618, 62, 160), (380, 52, 118)),     # dos à la porte d'entrée, vers la pièce principale
     "entree_mur_sdb": ((505, 22, 160), (478, 120, 125)),         # dos au rangement du mur long, face à celui de la salle de bain
     "entree_mur_long": ((462, 85, 160), (452, 0, 120)),          # dos au rangement de la salle de bain, face à celui du mur long
-    "porte_piece_entree": ((505, 52, 160), (382, 41, 112)),      # porte pliante de la pièce principale, vue de l'entrée
+    "entree_cles": ((530, 30, 160), (628, 118, 125)),            # le petit rangement à clés, entre la salle de bain et la porte d'entrée
+    "porte_piece_entree": ((505, 52, 160), (382, 41, 112)),      # porte de la pièce principale, vue de l'entrée
     "porte_piece_salon": ((245, 62, 160), (382, 41, 112)),       # la même, vue de la pièce principale
-    "porte_sdb_entree": ((556, 22, 160), (560, 120, 112)),       # porte pliante de la salle de bain, vue de l'entrée
+    "porte_sdb_entree": ((556, 22, 160), (560, 120, 112)),       # porte de la salle de bain, vue de l'entrée
 }
 
 
@@ -908,10 +941,10 @@ def main():
             moy = np.asarray(Image.open(SORTIES / "_essai.png").convert("L"), dtype=float).mean() / 255
             sc.view_settings.exposure += max(-3, min(3, math.log2(0.52 / max(moy, 0.02)) * 0.85))
         t = time.time()
-        rendre(nom, *((540, 720, 48) if ESSAI else (720, 960, 110)), SORTIES / f"{nom}{SUF}{'_portes_ouvertes' if PORTES_OUVERTES else ''}.png")
+        rendre(nom, *((540, 720, 48) if ESSAI else (720, 960, 110)), SORTIES / f"{nom}{SUF}{'_' + PORTES if PORTES else ''}{'_ouvertes' if PORTES_OUVERTES else ''}.png")
         print(f"{nom} : exposition {sc.view_settings.exposure:+.2f}, rendu en {time.time() - t:.0f} s", flush=True)
     (SORTIES / "_essai.png").unlink(missing_ok=True)
-    if PORTES_OUVERTES:
+    if PORTES_OUVERTES or PORTES:
         return
     preparer_ouverture()
     bpy.ops.wm.save_as_mainfile(filepath=str(BASE / f"appartement{SUF}.blend"))

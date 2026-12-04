@@ -64,14 +64,17 @@ Le calcul prend une vingtaine de minutes. Ajouter `--essai` pour une version rap
 Une variante reprend l'appartement avec ses propres choix, sans toucher au modèle de base. Elle est décrite dans
 `modele/variantes/NOM.yaml` et ses fichiers vont dans `sorties/NOM/` (plan, IFC, page, rendus, visite).
 
-- `v2`, « entrée ouverte » : portes battantes de la pièce principale et de la salle de bain déposées et remplacées par une
-  porte pliante-pivotante (voir plus bas ; la porte d'entrée et celles du placard restent), rangement mural retiré sauf le
-  meuble télé, deux rangements hauts et peu profonds dans l'entrée.
+- `v2`, « entrée ouverte » : rangement mural retiré sauf le meuble télé, trois rangements hauts et peu profonds dans
+  l'entrée, et un choix de porte pour la pièce principale et la salle de bain (voir « Portes de l'entrée » plus bas ;
+  la porte d'entrée et celles du placard restent).
   Le rangement du mur long s'arrête avant le débattement de la porte d'entrée ; celui du mur de la salle de bain est à
-  fleur de la façade du placard. Dans la page, chaque rangement se masque et sa profondeur se règle.
+  fleur de la façade du placard ; un petit rangement à clés (37 × 12 cm, toute hauteur) occupe le coin entre la porte de
+  la salle de bain et celle de l'entrée, hors du débattement de cette dernière (elle passe à 8 cm).
+  Dans la page, chaque rangement se masque et sa profondeur se règle.
 
-  Le rangement du mur long existe en deux options, au choix dans la page : **raccourci** (86 cm, seulement face à l'autre
-  rangement ; c'est l'option retenue, `options_retenues` dans le fichier de la variante) et sur toute la longueur (144 cm).
+  Le rangement du mur long existe en deux options, au choix dans la page : **raccourci** (106 cm, il s'arrête à 40 cm de
+  la porte de la pièce principale, passage en biais de 72 cm ; c'est l'option retenue, `options_retenues` dans le fichier
+  de la variante) et sur toute la longueur (144 cm, passage en biais de 60 cm).
 
 ```bash
 python3 modele/generer.py --variante v2
@@ -91,10 +94,23 @@ Fichiers Blender de la variante, dans `sorties/v2/` :
 
 La page d'une variante utilise les mêmes fichiers `mobilier/` et `fiches/` que la page de base.
 
-### Portes pliantes-pivotantes
+### Portes de l'entrée
 
-Dans `v2`, les deux ouvertures déposées reçoivent une porte pliante-pivotante 1/3 – 2/3 (type « Raumspartür RST ») : deux
-vantaux qui se replient à plat contre un montant.
+Dans `v2`, les deux passages (entrée → pièce principale, entrée → salle de bain) reçoivent une porte au choix, décrite
+dans `modele/variantes/v2.yaml`, section `portes` (`retenue` : le type posé par défaut) :
+
+- **battante** (retenue) : une porte ordinaire. Celle de la pièce principale est inversée par rapport à aujourd'hui :
+  charnières côté mur long, elle s'ouvre vers la pièce principale et se range à plat contre le mur long, ce qui libère
+  l'entrée pour les rangements. Celle de la salle de bain reste comme aujourd'hui (elle s'ouvre vers la salle de bain).
+- **pliante** : une porte pliante-pivotante 1/3 – 2/3 (type « Raumspartür RST »), deux vantaux qui se replient à plat
+  contre un montant.
+- **sans** : passage libre.
+
+Le plan et l'IFC montrent le type retenu. Dans la page, panneau « Portes de l'entrée » : le type se change pour chaque
+passage ; clic sur une porte battante, double-clic sur une porte pliante pour l'ouvrir ou la fermer (touche E dans la
+visite à pied). Fermée, une porte arrête le marcheur.
+
+La porte pliante :
 
 - `portes/source/` : le dossier d'origine (fiche technique, script CadQuery, pièces en mm dans `visionneuse/model.json`,
   archive complète). Il décrit la porte pour une baie de 1 060 × 2 130 mm dans un mur de 145 mm. C'est un modèle
@@ -103,16 +119,16 @@ vantaux qui se replient à plat contre un montant.
   et les place dans l'appartement. La quincaillerie garde sa taille réelle ; l'huisserie du dossier ne descend pas sous
   105 mm de mur environ, son adaptation à une cloison de 7 cm est donc approximative. `python3 modele/porte_rst.py 70 215 7`
   affiche les cotes obtenues pour une baie donnée.
-- `modele/variantes/v2.yaml`, section `portes_pliantes` : quelle ouverture, de quel côté la porte se replie.
 - `sorties/v2/portes/*.json` : une porte par fichier (glTF), avec quatre ensembles : bâti, vantail 1/3, vantail 2/3, coulisseau.
-- Dans la page : double-clic sur une porte pour la replier ou la refermer (touche E dans la visite à pied) ; chaque porte
-  peut être masquée. Repliée, elle laisse le passage ; fermée, elle arrête le marcheur.
-- Dans Blender : les portes sont dans `appartement*.blend`, fermées. `--portes-ouvertes` calcule les images portes repliées
-  (fichiers suffixés `_portes_ouvertes`). La lumière cuite de la visite est calculée sans les portes : la page les anime.
+
+Dans Blender : `appartement*.blend` contient les portes retenues, fermées. Pour les images, `--portes battante|pliante|sans`
+pose un autre type (fichiers suffixés `_pliante`…) et `--portes-ouvertes` ouvre les portes en grand (suffixe `_ouvertes`).
+La lumière cuite de la visite est calculée sans ces portes : la page les pose et les anime.
 
 ```bash
-python3 modele/rendu_blender.py --variante v2 --option entree_long_court porte_piece_entree porte_piece_salon porte_sdb_entree
+python3 modele/rendu_blender.py --variante v2 --option entree_long_court porte_piece_entree porte_piece_salon porte_sdb_entree entree_cles
 python3 modele/rendu_blender.py --variante v2 --option entree_long_court --portes-ouvertes porte_piece_entree porte_piece_salon porte_sdb_entree
+python3 modele/rendu_blender.py --variante v2 --option entree_long_court --portes pliante --portes-ouvertes porte_piece_entree porte_piece_salon porte_sdb_entree
 ```
 
 ## Modifier le modèle

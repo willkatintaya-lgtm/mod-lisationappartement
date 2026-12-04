@@ -160,14 +160,14 @@
       </div>
       <div class="bloc" id="bloc-agencement" hidden>
         <h3>Rangements du projet</h3>
-        <p class="sous">Le meuble télé seul, et deux rangements hauts dans l'entrée. Règle leur profondeur : les passages restants se recalculent.</p>
+        <p class="sous">Le meuble télé seul, et les rangements hauts de l'entrée. Règle leur profondeur : les passages restants se recalculent.</p>
         <div id="ag-liste"></div>
         <div class="sous" id="ag-etat"></div>
         <div class="rang"><button id="ag-defaut">Revenir aux profondeurs proposées</button></div>
       </div>
       <div class="bloc" id="bloc-pliantes" hidden>
-        <h3>Portes pliantes</h3>
-        <p class="sous">À la place des portes déposées : une porte pliante-pivotante 1/3 – 2/3, qui se replie à plat contre un montant. <b>Double-clique sur une porte</b> pour la replier ou la refermer.</p>
+        <h3>Portes de l'entrée</h3>
+        <p class="sous">Pour chaque passage : une porte battante ordinaire, la porte pliante-pivotante, ou rien. Les passages et les butées se recalculent.</p>
         <div id="pli-liste"></div>
       </div>
       <div class="bloc" id="bloc-lit-plafond">
@@ -319,7 +319,10 @@ basculer(["fiche-lavabo", "fiche-kitchenette", "fiche-fenetre"], i => {
 });
 
 // =================================================================== géométrie 2D (cm)
-const OBST_BASE = D.solides.filter(o => !["sol", "dalle", "debattement", "cuve", "agencement"].includes(o.cat));
+const OBST_BASE = D.solides.filter(o => !["sol", "dalle", "debattement", "cuve", "agencement"].includes(o.cat) && !o.choix);   // les portes au choix : voir boitesPortes
+// Portes au choix (D.portes_choix) : pour chaque ouverture déposée, une porte battante, une porte pliante ou rien.
+const CHOIX = Object.fromEntries((D.portes_choix || []).map(c => [c.cle, c.retenue]));
+const porteMasquee = o => !!((o.pliante && CHOIX[o.pliante] !== "pliante") || (o.choix && CHOIX[o.choix] !== "battante"));
 let OBSTACLES = OBST_BASE;   // + le mobilier retenu affiché (voir majMobilier)
 const DEBATTEMENTS = D.solides.filter(o => o.cat === "debattement");
 function polyMeuble(m) {
@@ -357,7 +360,7 @@ function diagnostiquer(m) {
   if (!tapis(m)) for (const a of volumes(m)) {   // un meuble peut avoir plusieurs volumes (lit plafond : structure + lit)
     for (const o of OBSTACLES) if (croise(a, o) && chevauche(a.poly, o.poly)) heurts.add(o.nom);
     for (const n of meubles) if (n !== m && !tapis(n)) for (const b of volumes(n)) if (croise(a, b) && chevauche(a.poly, b.poly)) heurts.add(n.nom);
-    if (a.z0 < 205) for (const o of DEBATTEMENTS) if (!(o.pliante && pliMasquee(o.pliante)) && chevauche(a.poly, o.poly)) genes.add(o.nom.replace("Débattement — ", ""));
+    if (a.z0 < 205) for (const o of DEBATTEMENTS) if (!porteMasquee(o) && chevauche(a.poly, o.poly)) genes.add(o.nom.replace("Débattement — ", ""));
   }
   const hors = !D.pieces.some(p => dedans([m.x, m.y], p.poly));
   return { heurts: [...heurts], genes: [...genes], hors };
@@ -499,19 +502,19 @@ function construirePortes() {
   const coupe = +$("coupe").value;
   while (gPortes.children.length) { const g = gPortes.children.pop(); g.children.forEach(m => m.geometry.dispose()); }
   for (const p of PORTES) {
+    if (porteMasquee(p.o)) { p.pivot = null; p.angle = p.cible = 0; p.o.poly = p.ferme.map(q => [...q]); continue; }   // porte au choix non retenue
     const pivot = new THREE.Group(); pivot.position.copy(V(p.h[0], p.h[1], 0)); pivot.rotation.y = p.angle;
     const m = new THREE.Mesh(prisme(p.ferme.map(([x, y]) => [x - p.h[0], y - p.h[1]]), p.o.z0, Math.min(p.o.z1, coupe)), materiau(p.o));
     m.userData = { nom: p.o.nom, porte: p }; m.castShadow = m.receiveShadow = true; pivot.add(m); gPortes.add(pivot); p.pivot = pivot;
   }
 }
-function basculerPorte(p) { p.cible = p.cible ? 0 : (p.pleine || p.delta * 0.96); if (p.pliante) majPanneauPli(); }
+function basculerPorte(p) { p.cible = p.cible ? 0 : (p.pleine || p.delta * 0.96); majPanneauPli(); }
 // Portes pliantes-pivotantes 1/3 – 2/3 (D.portes_pliantes, un glTF par porte dans portes/). Le vantail 1/3 tourne autour du pivot,
 // le vantail 2/3 autour des paumelles qui suivent le premier, et son doigt de guidage coulisse dans le rail : repliée, la porte est à plat contre le montant.
 const gPli = new THREE.Group(); scene.add(gPli);
-const PLIANTES = (D.portes_pliantes || []).map(d => ({ d, pliante: true, o: { nom: d.nom }, angle: 0, cible: 0, pleine: Math.PI / 2, visible: true, noeuds: null, racine: null,
+const PLIANTES = (D.portes_pliantes || []).map(d => ({ d, pliante: true, o: { nom: d.nom }, angle: 0, cible: 0, pleine: Math.PI / 2, visible: CHOIX[d.cle] === "pliante", noeuds: null, racine: null,
   obstacle: { nom: d.nom, poly: d.ferme, z0: d.z0, z1: d.z1, cat: "porte" } }));
-const pliMasquee = cle => { const p = PLIANTES.find(q => q.d.cle === cle); return !!p && !p.visible; };
-const boitesPliantes = () => PLIANTES.filter(p => p.visible).map(p => p.obstacle);
+const boitesPortes = () => PLIANTES.filter(p => p.visible).map(p => p.obstacle).concat(PORTES.filter(p => p.o.choix && !porteMasquee(p.o)).map(p => p.o));
 const ciblesPortes = () => gPortes.children.concat(gPli.children.filter(c => c.visible));
 function porteSous() {   // première porte sous le rayon ; une porte pliante coupée par le plan de coupe ne compte pas au-dessus de lui
   return rayon.intersectObjects(ciblesPortes(), true).find(h => h.object.userData.porte && (!h.object.userData.porte.pliante || h.point.y <= coupeMob.constant + 1e-3));
@@ -564,7 +567,7 @@ function construireFixe() {
     const sol = o.cat === "sol" || o.cat === "dalle" || o.cat === "debattement";
     if (o.cat === "porte" && o.charniere) continue;   // porte battante : voir construirePortes
     if (o.cat === "agencement") continue;             // rangements du projet : voir construireAgencement
-    if (o.pliante && pliMasquee(o.pliante)) continue; // débattement d'une porte pliante masquée
+    if (porteMasquee(o)) continue;                    // débattement d'une porte au choix non retenue
     if (!sol && o.z0 >= coupe) continue;
     if (o.cat === "mobilier" && !avecEquip) continue;
     const z1 = sol ? o.z1 : Math.min(o.z1, coupe);
@@ -1382,7 +1385,7 @@ function annoncer(t) { $("sauvegarde").textContent = t; }
 function lireLocal() { try { return assainir(JSON.parse(localStorage.getItem(cleLocale()) || "[]")); } catch (e) { return []; } }
 function assainirRetenus(v) { return Array.isArray(v) ? PIECES_ORDRE.filter(k => v.includes(k)) : (D.mobilier ? PIECES_ORDRE.slice() : []); }   // absent : tout est posé
 function lireRetenusLocal() { try { const t = localStorage.getItem("retenus-" + variante); return assainirRetenus(t === null ? null : JSON.parse(t)); } catch (e) { return assainirRetenus(null); } }
-function etatAg() { return Object.fromEntries(AG.map(u => [u.cle, { v: u.visible, p: u.p, c: u.choisi }]).concat(PLIANTES.map(p => [p.d.cle, { v: p.visible }]))); }
+function etatAg() { return Object.fromEntries(AG.map(u => [u.cle, { v: u.visible, p: u.p, c: u.choisi }]).concat(Object.entries(CHOIX).map(([cle, t]) => [cle, { t }]))); }
 function poserAg(e) {   // absent : tout est affiché, aux profondeurs proposées
   for (const u of AG) {
     const d = e && e[u.cle];
@@ -1394,8 +1397,8 @@ function poserAg(e) {   // absent : tout est affiché, aux profondeurs proposée
     const ch = c.unites.filter(u => u.choisi);
     if (ch.length !== 1) c.unites.forEach(u => { u.choisi = u.retenu !== false; });
   }
-  for (const p of PLIANTES) { const d = e && e[p.d.cle]; p.visible = d ? d.v !== false : true; }
-  majPanneauAg(); construireAgencement(); majPanneauPli();
+  for (const c of D.portes_choix || []) { const d = e && e[c.cle]; CHOIX[c.cle] = d && c.types.includes(d.t) ? d.t : c.retenue; }
+  majPanneauAg(); construireAgencement(); appliquerChoixPortes();
 }
 function lireAgLocal() { try { return JSON.parse(localStorage.getItem("rangements-" + variante) || "null"); } catch (e) { return null; } }
 function sauver() {
@@ -1441,13 +1444,18 @@ function majPanneauAg() {
   const R = D.reperes, a = AG.find(u => u.famille === "entree_long" && u.choisi), b = AG.find(u => u.cle === "entree_sdb");
   const pa = a && a.visible ? a.p : 0, pb = b && b.visible ? b.p : 0, lignes = [];
   const ligne = (texte, val, seuil) => lignes.push(`<span${val < seuil ? ' class="etroit"' : ""}>${texte} : <b>${fr(val)} cm</b>${val < seuil ? " (étroit)" : ""}</span>`);
-  const ouv = R.porte_pp[1] - R.porte_pp[0], pris = a && a.devant_passage ? Math.max(0, pa - R.porte_pp[0]) : 0;
-  ligne(`Passage à l'entrée de la pièce principale` + (pris ? ` (ouverture de ${fr(ouv)}, le rangement en prend ${fr(pris)})` : " (entièrement libre)"), ouv - pris, 60);
-  ligne(a && a.face_placard && pa ? "Couloir entre le rangement du mur long et la façade du placard" : "Couloir devant le placard", R.y_placard - (a && a.face_placard ? pa : 0), 65);
+  // on passe en biais entre le montant de la porte et le coin du rangement du mur long : plus il s'arrête loin de la porte, plus c'est large
+  const ouv = R.porte_pp[1] - R.porte_pp[0], recul = a ? a.o[0] - R.x_cloison : 0, biais = Math.hypot(recul, R.porte_pp[1] - pa), passage = pa > R.porte_pp[0] ? Math.min(ouv, Math.round(biais * 10) / 10) : ouv;
+  ligne(`Passage à l'entrée de la pièce principale` + (pa > R.porte_pp[0] ? ` (ouverture de ${fr(ouv)} ; le rangement s'arrête à ${fr(recul)} cm de la porte)` : " (entièrement libre)"), passage, 62);
+  const face = a && pa ? Math.max(0, R.x_placard[1] - a.o[0]) : 0;
+  ligne(face ? `Couloir devant le placard, là où le rangement du mur long lui fait face (${fr(Math.round(Math.min(face, R.x_placard[1] - R.x_placard[0])))} cm)` : "Couloir devant le placard", R.y_placard - (face ? pa : 0), 65);
   ligne("Couloir entre les deux rangements", R.y_entree - pa - pb, 65);
   if (b && b.visible) { const d = pb - (R.y_entree - R.y_placard);
     lignes.push(`<span>Rangement du mur de la salle de bain : ${d > 0 ? `dépasse la façade du placard de <b>${fr(d)} cm</b>` : d < 0 ? `en retrait de <b>${fr(-d)} cm</b> sur la façade du placard` : "<b>à fleur</b> de la façade du placard"}.</span>`); }
   if (a && a.visible) lignes.push(`<span>Porte d'entrée : libre. Le rangement s'arrête à ${fr(R.marge_porte)} cm de la porte ouverte à 90° ; sa profondeur ne la gêne pas.</span>`);
+  const cles = AG.find(u => u.cle === "entree_cles");
+  if (cles && cles.visible) { const m = R.y_entree - cles.p - R.porte_entree.largeur;
+    lignes.push(`<span${m < 2 ? ' class="etroit"' : ""}>Rangement à clés : la porte d'entrée, en tournant, passe à <b>${fr(m)} cm</b> de lui${m < 2 ? " (trop juste)" : ""}.</span>`); }
   const vol = AG.filter(u => montre(u) && u.reglable).reduce((t, u) => t + u.lg * u.p * (u.h - 8) / 1000, 0);
   lignes.push(`<span>Volume des rangements d'entrée (hors socle) : <b>${fr(Math.round(vol / 10) * 10)} L</b>.</span>`);
   $("ag-etat").innerHTML = lignes.join("");
@@ -1469,27 +1477,48 @@ if (AG.length) {
   $("ag-defaut").onclick = () => { for (const u of AG) { u.visible = true; u.p = u.prof; } appliquer(true); };
   majPanneauAg();
 }
-// =================================================================== portes pliantes : panneau
-function majPanneauPli() {
-  if (!PLIANTES.length) return;
-  const rangements = boitesAgencement();
+// =================================================================== portes au choix : panneau
+const PORTES_NOMS = { battante: "Battante", pliante: "Pliante", sans: "Sans porte" };
+const porteDuChoix = c => CHOIX[c.cle] === "pliante" ? PLIANTES.find(p => p.d.cle === c.cle) : CHOIX[c.cle] === "battante" ? PORTES.find(p => p.o.choix === c.cle) : null;
+function appliquerChoixPortes() {   // après un changement de type de porte : on reconstruit ce qui en dépend
   for (const p of PLIANTES) {
-    const c = p.d.cotes, cle = p.d.cle, gene = p.visible ? rangements.filter(b => b.z0 < p.d.z1 && chevauche(b.poly, p.d.ouvert)).map(b => b.nom) : [];
+    p.visible = CHOIX[p.d.cle] === "pliante";
+    if (!p.visible) { p.angle = p.cible = 0; p.obstacle.poly = p.d.ferme; poserPliante(p); }
     if (p.racine) p.racine.visible = p.visible;
-    $("pli-v-" + cle).checked = p.visible; $("pli-b-" + cle).disabled = !p.visible; $("pli-b-" + cle).textContent = p.cible ? "Refermer" : "Replier";
-    $("pli-i-" + cle).innerHTML = `Vantaux de ${fr(c.vantail13)} et ${fr(c.vantail23)} cm, hauts de ${fr(c.hauteur_vantail)}. Passage libre, porte repliée : <b>${fr(c.passage_ouvert)} cm</b>`
-      + ` (ouverture de ${fr(c.baie[0])}, ${fr(c.entre_montants)} entre les montants). Repliée, elle dépasse de ${fr(c.saillie_couloir)} cm côté ${p.d.vers[0].replace(/^l[ae'] ?/, "")} et de ${fr(c.saillie_piece)} cm côté ${p.d.vers[1].replace(/^l[ae'] ?/, "")}.`
-      + (gene.length ? ` <span class="etroit">Elle ne peut pas se replier : sa place est prise (${[...new Set(gene)].join(" ; ").toLowerCase()}).</span>` : "");
+  }
+  construireFixe(); majPanneauPli();
+}
+function majPanneauPli() {
+  if (!(D.portes_choix || []).length) return;
+  const rangements = boitesAgencement();
+  for (const c of D.portes_choix) {
+    const t = CHOIX[c.cle], p = porteDuChoix(c), b = $("pc-b-" + c.cle);
+    for (const n of c.types) $("pc-" + c.cle + "-" + n).setAttribute("aria-pressed", String(n === t));
+    b.hidden = !p; if (p) b.textContent = t === "pliante" ? (p.cible ? "Refermer" : "Replier") : (p.cible ? "Fermer" : "Ouvrir");
+    let texte = `Ouverture de ${fr(c.largeur)} cm, sans porte.`;
+    if (t === "battante") {
+      const d = D.solides.find(o => o.cat === "debattement" && o.choix === c.cle), gene = rangements.filter(r => r.z0 < 205 && chevauche(r.poly, d.poly)).map(r => r.nom);
+      texte = `Porte ordinaire de ${fr(c.largeur)} cm, ${c.battante.texte}. Passage libre : environ <b>${fr(c.battante.passage)} cm</b>. Un clic l'ouvre ou la ferme.`
+        + (gene.length ? ` <span class="etroit">Elle bute en s'ouvrant (${[...new Set(gene)].join(" ; ").toLowerCase()}).</span>` : "");
+    } else if (t === "pliante") {
+      const k = p.d.cotes, gene = rangements.filter(r => r.z0 < p.d.z1 && chevauche(r.poly, p.d.ouvert)).map(r => r.nom);
+      texte = `Pliante-pivotante 1/3 – 2/3, vantaux de ${fr(k.vantail13)} et ${fr(k.vantail23)} cm : elle se replie à plat contre un montant. Passage libre, porte repliée : <b>${fr(k.passage_ouvert)} cm</b>`
+        + ` (${fr(k.entre_montants)} entre les montants). Repliée, elle dépasse de ${fr(k.saillie_couloir)} cm côté ${p.d.vers[0].replace(/^l[ae'] ?/, "")} et de ${fr(k.saillie_piece)} cm côté ${p.d.vers[1].replace(/^l[ae'] ?/, "")}. Un double-clic la replie ou la referme.`
+        + (gene.length ? ` <span class="etroit">Elle ne peut pas se replier : sa place est prise (${[...new Set(gene)].join(" ; ").toLowerCase()}).</span>` : "");
+    }
+    $("pc-i-" + c.cle).innerHTML = texte;
   }
 }
-if (PLIANTES.length) {
+if ((D.portes_choix || []).length) {
   $("bloc-pliantes").hidden = false;
-  $("pli-liste").innerHTML = PLIANTES.map(p => `<div class="ag-carte">
-    <div class="rang"><label class="ligne" for="pli-v-${p.d.cle}" style="flex:1"><input type="checkbox" id="pli-v-${p.d.cle}" checked> <b>${p.d.nom}</b></label><button id="pli-b-${p.d.cle}">Replier</button></div>
-    <span class="sous" id="pli-i-${p.d.cle}"></span></div>`).join("");
-  for (const p of PLIANTES) {
-    $("pli-v-" + p.d.cle).onchange = e => { p.visible = e.target.checked; majPanneauPli(); construireFixe(); majMobilier(); sauver(); };
-    $("pli-b-" + p.d.cle).onclick = () => basculerPorte(p);
+  $("pli-liste").innerHTML = D.portes_choix.map(c => `<div class="ag-carte">
+    <b>Vers ${c.lieu}</b>
+    <div class="rang"><div class="groupe" role="group" aria-label="Type de porte">${c.types.map(n => `<button id="pc-${c.cle}-${n}" aria-pressed="false">${PORTES_NOMS[n]}${n === c.retenue ? " · retenue" : ""}</button>`).join("")}</div>
+      <button id="pc-b-${c.cle}">Ouvrir</button></div>
+    <span class="sous" id="pc-i-${c.cle}"></span></div>`).join("");
+  for (const c of D.portes_choix) {
+    for (const n of c.types) $("pc-" + c.cle + "-" + n).onclick = () => { CHOIX[c.cle] = n; appliquerChoixPortes(); majMobilier(); sauver(); };
+    $("pc-b-" + c.cle).onclick = () => { const p = porteDuChoix(c); if (p) basculerPorte(p); };
   }
   majPanneauPli();
 }
@@ -1545,7 +1574,7 @@ function chargerMob(nom) {
   }, undefined, ko)));
 }
 async function majMobilier() {
-  OBSTACLES = OBST_BASE.concat(boitesMobilier(), boitesAgencement(), boitesPliantes());
+  OBSTACLES = OBST_BASE.concat(boitesMobilier(), boitesAgencement(), boitesPortes());
   dessinerMeubles(); montrerCuit();
   if (!D.mobilier) { $("bloc-mobilier").hidden = true; return; }
   $("mob-modes").hidden = !retenus.includes("armoire");

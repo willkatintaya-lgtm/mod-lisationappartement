@@ -116,12 +116,14 @@ def construire(p):
 
     murs = []
     deposees = p.get("variante", {}).get("sans_vantail", [])
+    au_choix = p.get("variante", {}).get("portes") or {}   # portes proposées à la place, au choix dans la page
 
     def mur(nom, p1, p2, ep, ouvertures=(), h=H):
         """Mur dont le corps est à GAUCHE du sens p1 → p2."""
         for o in ouvertures:
             if o["nom"] in deposees:   # porte déposée : il reste le passage
                 o["origine"], o["type"], o["nom"] = o["nom"], "passage", "Passage (" + o["nom"].lower() + " déposée)"
+                o["choix"] = au_choix.get(o["origine"])
         murs.append({"nom": nom, "p1": p1, "p2": p2, "ep": ep, "h": h, "ouv": list(ouvertures)})
 
     lg_entree = math.hypot(x_ent_haut1 - x_ent_bas1, y_ent)
@@ -467,19 +469,27 @@ def construire(p):
         retenues = p.get("variante", {}).get("options_retenues", {})
         geo["agencement"] = agencer(a, {
             "long": ((x_ent_bas0 + a["entree_long_retrait"], 0), x_ent_bas1 - en["porte_entree_largeur"] - a["entree_long_marge_porte"]),
-            "long_court": ((x_k, 0), x_ent_bas1 - en["porte_entree_largeur"] - a["entree_long_marge_porte"]),   # commence après le placard
+            "long_court": ((x_k - a["entree_long_avance"], 0), x_ent_bas1 - en["porte_entree_largeur"] - a["entree_long_marge_porte"]),
+            # coin entre l'ouverture de la salle de bain et le mur de la porte d'entrée, hors du débattement de celle-ci
+            "cles": ((x_porte_sdb1 + a["entree_cles_retrait"], y_ent), x_ent_bas1 + (x_ent_haut1 - x_ent_bas1) * (y_ent - 18) / y_ent - 0.5),
             "sdb": ((x_k, y_ent), x_porte_sdb0 - a["entree_sdb_retrait"])})
         for u in geo["agencement"]:   # dans une famille d'options, une seule est retenue : celle de la variante, sinon celle par défaut
             if u.get("famille"):
                 u["retenu"] = u["cle"] == retenues[u["famille"]] if u["famille"] in retenues else u["defaut"]
         geo["reperes"] = {"porte_pp": [y_pp0, y_pp0 + pp["porte_largeur"]], "y_placard": y_plac, "y_entree": y_ent,
-                          "marge_porte": a["entree_long_marge_porte"]}
+                          "marge_porte": a["entree_long_marge_porte"], "x_cloison": x_ent_bas0, "x_placard": [x_ent_bas0, x_fond_niche],
+                          "porte_entree": {"charniere": [x_ent_bas1, 0], "largeur": en["porte_entree_largeur"]}}
         r1 = next(u for u in geo["agencement"] if u.get("famille") == "entree_long" and u["retenu"])
         r2 = next(u for u in geo["agencement"] if u["cle"] == "entree_sdb")
+        r3 = next(u for u in geo["agencement"] if u["cle"] == "entree_cles")
+        biais = math.hypot(r1["o"][0] - x_ent_bas0, y_pp0 + pp["porte_largeur"] - r1["prof"])   # du montant de la porte au coin du rangement
         controles += [
-            {"quoi": f"Passage à l'entrée de la pièce principale (rangement du mur long : {r1['option'].lower()})",
-             "modele": pp["porte_largeur"] - (max(0, r1["prof"] - y_pp0) if r1["devant_passage"] else 0), "mesure": None},
-            {"quoi": "Couloir devant le placard", "modele": y_plac - (r1["prof"] if r1["face_placard"] else 0), "mesure": None},
+            {"quoi": f"Passage à l'entrée de la pièce principale (rangement du mur long : {r1['option'].lower()}, à {r1['o'][0] - x_ent_bas0:g} cm de la porte)",
+             "modele": round(min(pp["porte_largeur"], biais) if r1["prof"] > y_pp0 else pp["porte_largeur"], 1), "mesure": None},
+            {"quoi": "Couloir devant le placard" + (f", là où le rangement du mur long lui fait face ({x_fond_niche - r1['o'][0]:g} cm)" if r1["o"][0] < x_fond_niche else ""),
+             "modele": y_plac - (r1["prof"] if r1["o"][0] < x_fond_niche else 0), "mesure": None},
+            {"quoi": "Rangement à clés → porte d'entrée qui tourne (elle fait 100)",
+             "modele": round(y_ent - r3["prof"] - en["porte_entree_largeur"], 1), "mesure": None},
             {"quoi": "Couloir entre les deux rangements de l'entrée", "modele": y_ent - r1["prof"] - r2["prof"], "mesure": None},
             {"quoi": "Coin du rangement du mur long → charnière de la porte d'entrée (la porte fait 100)",
              "modele": round(math.hypot(x_ent_bas1 - r1["o"][0] - r1["lg"], r1["prof"]), 1), "mesure": None},
@@ -575,12 +585,12 @@ def agencer(a, lieux):
     for cle, lieu, option, texte, extra in (
             ("entree_long", "long", "Toute la longueur", "Trois colonnes du sol au plafond, peu profondes : chaussures, sacs, courrier ; une niche vide-poche près de la porte d'entrée.",
              dict(defaut=True, devant_passage=True, face_placard=True)),
-            ("entree_long_court", "long_court", "Raccourci", "Deux colonnes du sol au plafond, seulement face à l'autre rangement : le passage vers la pièce et le devant du placard restent libres.",
+            ("entree_long_court", "long_court", "Raccourci", "Trois colonnes du sol au plafond. Il s'arrête à 40 cm de la porte de la pièce principale : on passe en biais, sans rien perdre.",
              dict(defaut=False, devant_passage=False, face_placard=False, suffixe="court", visite="visite_court"))):
         o, fin = lieux[lieu]
         lg = fin - o[0]
         m, b, enc = meuble_fixe(cle, "Rangement d'entrée, mur long", texte, o, (1, 0), (0, 1), lg, pr, zh)
-        n = 3 if lg > 120 else 2
+        n = 3 if lg > 100 else 2
         w = lg / n
         b("Socle", 0, lg, 0, pr - 3, 0, zs, SOCLE)
         for i in range(n - 1):
@@ -602,6 +612,18 @@ def agencer(a, lieux):
     facades(b, w, w, pr, [(zs, 216, "porte", "Porte", "g"), (216, zh, "porte", "Coffre haut", "g")], T)
     enc(0, lg, 0, pr, 0, zh)
     out.append(dict(m, reglable=True, pmin=10, pmax=40))
+
+    # --- Rangement à clés : le coin entre l'ouverture de la salle de bain et le mur de la porte d'entrée, que la porte d'entrée ne balaie pas
+    (o, fin), pr = lieux["cles"], a["entree_cles_profondeur"]
+    lg = fin - o[0]
+    m, b, enc = meuble_fixe("entree_cles", "Rangement à clés, près de la porte d'entrée",
+                            "Une colonne très peu profonde, à portée de main en entrant : clés, courrier, petites boîtes ; une niche vide-poche à mi-hauteur.",
+                            o, (1, 0), (0, -1), lg, pr, zh)
+    b("Socle", 0, lg, 0, pr - 3, 0, zs, SOCLE)
+    facades(b, 0, lg, pr, [(zs, 88, "porte", "Porte basse", "d"), (88, 128, "niche", "Niche vide-poche", ""),
+                           (128, 216, "porte", "Porte", "d"), (216, zh, "porte", "Coffre haut", "d")], T)
+    enc(0, lg, 0, pr, 0, zh)
+    out.append(dict(m, reglable=True, pmin=6, pmax=18))
     return out
 
 
@@ -640,6 +662,16 @@ def volumes_mur(m):
     return vols
 
 
+def battante(o):
+    """L'ouverture telle qu'une porte battante l'équipe : celle du mur ; ou, pour un passage, la battante proposée au choix."""
+    if o["type"] == "porte":
+        return o
+    ch = o.get("choix") if o["type"] == "passage" else None
+    if ch and ch.get("battante"):
+        return {**o, "type": "porte", "nom": "Porte battante de " + ch["lieu"], "charniere": ch["battante"]["charniere"], "sens": ch["battante"]["sens"], "cle": ch["cle"]}
+    return None
+
+
 def menuiseries(m):
     """Vantaux de porte, châssis de fenêtre : volumes fins dans l'épaisseur du mur."""
     out = []
@@ -661,6 +693,10 @@ def menuiseries(m):
             couleur = "#de7f0e" if o["nom"] == "Porte pièce principale" else "#efe6d2"
             out.append({"nom": o["nom"], "poly": quad(m, a, b, mid - 2, mid + 2), "z0": 0, "z1": o["h"], "couleur": couleur, "cat": "porte",
                         "charniere": o.get("charniere"), "type": o["type"]})
+        elif battante(o):   # passage : la porte battante proposée au choix
+            ob = battante(o)
+            out.append({"nom": ob["nom"], "poly": quad(m, a, b, mid - 2, mid + 2), "z0": 0, "z1": o["h"], "couleur": "#f2f2ed", "cat": "porte",
+                        "charniere": ob["charniere"], "type": "porte", "choix": ob["cle"]})
     return out
 
 
@@ -669,7 +705,8 @@ def debattements(m):
     out = []
     lg, d, n = repere_mur(m)
     for o in m["ouv"]:
-        if o["type"] != "porte":
+        o = battante(o)
+        if not o:
             continue
         s = o["pos"] if o["charniere"] == "debut" else o["pos"] + o["larg"]
         e = m["ep"] if o["sens"] > 0 else 0
@@ -678,13 +715,14 @@ def debattements(m):
         a1 = math.atan2(n[1] * o["sens"], n[0] * o["sens"])
         delta = (a1 - a0 + math.pi) % (2 * math.pi) - math.pi
         pts = [(hx, hy)] + [(hx + o["larg"] * math.cos(a0 + delta * i / 12), hy + o["larg"] * math.sin(a0 + delta * i / 12)) for i in range(13)]
-        out.append({"nom": f"Débattement — {o['nom']}", "poly": pts, "z0": 0.5, "z1": 0.8, "couleur": "#a8402c", "cat": "debattement"})
+        out.append({"nom": f"Débattement — {o['nom']}", "poly": pts, "z0": 0.5, "z1": 0.8, "couleur": "#a8402c", "cat": "debattement",
+                    **({"choix": o["cle"]} if o.get("cle") else {})})
     return out
 
 
 def portes_pliantes(geo):
     """Portes pliantes-pivotantes de la variante (modele/porte_rst.py) : une par ouverture déposée citée dans portes_pliantes."""
-    choix = geo["variante"].get("portes_pliantes") or {}
+    choix = {k: dict(c["pliante"], cle=c["cle"], nom="Porte pliante de " + c["lieu"]) for k, c in (geo["variante"].get("portes") or {}).items() if c.get("pliante")}
     if not choix:
         return []
     import porte_rst
@@ -700,7 +738,7 @@ def portes_pliantes(geo):
             k = 1 if ch["pivot"] == "fin" else -1
             pl = porte_rst.poser(ch["cle"], ch["nom"], centre, (d[0] * k, d[1] * k), (-n[0] * ch["sens"], -n[1] * ch["sens"]),
                                  o["larg"], o["h"], m["ep"], SORTIES / "portes")
-            pl["remplace"], pl["vers"] = o["origine"], ch.get("cotes", ["le couloir", "la pièce"])
+            pl["remplace"], pl["vers"], pl["retenue"] = o["origine"], ch.get("cotes", ["le couloir", "la pièce"]), o["choix"]["retenue"]
             out.append(pl)
     return out
 
@@ -737,7 +775,8 @@ def plan_2d(geo, table):
                 ax.add_patch(Polygon(quad(m, a, b), closed=True, fc="#ffffff", ec="#3a3a3a", lw=0.8, zorder=4))
                 q = quad(m, a, b, m["ep"] / 2, m["ep"] / 2)
                 ax.plot([q[0][0], q[1][0]], [q[0][1], q[1][1]], color="#2a7fa8", lw=1.6, zorder=5)
-            elif o["type"] == "porte":
+            elif o["type"] == "porte" or (battante(o) and o["choix"]["retenue"] == "battante"):
+                o = battante(o)
                 ax.add_patch(Polygon(quad(m, a, b), closed=True, fc="#ffffff", ec="#888888", lw=0.5, zorder=4))
                 s = a if o["charniere"] == "debut" else b
                 sens = o["sens"]  # +1 : s'ouvre du côté du corps du mur, -1 : de l'autre côté
@@ -757,6 +796,8 @@ def plan_2d(geo, table):
                 q = quad(m, a, b, m["ep"] / 2, m["ep"] / 2)
                 ax.plot([q[0][0], q[1][0]], [q[0][1], q[1][1]], color="#555555", lw=1.2, ls="--", zorder=5)
     for pl in geo.get("pliantes", []):   # porte pliante : fermée en trait fin, repliée en trait fort, et son débattement
+        if pl["retenue"] != "pliante":
+            continue
         ax.add_patch(Polygon(pl["debattement"], closed=True, fc="none", ec="#a8402c", lw=0.5, ls=":", zorder=5))
         ax.add_patch(Polygon(pl["ferme"], closed=True, fc="#ffffff", ec="#555555", lw=0.6, zorder=5))
         ax.add_patch(Polygon(pl["ouvert"], closed=True, fc="#de7f0e", ec="#555555", lw=0.6, zorder=6))
@@ -868,9 +909,12 @@ def ifc(geo):
         ifcopenshell.api.spatial.assign_container(f, relating_structure=etage, products=[el])
         return el
 
+    retenues = {c["cle"]: c["retenue"] for c in geo.get("portes_choix", [])}
     for m in geo["murs"]:
         element("IfcWall", m["nom"], [prisme(q, z0, z1) for q, z0, z1 in volumes_mur(m)], "#f3f0e9")
         for o in menuiseries(m):
+            if o.get("choix") and retenues[o["choix"]] != "battante":
+                continue
             classe = {"vitre": "IfcWindow", "menuiserie": "IfcMember", "porte": "IfcDoor"}[o["cat"]]
             element(classe, o["nom"], [prisme(o["poly"], o["z0"], o["z1"])], o["couleur"], 0.6 if o["cat"] == "vitre" else 0.0)
     classes = {"dalle": "IfcSlab", "mur": "IfcWall"}
@@ -890,6 +934,8 @@ def ifc(geo):
             continue
         element("IfcFurniture", f"{u['nom']} ({u['lg']:g} × {u['prof']:g} × {u['h']:g})", [prisme(o["poly"], o["z0"], o["z1"]) for o in u["solides"]], SAUGE)
     for pl in geo.get("pliantes", []):
+        if pl["retenue"] != "pliante":
+            continue
         c = pl["cotes"]
         element("IfcDoor", f"{pl['nom']} (pliante-pivotante 1/3 – 2/3, vantaux {c['vantail13']:g} + {c['vantail23']:g} × {c['hauteur_vantail']:g}, fermée)",
                 [prisme(q, pl["z0"], pl["z1"]) for q in pl["vantaux"]], "#f2f2ed")
@@ -917,7 +963,7 @@ def vue_3d(geo, table):
             "mobilier": geo.get("mobilier")}
     if VARIANTE:
         data.update(variante=VARIANTE, titre=geo["variante"].get("titre"), mobilier_sans=geo["variante"].get("mobilier_sans", []),
-                    reperes=geo.get("reperes"), portes_pliantes=geo.get("pliantes", []),
+                    reperes=geo.get("reperes"), portes_pliantes=geo.get("pliantes", []), portes_choix=geo.get("portes_choix", []),
                     passages=[quad(m, o["pos"], o["pos"] + o["larg"]) for m in geo["murs"] for o in m["ouv"] if o["type"] == "passage"], agencement=[{k: v for k, v in u.items() if k != "solides"} for u in geo.get("agencement", [])])
     (SORTIES / "scene.json").write_text(json.dumps(data, ensure_ascii=False))  # lu par rendu_blender.py
     modele = (ICI / "vue3d_modele.html").read_text()
@@ -937,6 +983,11 @@ def main():
         for groupe in ("modes", "fixes"):
             geo["mobilier"][groupe] = {k: [b for b in l if b["groupe"] not in retires] for k, l in geo["mobilier"][groupe].items()}
     geo["pliantes"] = portes_pliantes(geo)
+    geo["portes_choix"] = [   # pour chaque ouverture déposée : les portes proposées et celle qui est retenue
+        {"cle": o["choix"]["cle"], "lieu": o["choix"]["lieu"], "retenue": o["choix"]["retenue"], "largeur": o["larg"],
+         "types": [t for t in ("battante", "pliante") if o["choix"].get(t)] + ["sans"],
+         "battante": {"nom": battante(o)["nom"], "texte": o["choix"]["battante"]["texte"], "passage": o["larg"] - 4} if o["choix"].get("battante") else None}
+        for m in geo["murs"] for o in m["ouv"] if o.get("choix")]
     for pl in geo["pliantes"]:
         c = pl["cotes"]
         geo["controles"] += [
