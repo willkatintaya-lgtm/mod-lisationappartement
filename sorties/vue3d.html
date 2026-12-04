@@ -153,6 +153,12 @@
         <label class="ligne" for="mob-affiche"><input type="checkbox" id="mob-affiche" checked> Afficher le mobilier</label>
         <span class="sous" id="mob-etat">Chargement du mobilier…</span>
       </div>
+      <div class="bloc" id="bloc-lit-plafond">
+        <h3>Lit 140 × 190 au plafond</h3>
+        <p class="sous">Les 4 emplacements où le lit, relevé à plat contre le plafond, ne touche pas le plafonnier. Un clic pose le lit dans la variante en cours.</p>
+        <div id="lp-boutons" style="display:flex;flex-direction:column;gap:6px"></div>
+        <span class="sous" id="lp-resultat"></span>
+      </div>
       <div class="bloc">
         <h3>Aménagement</h3>
         <div class="groupe" role="group" aria-label="Variante d'aménagement">
@@ -1255,6 +1261,29 @@ addEventListener("keydown", e => {
   else if (e.key === "Delete") $("m-supprimer").onclick();
 });
 
+
+// =================================================================== lit 140 × 190 relevé au plafond
+// Calé dans un angle, long côté contre le mur de 284 : seule orientation qui laisse passer le plafonnier (voir modele/calcul_lit_plafond.py).
+{ const lampe = D.solides.find(o => o.nom === "Plafonnier (embase)"), C = lampe && lampe.forme ? lampe.forme.c : [190, 142];
+  const cote = n => (D.parametres.find(q => q.section === "piece_principale" && q.nom === n) || {}).valeur;
+  const L = cote("longueur") || 375, W = cote("largeur") || 284, RAYON = 0.78 * 17 + 3, EP = 30;   // lampe : 16,3 cm de rayon ; lit relevé : 30 cm d'épaisseur
+  const angles = [["Angle entrée / armoire", L - 70, W - 95], ["Angle entrée / radiateur", L - 70, 95], ["Angle fenêtre / armoire", 70, W - 95], ["Angle fenêtre / radiateur", 70, 95]];
+  for (const [nom, x, y] of angles) {
+    const dx = Math.max(x - 70 - C[0], 0, C[0] - (x + 70)), dy = Math.max(y - 95 - C[1], 0, C[1] - (y + 95)), marge = Math.hypot(dx, dy) - RAYON;
+    const b = document.createElement("button");
+    b.textContent = `${nom} · ${fr(marge)} cm de marge sur la lampe`;
+    b.onclick = () => {
+      let m = meubles.find(q => q.id === "lit-plafond");
+      if (!m) { m = { id: "lit-plafond", nom: "Lit 140 × 190 au plafond", l: 190, p: 140, h: EP, couleur: "#8fa3b8", modele: "", ecran: 50 }; meubles.push(m); }
+      Object.assign(m, { x, y, rot: 90, z: D.H - m.h });
+      selectionner(m.id); modifie();
+      const d = diagnostiquer(m);
+      $("lp-resultat").textContent = `${nom} : le lit passe à ${fr(marge + RAYON)} cm du centre de la lampe. ` +
+        (d.heurts.length ? "Il touche en revanche : " + d.heurts.join(", ") + "." : "Il ne touche rien d'autre au plafond.");
+    };
+    $("lp-boutons").append(b);
+  }
+}
 
 // =================================================================== enregistrement
 let base = null, baseConnue = false, minuterie = null, ecriture = false, enAttente = false;
