@@ -494,8 +494,8 @@ VUES = {  # nom : (position de l'œil, point regardé), en cm
     "meuble_tele": ((215, 232, 150), (190, 0, 80)),
     "entree_rangements": ((377, 46, 160), (600, 62, 120)),      # depuis le passage de la pièce principale, vers la porte d'entrée
     "entree_depuis_porte": ((618, 62, 160), (380, 52, 118)),     # dos à la porte d'entrée, vers la pièce principale
-    "entree_mur_sdb": ((500, 14, 160), (470, 120, 125)),         # face au rangement du mur de la salle de bain
-    "entree_mur_long": ((470, 104, 160), (450, 0, 120)),         # face au rangement du mur long
+    "entree_mur_sdb": ((505, 22, 160), (478, 120, 125)),         # dos au rangement du mur long, face à celui de la salle de bain
+    "entree_mur_long": ((462, 85, 160), (452, 0, 120)),          # dos au rangement de la salle de bain, face à celui du mur long
 }
 
 
