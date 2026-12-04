@@ -69,11 +69,24 @@ Une variante reprend l'appartement avec ses propres choix, sans toucher au modè
   Le rangement du mur long s'arrête avant le débattement de la porte d'entrée ; celui du mur de la salle de bain est à
   fleur de la façade du placard. Dans la page, chaque rangement se masque et sa profondeur se règle.
 
+  Le rangement du mur long existe en deux options, au choix dans la page : **raccourci** (86 cm, seulement face à l'autre
+  rangement ; c'est l'option retenue, `options_retenues` dans le fichier de la variante) et sur toute la longueur (144 cm).
+
 ```bash
 python3 modele/generer.py --variante v2
 python3 modele/rendu_blender.py --variante v2 --cuisson
 python3 modele/rendu_blender.py --variante v2 entree_rangements entree_depuis_porte entree_mur_long entree_mur_sdb meuble_tele
+# l'option raccourcie : mêmes commandes avec --option, fichiers suffixés « _court »
+python3 modele/rendu_blender.py --variante v2 --option entree_long_court --cuisson
+python3 modele/rendu_blender.py --variante v2 --option entree_long_court entree_depuis_porte entree_rangements
 ```
+
+Fichiers Blender de la variante, dans `sorties/v2/` :
+
+| Option du mur long | Scène Blender | glTF | glTF avec la lumière cuite | Visite de la page |
+|---|---|---|---|---|
+| Raccourci (retenu) | `appartement_court.blend` | `appartement_court.glb` | `appartement_eclaire_court.glb` | `visite_court/` |
+| Toute la longueur | `appartement.blend` | `appartement.glb` | `appartement_eclaire.glb` | `visite/` |
 
 La page d'une variante utilise les mêmes fichiers `mobilier/` et `fiches/` que la page de base.
 

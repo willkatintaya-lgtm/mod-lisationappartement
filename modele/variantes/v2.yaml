@@ -6,6 +6,7 @@
 titre: "Maquette, entrée ouverte"
 sans_vantail: ["Porte pièce principale", "Porte SDB"]   # l'ouverture reste, le vantail est déposé
 mobilier_sans: ["rangement"]                            # meubles de la page « Lit-canapé hybride » retirés
+options_retenues: {entree_long: entree_long_court}      # rangement du mur long : la version raccourcie est retenue (l'autre reste au choix dans la page)
 
 agencement:   # mêmes colonnes que parametres.yaml : [valeur, origine, note] ; origine « projet » = choix de conception
   tele_debut: [110, projet, "Meuble télé : début depuis le mur de la fenêtre (colonnes C et D de l'ancien rangement mural)"]

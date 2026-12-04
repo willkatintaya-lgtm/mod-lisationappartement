@@ -464,15 +464,22 @@ def construire(p):
     if "agencement" in p:
         a = p["agencement"]
         y_pp0 = pp["porte_dist_angle"]
+        retenues = p.get("variante", {}).get("options_retenues", {})
         geo["agencement"] = agencer(a, {
             "long": ((x_ent_bas0 + a["entree_long_retrait"], 0), x_ent_bas1 - en["porte_entree_largeur"] - a["entree_long_marge_porte"]),
             "long_court": ((x_k, 0), x_ent_bas1 - en["porte_entree_largeur"] - a["entree_long_marge_porte"]),   # commence après le placard
             "sdb": ((x_k, y_ent), x_porte_sdb0 - a["entree_sdb_retrait"])})
+        for u in geo["agencement"]:   # dans une famille d'options, une seule est retenue : celle de la variante, sinon celle par défaut
+            if u.get("famille"):
+                u["retenu"] = u["cle"] == retenues[u["famille"]] if u["famille"] in retenues else u["defaut"]
         geo["reperes"] = {"porte_pp": [y_pp0, y_pp0 + pp["porte_largeur"]], "y_placard": y_plac, "y_entree": y_ent,
                           "marge_porte": a["entree_long_marge_porte"]}
-        r1, r2 = (next(u for u in geo["agencement"] if u["cle"] == c) for c in ("entree_long", "entree_sdb"))
+        r1 = next(u for u in geo["agencement"] if u.get("famille") == "entree_long" and u["retenu"])
+        r2 = next(u for u in geo["agencement"] if u["cle"] == "entree_sdb")
         controles += [
-            {"quoi": "Passage à l'entrée de la pièce principale, rangement du mur long posé", "modele": y_pp0 + pp["porte_largeur"] - max(y_pp0, r1["prof"]), "mesure": None},
+            {"quoi": f"Passage à l'entrée de la pièce principale (rangement du mur long : {r1['option'].lower()})",
+             "modele": pp["porte_largeur"] - (max(0, r1["prof"] - y_pp0) if r1["devant_passage"] else 0), "mesure": None},
+            {"quoi": "Couloir devant le placard", "modele": y_plac - (r1["prof"] if r1["face_placard"] else 0), "mesure": None},
             {"quoi": "Couloir entre les deux rangements de l'entrée", "modele": y_ent - r1["prof"] - r2["prof"], "mesure": None},
             {"quoi": "Coin du rangement du mur long → charnière de la porte d'entrée (la porte fait 100)",
              "modele": round(math.hypot(x_ent_bas1 - r1["o"][0] - r1["lg"], r1["prof"]), 1), "mesure": None},
@@ -727,7 +734,7 @@ def plan_2d(geo, table):
                 q = quad(m, a, b, m["ep"] / 2, m["ep"] / 2)
                 ax.plot([q[0][0], q[1][0]], [q[0][1], q[1][1]], color="#555555", lw=1.2, ls="--", zorder=5)
     for u in geo.get("agencement", []):
-        if u.get("defaut") is False:
+        if u.get("retenu") is False:
             continue
         for bt in u["boites"][:1]:
             xs, ys = [q[0] for q in bt["poly"]], [q[1] for q in bt["poly"]]
@@ -852,7 +859,7 @@ def ifc(geo):
             element("IfcFurniture", nom + " (encombrement)", [prisme(rect(r["x0"], r["y0"], r["x1"], r["y1"]), 0, r["z1"])],
                     MOBILIER.get(r["groupe"], ("", "#cccccc"))[1])
     for u in geo.get("agencement", []):
-        if u.get("defaut") is False:
+        if u.get("retenu") is False:
             continue
         element("IfcFurniture", f"{u['nom']} ({u['lg']:g} × {u['prof']:g} × {u['h']:g})", [prisme(o["poly"], o["z0"], o["z1"]) for o in u["solides"]], SAUGE)
     for pc in geo["pieces"]:

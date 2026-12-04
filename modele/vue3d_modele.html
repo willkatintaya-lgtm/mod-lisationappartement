@@ -450,7 +450,7 @@ function vider(g) { while (g.children.length) { const m = g.children.pop(); if (
 // Rangements du projet (variante) : meuble télé et rangements d'entrée. Chacun se masque ; ceux de l'entrée ont une profondeur réglable.
 // Le réglage étire le meuble : tout ce qui est dans sa moitié avant (façades, poignées, chants) avance ou recule, le fond reste au mur.
 const gAg = new THREE.Group(); scene.add(gAg);
-const AG = (D.agencement || []).map(u => ({ ...u, visible: true, p: u.prof, choisi: u.defaut !== false, solides: D.solides.filter(o => o.cat === "agencement" && o.groupe === u.cle) }));
+const AG = (D.agencement || []).map(u => ({ ...u, visible: true, p: u.prof, choisi: u.retenu !== false, solides: D.solides.filter(o => o.cat === "agencement" && o.groupe === u.cle) }));
 const AG_CARTES = [];
 for (const u of AG) { const id = u.famille || u.cle; let c = AG_CARTES.find(x => x.id === id); if (!c) AG_CARTES.push(c = { id, unites: [] }); c.unites.push(u); }
 const carteActive = c => c.unites.find(u => u.choisi) || c.unites[0];
@@ -1343,7 +1343,7 @@ function poserAg(e) {   // absent : tout est affiché, aux profondeurs proposée
   }
   for (const c of AG_CARTES) {   // une option et une seule par famille ; à défaut, celle proposée
     const ch = c.unites.filter(u => u.choisi);
-    if (ch.length !== 1) c.unites.forEach(u => { u.choisi = u.defaut !== false; });
+    if (ch.length !== 1) c.unites.forEach(u => { u.choisi = u.retenu !== false; });
   }
   majPanneauAg(); construireAgencement();
 }
@@ -1406,7 +1406,7 @@ if (AG.length) {
   $("bloc-agencement").hidden = false;
   $("ag-liste").innerHTML = AG_CARTES.map(c => { const u = c.unites[0]; return `<div class="ag-carte">
     <label class="ligne" for="ag-v-${c.id}"><input type="checkbox" id="ag-v-${c.id}" checked> <b>${u.nom}</b></label>
-    ${c.unites.length > 1 ? `<div class="groupe" role="group" aria-label="Longueur du rangement">${c.unites.map(v => `<button id="ag-o-${v.cle}" aria-pressed="${v.choisi}">${v.option} (${fr(v.lg)} cm)</button>`).join("")}</div>` : ""}
+    ${c.unites.length > 1 ? `<div class="groupe" role="group" aria-label="Longueur du rangement">${c.unites.map(v => `<button id="ag-o-${v.cle}" aria-pressed="${v.choisi}">${v.option} (${fr(v.lg)} cm)${v.retenu ? " · retenu" : ""}</button>`).join("")}</div>` : ""}
     <span class="sous"><span id="ag-d-${c.id}"></span>. <span id="ag-i-${c.id}"></span></span>
     ${u.reglable ? `<label class="ligne" for="ag-p-${c.id}">Profondeur <input type="range" id="ag-p-${c.id}" min="${u.pmin}" max="${u.pmax}" step="1" style="flex:1"> <output id="ag-pv-${c.id}"></output></label>` : ""}
   </div>`; }).join("");
