@@ -91,6 +91,11 @@
   .origine { font: 500 11.5px var(--mono); padding: 1px 6px; border: 1px solid currentColor; border-radius: 3px; white-space: nowrap; }
   .origine.mesure, .origine.deduit { color: var(--mesure); }
   .origine.proxy { color: var(--proxy); }
+  .origine.projet { color: var(--cote); }
+  .ag-carte { display: flex; flex-direction: column; gap: 4px; padding: 8px 0; border-top: 1px solid var(--trait, rgba(128,128,128,.25)); }
+  .ag-carte:first-child { border-top: 0; padding-top: 0; }
+  #ag-etat { display: flex; flex-direction: column; gap: 3px; }
+  #ag-etat .etroit { color: var(--alerte); }
   .ecart { color: var(--cote); font-family: var(--mono); }
   details { background: var(--papier); border: 1px solid var(--trait); border-radius: 6px; padding: 10px 12px; }
   details summary { cursor: pointer; font-weight: 600; }
@@ -143,15 +148,22 @@
     <aside class="cadre panneau">
       <div class="bloc" id="bloc-mobilier">
         <h3>Mobilier retenu</h3>
-        <p class="sous">Armoire-lit et canapé, rangement mural avec niche télé, bureau et table de cuisine rabattables, table Levante. Repris de ta page « Lit-canapé hybride », à leurs cotes exactes.</p>
+        <p class="sous" id="mob-texte">Armoire-lit et canapé, rangement mural avec niche télé, bureau et table de cuisine rabattables, table Levante. Repris de ta page « Lit-canapé hybride », à leurs cotes exactes.</p>
         <div class="groupe" role="group" aria-label="Position de l'armoire-lit" id="mob-modes">
           <button id="mob-salon" aria-pressed="true">Salon</button>
           <button id="mob-repas" aria-pressed="false">Salle à manger</button>
           <button id="mob-nuit" aria-pressed="false">Nuit</button>
         </div>
-        <label class="ligne" for="mob-ouvert"><input type="checkbox" id="mob-ouvert"> Rangement et bureaux ouverts</label>
+        <label class="ligne" for="mob-ouvert"><input type="checkbox" id="mob-ouvert"> <span id="mob-ouvert-texte">Rangement et bureaux ouverts</span></label>
         <label class="ligne" for="mob-affiche"><input type="checkbox" id="mob-affiche" checked> Afficher le mobilier</label>
         <span class="sous" id="mob-etat">Chargement du mobilier…</span>
+      </div>
+      <div class="bloc" id="bloc-agencement" hidden>
+        <h3>Rangements du projet</h3>
+        <p class="sous">Le meuble télé seul, et deux rangements hauts dans l'entrée. Règle leur profondeur : les passages restants se recalculent.</p>
+        <div id="ag-liste"></div>
+        <div class="sous" id="ag-etat"></div>
+        <div class="rang"><button id="ag-defaut">Revenir aux profondeurs proposées</button></div>
       </div>
       <div class="bloc" id="bloc-lit-plafond">
         <h3>Lit 140 × 190 au plafond</h3>
@@ -282,7 +294,7 @@ $("controles").tBodies[0].innerHTML = D.controles.map(c => {
   return `<tr><td>${c.quoi}</td><td class="val">${fr(c.modele)}</td><td class="val">${c.mesure == null ? "non mesuré" : fr(c.mesure)}</td><td class="val ecart">${e}</td></tr>`;
 }).join("");
 const nomsSections = { general: "Général", piece_principale: "Pièce principale", kitchenette: "Kitchenette", placard: "Placard", entree: "Entrée", salle_de_bain: "Salle de bain" };
-const libelle = { mesure: "mesuré", deduit: "déduit", proxy: "proxy" };
+const libelle = { mesure: "mesuré", deduit: "déduit", proxy: "proxy", projet: "projet" };
 function tableParametres(proxySeul) {
   let html = "", section = "";
   for (const p of D.parametres) {
@@ -302,7 +314,7 @@ basculer(["fiche-lavabo", "fiche-kitchenette", "fiche-fenetre"], i => {
 });
 
 // =================================================================== géométrie 2D (cm)
-const OBST_BASE = D.solides.filter(o => !["sol", "dalle", "debattement", "cuve"].includes(o.cat));
+const OBST_BASE = D.solides.filter(o => !["sol", "dalle", "debattement", "cuve", "agencement"].includes(o.cat));
 let OBSTACLES = OBST_BASE;   // + le mobilier retenu affiché (voir majMobilier)
 const DEBATTEMENTS = D.solides.filter(o => o.cat === "debattement");
 function polyMeuble(m) {
@@ -435,6 +447,29 @@ const matChape = new THREE.MeshBasicMaterial({ color: 0x3b4147 });
 const gFixe = new THREE.Group(), gMeubles = new THREE.Group(), gAides = new THREE.Group();
 scene.add(gFixe, gMeubles, gAides);
 function vider(g) { while (g.children.length) { const m = g.children.pop(); if (m.geometry && !m.isSprite) m.geometry.dispose(); } }
+// Rangements du projet (variante) : meuble télé et rangements d'entrée. Chacun se masque ; ceux de l'entrée ont une profondeur réglable.
+// Le réglage étire le meuble : tout ce qui est dans sa moitié avant (façades, poignées, chants) avance ou recule, le fond reste au mur.
+const gAg = new THREE.Group(); scene.add(gAg);
+const AG = (D.agencement || []).map(u => ({ ...u, visible: true, p: u.prof, solides: D.solides.filter(o => o.cat === "agencement" && o.groupe === u.cle) }));
+const AG_CUIT = [];
+function etirer(u, poly) {
+  const dp = u.p - u.prof; if (!dp) return poly;
+  return poly.map(([x, y]) => (x - u.o[0]) * u.n[0] + (y - u.o[1]) * u.n[1] > u.prof / 2 ? [x + u.n[0] * dp, y + u.n[1] * dp] : [x, y]);
+}
+const nomAg = u => `${u.nom} (${fr(Math.round(u.lg * 10) / 10)} × ${fr(u.p)} × ${fr(u.h)} cm)`;
+function boitesAgencement() { return AG.filter(u => u.visible).flatMap(u => u.boites.map(b => ({ nom: u.nom, poly: etirer(u, b.poly), z0: b.z0, z1: b.z1, cat: "agencement" }))); }
+const agDefaut = () => AG.every(u => u.visible && u.p === u.prof);
+function construireAgencement() {
+  vider(gAg); const coupe = +$("coupe").value;
+  for (const u of AG) {
+    if (!u.visible) continue;
+    for (const o of u.solides) {
+      if (o.z0 >= coupe) continue;
+      const m = new THREE.Mesh(prisme(etirer(u, o.poly), o.z0, Math.min(o.z1, coupe)), materiau(o));
+      m.userData.nom = nomAg(u) + " : " + o.nom.toLowerCase(); m.userData.agencement = u.cle; m.castShadow = m.receiveShadow = true; gAg.add(m);
+    }
+  }
+}
 function prisme(poly, z0, z1, trous) {
   const forme = new THREE.Shape(poly.map(([x, y]) => new THREE.Vector2(x / 100, y / 100)));
   for (const t of trous || []) forme.holes.push(new THREE.Path(t.map(([x, y]) => new THREE.Vector2(x / 100, y / 100))));
@@ -500,6 +535,7 @@ function construireFixe() {
     if (o.cat === "mur") { const c = new THREE.Mesh(prisme(o.poly, z1, z1 + 0.4), matChape); c.userData.nom = o.nom; gFixe.add(c); }
   }
   construirePortes();
+  construireAgencement();
   majCoupeMob();
 }
 
@@ -577,7 +613,7 @@ const CATALOGUE = [
   ["Table Levante (basse ↔ repas, 95 à 195 cm)", 95, 90, 36, "#9a6a3e", "levante"], ["Lit plafond Éclectique + niche TV", 165, 35, 246, "#f3f1ec", "litplafond"], ["Lit escamotable + canapé et méridienne", 160, 120, 225, "#d3b98f", "litmural"], ["Lit escamotable seul (armoire-lit)", 160, 40, 225, "#d3b98f", "litseul"], ["Tapis 160 × 230", 160, 230, 1, "#a89bb5"], ["Meuble sur mesure", 60, 60, 60, "#a3b39a"],
 ];
 // Mobilier sur mesure : les meubles de la page « Lit-canapé hybride », posés à leur emplacement prévu
-const PIECES_ORDRE = ["armoire", "rangement", "bureau", "bureau2", "table"];
+const PIECES_ORDRE = ["armoire", "rangement", "bureau", "bureau2", "table"].filter(k => !(D.mobilier_sans || []).includes(k));
 const PIECES = {
   armoire: { nom: "Armoire-lit et canapé (sur mesure)", groupes: ["armoire", "canape"], info: "Lit escamotable sur rail et canapé qui s'escamote. Modes salon, salle à manger et nuit dans le bloc « Mobilier retenu »." },
   rangement: { nom: "Rangement mural avec niche télé (sur mesure)", groupes: ["rangement"], info: "Penderie, tiroirs, niche télé avec la télé 55 pouces et les enceintes, niches au-dessus du radiateur." },
@@ -1292,20 +1328,31 @@ function annoncer(t) { $("sauvegarde").textContent = t; }
 function lireLocal() { try { return assainir(JSON.parse(localStorage.getItem(cleLocale()) || "[]")); } catch (e) { return []; } }
 function assainirRetenus(v) { return Array.isArray(v) ? PIECES_ORDRE.filter(k => v.includes(k)) : (D.mobilier ? PIECES_ORDRE.slice() : []); }   // absent : tout est posé
 function lireRetenusLocal() { try { const t = localStorage.getItem("retenus-" + variante); return assainirRetenus(t === null ? null : JSON.parse(t)); } catch (e) { return assainirRetenus(null); } }
+function etatAg() { return Object.fromEntries(AG.map(u => [u.cle, { v: u.visible, p: u.p }])); }
+function poserAg(e) {   // absent : tout est affiché, aux profondeurs proposées
+  for (const u of AG) {
+    const d = e && e[u.cle];
+    u.visible = d ? d.v !== false : true;
+    u.p = d && u.reglable && isFinite(+d.p) ? Math.min(u.pmax, Math.max(u.pmin, Math.round(+d.p))) : u.prof;
+  }
+  majPanneauAg(); construireAgencement();
+}
+function lireAgLocal() { try { return JSON.parse(localStorage.getItem("rangements-" + variante) || "null"); } catch (e) { return null; } }
 function sauver() {
-  try { localStorage.setItem(cleLocale(), JSON.stringify(meubles)); localStorage.setItem("retenus-" + variante, JSON.stringify(retenus)); } catch (e) {}
+  try { localStorage.setItem(cleLocale(), JSON.stringify(meubles)); localStorage.setItem("retenus-" + variante, JSON.stringify(retenus));
+    if (AG.length) localStorage.setItem("rangements-" + variante, JSON.stringify(etatAg())); } catch (e) {}
   if (!base) { annoncer("Enregistré sur cet appareil seulement."); return; }
   annoncer("Enregistrement…"); clearTimeout(minuterie); minuterie = setTimeout(ecrire, 700);
 }
 async function ecrire() {
   if (ecriture) { enAttente = true; return; }
   ecriture = true; const cible = variante;
-  try { await base.doc("amenagements/" + cible).set({ meubles: JSON.parse(JSON.stringify(meubles)), retenus: retenus.slice(), maj: Date.now() }); annoncer("Enregistré."); }
+  try { await base.doc("amenagements/" + cible).set(Object.assign({ meubles: JSON.parse(JSON.stringify(meubles)), retenus: retenus.slice(), maj: Date.now() }, AG.length ? { agencement: etatAg() } : {})); annoncer("Enregistré."); }
   catch (e) { annoncer("Enregistré sur cet appareil seulement (l'enregistrement partagé a été refusé)."); }
   ecriture = false; if (enAttente) { enAttente = false; ecrire(); }
 }
 async function charger() {
-  selection = null; selRetenu = null; meubles = lireLocal(); retenus = lireRetenusLocal(); majMobilier();
+  selection = null; selRetenu = null; meubles = lireLocal(); retenus = lireRetenusLocal(); poserAg(lireAgLocal()); majMobilier();
   if (!base) { annoncer("Enregistré sur cet appareil seulement."); if (baseConnue) migrerLitMural(); return; }
   const cible = variante; annoncer("Chargement…");
   try {
@@ -1313,12 +1360,52 @@ async function charger() {
     if (cible !== variante) return;
     const d = doc.exists ? doc.data() : null;
     if (d && Array.isArray(d.meubles)) { meubles = assainir(d.meubles); }
-    retenus = assainirRetenus(d ? d.retenus : null); majMobilier();
+    retenus = assainirRetenus(d ? d.retenus : null); if (d && d.agencement) poserAg(d.agencement); majMobilier();
     annoncer("Enregistré.");
   } catch (e) { annoncer("Enregistré sur cet appareil seulement."); }
   if (cible === variante) migrerLitMural();
 }
 basculer(["var-a", "var-b", "var-c"], i => { variante = "abc"[i]; charger(); });
+
+// =================================================================== rangements du projet : panneau
+function majPanneauAg() {
+  if (!AG.length) return;
+  for (const u of AG) {
+    $("ag-v-" + u.cle).checked = u.visible;
+    if (u.reglable) { $("ag-p-" + u.cle).value = u.p; $("ag-p-" + u.cle).disabled = !u.visible; $("ag-pv-" + u.cle).textContent = u.p + " cm"; }
+    $("ag-d-" + u.cle).textContent = `${fr(Math.round(u.lg * 10) / 10)} × ${fr(u.p)} × ${fr(u.h)} cm`;
+  }
+  const R = D.reperes, a = AG.find(u => u.cle === "entree_long"), b = AG.find(u => u.cle === "entree_sdb");
+  const pa = a && a.visible ? a.p : 0, pb = b && b.visible ? b.p : 0, lignes = [];
+  const ligne = (texte, val, seuil) => lignes.push(`<span${val < seuil ? ' class="etroit"' : ""}>${texte} : <b>${fr(val)} cm</b>${val < seuil ? " (étroit)" : ""}</span>`);
+  const ouv = R.porte_pp[1] - R.porte_pp[0], pris = Math.max(0, pa - R.porte_pp[0]);
+  ligne(`Passage à l'entrée de la pièce principale` + (pris ? ` (ouverture de ${fr(ouv)}, le rangement en prend ${fr(pris)})` : ""), ouv - pris, 60);
+  ligne("Couloir entre le rangement du mur long et la façade du placard", R.y_placard - pa, 65);
+  ligne("Couloir entre les deux rangements", R.y_entree - pa - pb, 65);
+  if (b && b.visible) { const d = pb - (R.y_entree - R.y_placard);
+    lignes.push(`<span>Rangement du mur de la salle de bain : ${d > 0 ? `dépasse la façade du placard de <b>${fr(d)} cm</b>` : d < 0 ? `en retrait de <b>${fr(-d)} cm</b> sur la façade du placard` : "<b>à fleur</b> de la façade du placard"}.</span>`); }
+  if (a && a.visible) lignes.push(`<span>Porte d'entrée : libre. Le rangement s'arrête à ${fr(R.marge_porte)} cm de la porte ouverte à 90° ; sa profondeur ne la gêne pas.</span>`);
+  $("ag-etat").innerHTML = lignes.join("");
+}
+if (AG.length) {
+  $("bloc-agencement").hidden = false;
+  $("ag-liste").innerHTML = AG.map(u => `<div class="ag-carte">
+    <label class="ligne" for="ag-v-${u.cle}"><input type="checkbox" id="ag-v-${u.cle}" checked> <b>${u.nom}</b></label>
+    <span class="sous"><span id="ag-d-${u.cle}"></span>. ${u.info}</span>
+    ${u.reglable ? `<label class="ligne" for="ag-p-${u.cle}">Profondeur <input type="range" id="ag-p-${u.cle}" min="${u.pmin}" max="${u.pmax}" step="1" style="flex:1"> <output id="ag-pv-${u.cle}"></output></label>` : ""}
+  </div>`).join("");
+  const appliquer = fin => { majPanneauAg(); construireAgencement(); if (fin) { majMobilier(); sauver(); } };
+  for (const u of AG) {
+    $("ag-v-" + u.cle).onchange = e => { u.visible = e.target.checked; appliquer(true); };
+    if (u.reglable) { $("ag-p-" + u.cle).oninput = e => { u.p = +e.target.value; appliquer(false); }; $("ag-p-" + u.cle).onchange = () => appliquer(true); }
+  }
+  $("ag-defaut").onclick = () => { for (const u of AG) { u.visible = true; u.p = u.prof; } appliquer(true); };
+  majPanneauAg();
+}
+if ((D.mobilier_sans || []).includes("rangement")) {
+  $("mob-texte").textContent = "Armoire-lit et canapé, bureau et table de cuisine rabattables, table Levante. Repris de ta page « Lit-canapé hybride », à leurs cotes exactes. Le rangement mural est retiré : il reste le meuble télé, ci-dessous.";
+  $("mob-ouvert-texte").textContent = "Bureaux ouverts";
+}
 
 // =================================================================== mobilier retenu
 // Repris de la page « Lit-canapé hybride » : chaque meuble est exporté en glTF déjà placé dans l'appartement (mobilier/*.json),
@@ -1367,7 +1454,7 @@ function chargerMob(nom) {
   }, undefined, ko)));
 }
 async function majMobilier() {
-  OBSTACLES = OBST_BASE.concat(boitesMobilier());
+  OBSTACLES = OBST_BASE.concat(boitesMobilier(), boitesAgencement());
   dessinerMeubles(); montrerCuit();
   if (!D.mobilier) { $("bloc-mobilier").hidden = true; return; }
   $("mob-modes").hidden = !retenus.includes("armoire");
@@ -1442,6 +1529,8 @@ function montrerCuit() {
   // le mobilier cuit (mode salon, fermé) remplace le mobilier temps réel quand il correspond à ce qui est affiché
   const cuitOk = actif && MOB.cuit.length > 0 && MOB.mode === "salon" && !MOB.ouvert && $("mob-affiche").checked && retenus.length === PIECES_ORDRE.length;
   MOB.cuit.forEach(o => { o.visible = cuitOk; });
+  const agCuit = actif && AG_CUIT.length > 0 && agDefaut();
+  AG_CUIT.forEach(o => { o.visible = agCuit; }); gAg.visible = !agCuit;
   majCoupeMob();
   gMob.visible = $("mob-affiche").checked && !cuitOk;
 }
@@ -1453,8 +1542,9 @@ function chargerVisite() {
   new THREE.GLTFLoader().load("visite/visite.json", g => {
     g.scene.traverse(o => {
       if (!o.isMesh) return;
-      const groupe = /cuit_(murs|sols|equipements|plafond|mobilier)/.exec(o.name + " " + (o.parent ? o.parent.name : "")), a = o.material;
+      const groupe = /cuit_(murs|sols|equipements|plafond|mobilier|agencement)/.exec(o.name + " " + (o.parent ? o.parent.name : "")), a = o.material;
       if (groupe && groupe[1] === "mobilier") { MOB.cuit.push(o); o.material = new THREE.MeshBasicMaterial({ map: a.map }); o.userData.nom = "Mobilier retenu"; return; }   // déjà éclairé
+      if (groupe && groupe[1] === "agencement") AG_CUIT.push(o);
       if (groupe && o.geometry.attributes.uv2) o.material = new THREE.MeshBasicMaterial({ color: a.color, map: a.map, lightMap: lumiere(groupe[1]) });
       else if (a.transparent || a.opacity < 1) o.material = new THREE.MeshBasicMaterial({ color: a.color, transparent: true, opacity: 0.3, depthWrite: false });
       else o.material = new THREE.MeshBasicMaterial({ color: 0xfff1cf });   // lampes allumées
@@ -1613,7 +1703,7 @@ toile.addEventListener("pointerup", e => {
     return;
   }
   const tp = rayon.intersectObjects(gPortes.children, true)[0];
-  const touche = rayon.intersectObjects(gFixe.children.concat(gMob.visible ? gMob.children.filter(c => c.visible) : []), true)
+  const touche = rayon.intersectObjects(gFixe.children.concat(gAg.visible ? gAg.children : [], gMob.visible ? gMob.children.filter(c => c.visible) : []), true)
     .find(h => !h.object.material || ![].concat(h.object.material)[0].clippingPlanes || h.point.y <= coupeMob.constant + 1e-3);
   if (tp && (!touche || tp.distance <= touche.distance)) {   // clic sur une porte : elle s'ouvre ou se ferme
     basculerPorte(tp.object.userData.porte); $("selection").textContent = "Sélection : " + tp.object.userData.nom + ". Clique dessus pour l'ouvrir ou la fermer."; return;

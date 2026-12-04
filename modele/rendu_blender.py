@@ -5,7 +5,8 @@ Lit sorties/scene.json (écrit par generer.py), reconstruit la scène dans Blend
 physiques, la lumière du jour par la fenêtre et les lampes, puis calcule les vues.
 
 Installation : pip install bpy pillow numpy
-Usage : python3 modele/rendu_blender.py [--essai] [nom_de_vue ...]
+Usage : python3 modele/rendu_blender.py [--variante v2] [--essai] [--export | --cuisson] [nom_de_vue ...]
+Avec --variante NOM, la scène lue et les fichiers écrits sont ceux de sorties/NOM/.
 """
 import json
 import math
@@ -22,14 +23,16 @@ from mathutils.geometry import tessellate_polygon
 from PIL import Image, ImageDraw
 
 RACINE = Path(__file__).parent.parent
-SORTIES = RACINE / "sorties" / "rendus"
-TEX = SORTIES / "textures"
-D = json.loads((RACINE / "sorties" / "scene.json").read_text())
+VARIANTE = sys.argv[sys.argv.index("--variante") + 1] if "--variante" in sys.argv else None
+BASE = RACINE / "sorties" / VARIANTE if VARIANTE else RACINE / "sorties"
+SORTIES = BASE / "rendus"
+TEX = RACINE / "sorties" / "rendus" / "textures"
+D = json.loads((BASE / "scene.json").read_text())
 H = D["H"]
 ESSAI = "--essai" in sys.argv
 EXPORT_SEUL = "--export" in sys.argv   # ne refait que les fichiers 3D (.blend et .glb), sans calculer d'image
 CUISSON = "--cuisson" in sys.argv       # calcule l'éclairage une fois pour toutes, pour la visite à pied de la page
-CHOIX = [a for a in sys.argv[1:] if not a.startswith("--")]
+CHOIX = [a for i, a in enumerate(sys.argv[1:], 1) if not a.startswith("--") and sys.argv[i - 1] != "--variante"]
 
 
 def lin(hexa):
@@ -191,6 +194,10 @@ def materiau(o):
         return principe("céramique", "#fafaf7", 0.06, 0.0, 0.6)
     if n.startswith(("Meuble lavabo", "Plan de travail")):
         return principe("stratifié blanc", "#f3f2ed", 0.28)
+    if n == "Télé (écran)":
+        return principe("écran", "#050608", 0.08, 0.0, 0.5)
+    if cat == "agencement":
+        return principe("laque " + o["couleur"], o["couleur"], 0.3 if "poignée" in n or n.startswith(("Télé", "Enceinte")) else 0.45)
     if cat == "mur":
         return principe("peinture " + o["couleur"], o["couleur"], 0.85)
     if cat == "porte":
@@ -350,6 +357,16 @@ def importer_mobilier():
         avant = set(bpy.data.objects)
         bpy.ops.import_scene.gltf(filepath=str(tmp))
         nouveaux = [o for o in bpy.data.objects if o not in avant]
+        if "rangement" in D.get("mobilier_sans", []):   # variante sans le rangement mural : on retire ses pièces
+            def du_rangement(o):
+                while o:
+                    if o.name.startswith("rangement_mural"):
+                        return True
+                    o = o.parent
+                return False
+            for o in [o for o in nouveaux if du_rangement(o)]:
+                nouveaux.remove(o)
+                bpy.data.objects.remove(o)
         bpy.ops.object.select_all(action="DESELECT")
         for o in nouveaux:
             o.select_set(True)
@@ -409,7 +426,7 @@ def construire():
             solide(o, mat)["cat"] = "mobilier"
             continue
         mince = min(o["z1"] - o["z0"], *(max(c) - min(c) for c in zip(*o["poly"]))) < 2.5
-        biseau = 0.003 if o["cat"] in ("mobilier", "porte", "menuiserie") and not mince and not o.get("tex") else 0.0
+        biseau = 0.003 if o["cat"] in ("mobilier", "porte", "menuiserie", "agencement") and not mince and not o.get("tex") else 0.0
         prisme(o["nom"], o["poly"], o["z0"], o["z1"], mat, o.get("trous") or (), biseau,
                cat="porte_battante" if o["cat"] == "porte" and o.get("charniere") else o["cat"])
     for o in portes:
@@ -473,6 +490,12 @@ VUES = {  # nom : (position de l'œil, point regardé), en cm
     "radiateur": ((118, 100, 88), (54, 4, 33)),
     "plafonnier": ((290, 50, 150), (192, 142, 250)),
     "entree": ((398, 38, 160), (560, 68, 185)),
+    # variante v2 : meuble télé seul, rangements d'entrée
+    "meuble_tele": ((215, 232, 150), (190, 0, 80)),
+    "entree_rangements": ((377, 46, 160), (600, 62, 120)),      # depuis le passage de la pièce principale, vers la porte d'entrée
+    "entree_depuis_porte": ((618, 62, 160), (380, 52, 118)),     # dos à la porte d'entrée, vers la pièce principale
+    "entree_mur_sdb": ((500, 14, 160), (470, 120, 125)),         # face au rangement du mur de la salle de bain
+    "entree_mur_long": ((470, 104, 160), (450, 0, 120)),         # face au rangement du mur long
 }
 
 
@@ -574,7 +597,7 @@ def exporter_glb():
     for ob in bpy.context.scene.objects:
         if ob.type == "MESH" and ob.name not in DECOR:
             ob.select_set(True)
-    bpy.ops.export_scene.gltf(filepath=str(RACINE / "sorties" / "appartement.glb"), export_format="GLB", use_selection=True, export_apply=True)
+    bpy.ops.export_scene.gltf(filepath=str(BASE / "appartement.glb"), export_format="GLB", use_selection=True, export_apply=True)
 
 
 def lisser(px, masque, sigma):
@@ -654,7 +677,7 @@ def cuire(tailles, echantillons):
     et sorties/appartement_eclaire.glb : l'appartement avec la lumière de Blender intégrée, pour les visionneuses en ligne.
     """
     sc = bpy.context.scene
-    sortie = RACINE / "sorties" / "visite"
+    sortie = BASE / "visite"
     sortie.mkdir(parents=True, exist_ok=True)
     sc.render.engine = "CYCLES"
     sc.cycles.device = "CPU"
@@ -679,8 +702,9 @@ def cuire(tailles, echantillons):
                 co = ob.data.vertices[boucle.vertex_index].co
                 uv.data[boucle.index].uv = (co[ia] / t, co[ib] / t)
     groupes = {"murs": [o for o in cibles if o["cat"] == "mur" and o.name != "Plafond"], "plafond": [o for o in cibles if o.name == "Plafond"],
-               "sols": [o for o in cibles if o["cat"] in ("sol", "dalle")], "mobilier": [o for o in cibles if o.get("cat") == "mobilier_retenu"]}
-    groupes["equipements"] = [o for o in cibles if not any(o in groupes[g] for g in ("murs", "plafond", "sols", "mobilier"))]
+               "sols": [o for o in cibles if o["cat"] in ("sol", "dalle")], "mobilier": [o for o in cibles if o.get("cat") == "mobilier_retenu"],
+               "agencement": [o for o in cibles if o.get("cat") == "agencement"]}
+    groupes["equipements"] = [o for o in cibles if not any(o in groupes[g] for g in ("murs", "plafond", "sols", "mobilier", "agencement"))]
     groupes = {k: v for k, v in groupes.items() if v}
     images, couleurs = {}, {}
     for nom, obs in groupes.items():
@@ -712,7 +736,7 @@ def cuire(tailles, echantillons):
         t0 = time.time()
         bpy.ops.object.bake(type="DIFFUSE", pass_filter={"DIRECT", "INDIRECT"}, margin=1, use_clear=True, uv_layer="lumiere")
         brut = np.array(img.pixels[:], dtype=np.float32).reshape(taille, taille, 4)[::-1]
-        images[nom] = lisser(brut[..., :3], brut[..., 3] > 0.5, taille / 2048 * {"murs": 8.0, "plafond": 12.0, "sols": 12.0, "equipements": 8.0, "mobilier": 5.0}[nom])
+        images[nom] = lisser(brut[..., :3], brut[..., 3] > 0.5, taille / 2048 * {"murs": 8.0, "plafond": 12.0, "sols": 12.0, "equipements": 8.0, "mobilier": 5.0, "agencement": 5.0}[nom])
         # Seconde passe, rapide : la couleur propre des surfaces (textures comprises), dans les mêmes coordonnées
         img_c = bpy.data.images.new("couleur_" + nom, taille, taille, float_buffer=True, alpha=True)
         for emplacement in g.material_slots:
@@ -743,7 +767,7 @@ def cuire(tailles, echantillons):
         for uv in [u.name for u in g.data.uv_layers if u.name != "lumiere"]:
             g.data.uv_layers.remove(g.data.uv_layers[uv])
         g.data.uv_layers["lumiere"].active = g.data.uv_layers["lumiere"].active_render = True
-    for g in [o for o in sc.objects if o.name in ("cuit_murs", "cuit_sols", "cuit_equipements", "cuit_plafond")]:
+    for g in [o for o in sc.objects if o.name in ("cuit_murs", "cuit_sols", "cuit_equipements", "cuit_plafond", "cuit_agencement")]:
         for uv in [u.name for u in g.data.uv_layers if u.name not in ("albedo", "lumiere")]:   # albedo puis lumiere, rien d'autre
             g.data.uv_layers.remove(g.data.uv_layers[uv])
     # Export : objets cuits, lampes allumées et vitrages
@@ -768,7 +792,7 @@ def cuire(tailles, echantillons):
     glb_vers_json(sortie / "visite.glb", sortie / "visite.json")
     # Fichier pour les visionneuses en ligne : surfaces déjà éclairées, sans plafond pour voir l'intérieur d'en haut
     chape = materiau_dessus()
-    for nom in ("murs", "sols", "equipements"):   # le mobilier est déjà passé à l'image éclairée
+    for nom in ("murs", "sols", "equipements", "agencement"):   # le mobilier est déjà passé à l'image éclairée
         if "cuit_" + nom not in sc.objects:
             continue
         g = sc.objects["cuit_" + nom]
@@ -782,10 +806,10 @@ def cuire(tailles, echantillons):
         g.data.uv_layers["lumiere"].active_render = True
     bpy.ops.object.select_all(action="DESELECT")
     for ob in sc.objects:
-        if ob.type == "MESH" and (ob.name in ("cuit_murs", "cuit_sols", "cuit_equipements", "cuit_mobilier") or ob.get("cat") in ("vitre", "porte_battante", "poignee")
+        if ob.type == "MESH" and (ob.name in ("cuit_murs", "cuit_sols", "cuit_equipements", "cuit_mobilier", "cuit_agencement") or ob.get("cat") in ("vitre", "porte_battante", "poignee")
                                   or (ob.active_material and ob.active_material.name == "lampe allumée")):
             ob.select_set(True)
-    bpy.ops.export_scene.gltf(filepath=str(RACINE / "sorties" / "appartement_eclaire.glb"), export_format="GLB", use_selection=True,
+    bpy.ops.export_scene.gltf(filepath=str(BASE / "appartement_eclaire.glb"), export_format="GLB", use_selection=True,
                               export_apply=True, export_image_format="JPEG")
     print("exposition k =", round(k, 3), flush=True)
 
@@ -794,14 +818,14 @@ def main():
     construire()
     if CUISSON:
         if ESSAI:
-            cuire(dict(murs=1024, sols=512, equipements=512, mobilier=1024), dict(murs=48, sols=48, equipements=48, mobilier=48))
+            cuire(dict(murs=1024, sols=512, equipements=512, mobilier=1024, agencement=512), dict(murs=48, sols=48, equipements=48, mobilier=48, agencement=48))
         else:
-            cuire(dict(murs=2048, sols=1024, equipements=1024, mobilier=2048), dict(murs=128, sols=192, equipements=160, mobilier=128))
+            cuire(dict(murs=2048, sols=1024, equipements=1024, mobilier=2048, agencement=1024), dict(murs=128, sols=192, equipements=160, mobilier=128, agencement=160))
         return
     ranger_decor()
     if EXPORT_SEUL:
         preparer_ouverture()
-        bpy.ops.wm.save_as_mainfile(filepath=str(RACINE / "sorties" / "appartement.blend"))
+        bpy.ops.wm.save_as_mainfile(filepath=str(BASE / "appartement.blend"))
         exporter_glb()
         return
     sc = bpy.context.scene
@@ -830,7 +854,7 @@ def main():
         print(f"{nom} : exposition {sc.view_settings.exposure:+.2f}, rendu en {time.time() - t:.0f} s", flush=True)
     (SORTIES / "_essai.png").unlink(missing_ok=True)
     preparer_ouverture()
-    bpy.ops.wm.save_as_mainfile(filepath=str(RACINE / "sorties" / "appartement.blend"))
+    bpy.ops.wm.save_as_mainfile(filepath=str(BASE / "appartement.blend"))
     exporter_glb()
 
 

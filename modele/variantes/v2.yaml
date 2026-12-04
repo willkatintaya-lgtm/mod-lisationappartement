@@ -1,0 +1,21 @@
+# Variante « entrée ouverte » : sans les portes de la pièce principale et de la salle de bain (la porte d'entrée et les
+# portes du placard restent), sans le rangement mural, avec le meuble télé seul et deux rangements hauts dans l'entrée.
+#
+# Usage : python3 modele/generer.py --variante v2      → sorties/v2/
+#         python3 modele/rendu_blender.py --variante v2 [--cuisson | --export | vues]
+titre: "Maquette, entrée ouverte"
+sans_vantail: ["Porte pièce principale", "Porte SDB"]   # l'ouverture reste, le vantail est déposé
+mobilier_sans: ["rangement"]                            # meubles de la page « Lit-canapé hybride » retirés
+
+agencement:   # mêmes colonnes que parametres.yaml : [valeur, origine, note] ; origine « projet » = choix de conception
+  tele_debut: [110, projet, "Meuble télé : début depuis le mur de la fenêtre (colonnes C et D de l'ancien rangement mural)"]
+  tele_longueur: [165, projet, "Meuble télé : longueur"]
+  tele_profondeur: [35, projet, "Meuble télé : profondeur, celle de l'ancien rangement mural"]
+  tele_hauteur: [61.6, projet, "Meuble télé : dessus du plateau, sur lequel la télé est posée"]
+  socle: [8, projet, "Socle des rangements, en retrait de 3 cm"]
+  hauteur: [258, projet, "Dessus des rangements d'entrée : 2 cm sous le plafond"]
+  entree_long_retrait: [2, projet, "Rangement du mur long : jeu avec la cloison de la pièce principale"]
+  entree_long_marge_porte: [4, projet, "Rangement du mur long : il s'arrête à cette distance de la porte d'entrée ouverte à 90°"]
+  entree_long_profondeur: [18, projet, "Rangement du mur long : profondeur (réglable dans la page, de 10 à 40)"]
+  entree_sdb_retrait: [2, projet, "Rangement du mur de la salle de bain : jeu avant l'ouverture de la salle de bain"]
+  entree_sdb_profondeur: [31, projet, "Rangement du mur de la salle de bain : profondeur ; 31 = à fleur de la façade du placard (réglable de 10 à 40)"]

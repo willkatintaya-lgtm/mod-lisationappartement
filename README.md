@@ -59,6 +59,24 @@ python3 modele/rendu_blender.py --cuisson
 
 Le calcul prend une vingtaine de minutes. Ajouter `--essai` pour une version rapide et grossière.
 
+## Variantes
+
+Une variante reprend l'appartement avec ses propres choix, sans toucher au modèle de base. Elle est décrite dans
+`modele/variantes/NOM.yaml` et ses fichiers vont dans `sorties/NOM/` (plan, IFC, page, rendus, visite).
+
+- `v2`, « entrée ouverte » : portes de la pièce principale et de la salle de bain déposées (la porte d'entrée et celles du
+  placard restent), rangement mural retiré sauf le meuble télé, deux rangements hauts et peu profonds dans l'entrée.
+  Le rangement du mur long s'arrête avant le débattement de la porte d'entrée ; celui du mur de la salle de bain est à
+  fleur de la façade du placard. Dans la page, chaque rangement se masque et sa profondeur se règle.
+
+```bash
+python3 modele/generer.py --variante v2
+python3 modele/rendu_blender.py --variante v2 --cuisson
+python3 modele/rendu_blender.py --variante v2 entree_rangements entree_depuis_porte entree_mur_long entree_mur_sdb meuble_tele
+```
+
+La page d'une variante utilise les mêmes fichiers `mobilier/` et `fiches/` que la page de base.
+
 ## Modifier le modèle
 
 1. Changer une valeur dans `modele/parametres.yaml`.

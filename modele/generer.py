@@ -1,23 +1,29 @@
 #!/usr/bin/env python3
 """Génère le plan 2D, la maquette IFC et la vue 3D web à partir de parametres.yaml.
 
-Usage : python3 modele/generer.py
+Usage : python3 modele/generer.py [--variante v2]
+Une variante (modele/variantes/NOM.yaml) reprend l'appartement avec ses propres choix ; ses fichiers vont dans sorties/NOM/.
 Repère : x vers la droite (mur de la fenêtre en x=0), y vers le haut du croquis, z vertical. Unité : cm.
 """
 import json
 import math
+import sys
 from pathlib import Path
 
 import yaml
 
 ICI = Path(__file__).parent
-SORTIES = ICI.parent / "sorties"
+VARIANTE = sys.argv[sys.argv.index("--variante") + 1] if "--variante" in sys.argv else None
+SORTIES = ICI.parent / "sorties" / VARIANTE if VARIANTE else ICI.parent / "sorties"
 
 
 # ---------------------------------------------------------------- paramètres
 def charger():
     brut = yaml.safe_load((ICI / "parametres.yaml").read_text())
-    vals, table = {}, []
+    var = yaml.safe_load((ICI / "variantes" / f"{VARIANTE}.yaml").read_text()) if VARIANTE else {}
+    if var.get("agencement"):
+        brut["agencement"] = var.pop("agencement")
+    vals, table = {"variante": var}, []
     for section, items in brut.items():
         vals[section] = {}
         for nom, (v, origine, note) in items.items():
@@ -109,9 +115,13 @@ def construire(p):
     y_douche = W - sb["douche_profondeur"]
 
     murs = []
+    deposees = p.get("variante", {}).get("sans_vantail", [])
 
     def mur(nom, p1, p2, ep, ouvertures=(), h=H):
         """Mur dont le corps est à GAUCHE du sens p1 → p2."""
+        for o in ouvertures:
+            if o["nom"] in deposees:   # porte déposée : il reste le passage
+                o["type"], o["nom"] = "passage", "Passage (" + o["nom"].lower() + " déposée)"
         murs.append({"nom": nom, "p1": p1, "p2": p2, "ep": ep, "h": h, "ouv": list(ouvertures)})
 
     lg_entree = math.hypot(x_ent_haut1 - x_ent_bas1, y_ent)
@@ -449,8 +459,135 @@ def construire(p):
         ang = math.radians(195 + (i - 1) * 15)
         hz(cx + ra * math.cos(ang), cy + rb * math.sin(ang), cx + r_b * math.cos(ang), cy + r_b * math.sin(ang), zt + 0.5, f"{i}: {val}")
 
-    return {"H": H, "cotes3d": cotes3d, "murs": murs, "pieces": pieces, "objets": objets, "cotes": cotes, "controles": controles,
-            "emprise": (-E, -E, x_sdb + E, W + E)}
+    geo = {"H": H, "cotes3d": cotes3d, "murs": murs, "pieces": pieces, "objets": objets, "cotes": cotes, "controles": controles,
+           "emprise": (-E, -E, x_sdb + E, W + E)}
+    if "agencement" in p:
+        a = p["agencement"]
+        y_pp0 = pp["porte_dist_angle"]
+        geo["agencement"] = agencer(a, {
+            "long": ((x_ent_bas0 + a["entree_long_retrait"], 0), x_ent_bas1 - en["porte_entree_largeur"] - a["entree_long_marge_porte"]),
+            "sdb": ((x_k, y_ent), x_porte_sdb0 - a["entree_sdb_retrait"])})
+        geo["reperes"] = {"porte_pp": [y_pp0, y_pp0 + pp["porte_largeur"]], "y_placard": y_plac, "y_entree": y_ent,
+                          "marge_porte": a["entree_long_marge_porte"]}
+        r1, r2 = (u for u in geo["agencement"] if u["cle"] != "tele")
+        controles += [
+            {"quoi": "Passage à l'entrée de la pièce principale, rangement du mur long posé", "modele": y_pp0 + pp["porte_largeur"] - max(y_pp0, r1["prof"]), "mesure": None},
+            {"quoi": "Couloir entre les deux rangements de l'entrée", "modele": y_ent - r1["prof"] - r2["prof"], "mesure": None},
+            {"quoi": "Coin du rangement du mur long → charnière de la porte d'entrée (la porte fait 100)",
+             "modele": round(math.hypot(x_ent_bas1 - r1["o"][0] - r1["lg"], r1["prof"]), 1), "mesure": None},
+        ]
+    return geo
+
+
+# ---------------------------------------------------------------- agencement d'une variante : meuble télé, rangements d'entrée
+SAUGE, TERRA, POIGNEE, SOCLE = "#a3b296", "#d38c6b", "#4c5746", "#7d8a72"   # palette « sauge & terracotta » du rangement mural d'origine
+
+
+def meuble_fixe(cle, nom, info, o, u, n, lg, prof, h):
+    """Meuble adossé à un mur. Repère local : s le long du mur depuis o (direction u), d = distance au mur (direction n)."""
+    m = {"cle": cle, "nom": nom, "info": info, "o": o, "u": u, "n": n, "lg": lg, "prof": prof, "h": h, "solides": [], "boites": []}
+
+    def poly(s0, s1, d0, d1):
+        q = [(o[0] + u[0] * s + n[0] * d, o[1] + u[1] * s + n[1] * d) for s, d in ((s0, d0), (s1, d0), (s1, d1), (s0, d1))]
+        return q if sum(q[i][0] * q[(i + 1) % 4][1] - q[(i + 1) % 4][0] * q[i][1] for i in range(4)) > 0 else q[::-1]
+
+    def boite(nom_, s0, s1, d0, d1, z0, z1, couleur):
+        m["solides"].append({"nom": nom_, "poly": poly(s0, s1, d0, d1), "z0": z0, "z1": z1, "couleur": couleur, "cat": "agencement",
+                             "groupe": cle, "tex": None, "trous": [], "cuve": None, "forme": None})
+
+    def encombrement(s0, s1, d0, d1, z0, z1):
+        m["boites"].append({"poly": poly(s0, s1, d0, d1), "z0": z0, "z1": z1})
+    return m, boite, encombrement
+
+
+def facades(boite, s, w, prof, cells, T=1.8):
+    """Une colonne de rangement : pour chaque case (z0, z1, genre, nom, côté de la poignée), le caisson, sa façade et sa poignée.
+
+    Genres : porte, double (deux vantaux), tiroir, niche (case ouverte, intérieur terracotta)."""
+    for z0, z1, genre, nom, cote in cells:
+        if genre == "niche":
+            boite(f"{nom} (fond)", s + T, s + w - T, 0, 0.8, z0 + T, z1 - T, TERRA)
+            for a, b in ((s, s + T), (s + w - T, s + w)):
+                boite(f"{nom} (joue)", a, b, 0, prof, z0, z1, SAUGE)
+            for a, b in ((z0, z0 + T), (z1 - T, z1)):
+                boite(f"{nom} (tablette)", s + T, s + w - T, 0, prof, a, b, SAUGE)
+            for a, b in ((s + T, s + T + 0.15), (s + w - T - 0.15, s + w - T)):       # habillage intérieur
+                boite(f"{nom} (intérieur)", a, b, 0.8, prof - 0.3, z0 + T, z1 - T, TERRA)
+            for a, b in ((z0 + T, z0 + T + 0.15), (z1 - T - 0.15, z1 - T)):
+                boite(f"{nom} (intérieur)", s + T + 0.15, s + w - T - 0.15, 0.8, prof - 0.3, a, b, TERRA)
+            continue
+        boite(f"{nom} (caisson)", s, s + w, 0, prof - T, z0, z1, SAUGE)
+        vantaux = [(s, s + w / 2, "d"), (s + w / 2, s + w, "g")] if genre == "double" else [(s, s + w, cote)]
+        for a, b, c in vantaux:
+            boite(nom, a + 0.2, b - 0.2, prof - T, prof, z0 + 0.2, z1 - 0.2, SAUGE)
+            if genre == "tiroir":
+                boite(f"{nom} (poignée)", (a + b) / 2 - 7, (a + b) / 2 + 7, prof, prof + 1.4, z1 - 5.2, z1 - 4, POIGNEE)
+                continue
+            sp = b - 4.2 if c == "d" else a + 3                                       # barre verticale, côté ouverture
+            zp = (99, 113) if z0 < 99 and z1 > 113 else (z0 + 4, z0 + 16) if z0 >= 113 else (z1 - 16, z1 - 4)
+            boite(f"{nom} (poignée)", sp, sp + 1.2, prof, prof + 1.4, zp[0], zp[1], POIGNEE)
+
+
+def agencer(a, lieux):
+    """Meuble télé et rangements d'entrée de la variante. lieux : pour chaque rangement d'entrée, (origine sur le mur, x de fin)."""
+    T, zs, zh = 1.8, a["socle"], a["hauteur"]
+    out = []
+
+    # --- Meuble télé : la partie basse des colonnes C et D de l'ancien rangement mural, la télé 55″ et les enceintes ; rien autour
+    lg, pr, ht = a["tele_longueur"], a["tele_profondeur"], a["tele_hauteur"]
+    m, b, enc = meuble_fixe("tele", "Meuble télé", "Meuble bas (deux portes, deux tiroirs), télé 55 pouces sur ses pieds, enceintes. Rien au-dessus ni sur les côtés.",
+                            (a["tele_debut"], 0), (1, 0), (0, 1), lg, pr, ht)
+    zf = ht - 2.5                                                    # sous le plateau de 2,5
+    b("Socle", 0, lg, 0, pr - 3, 0, zs, SOCLE)
+    facades(b, 0, 90, pr, [(zs, zf, "double", "Placard bas", "d")], T)
+    facades(b, 90, 75, pr, [(zs, 32, "tiroir", "Tiroir", ""), (32, zf, "tiroir", "Grand tiroir", "")], T)
+    b("Plateau", 0, lg, 0, pr, zf, ht, SAUGE)
+    cx, noir = lg / 2, "#17181a"
+    tw, th, td, lift, pieds, pf = 123.4, 71.9, 8.3, 6.8, 107.9, 26.9  # Panasonic 55″ : cotes de la page « Lit-canapé hybride »
+    d0 = 17.5 - td / 2 + 1
+    for sx in (-1, 1):
+        fx = cx + sx * pieds / 2
+        b("Télé (pied)", fx - 3.5, fx + 3.5, 17.5 - pf / 2, 17.5 + pf / 2, ht, ht + 0.9, noir)
+        b("Télé (pied)", fx - 1.2, fx + 1.2, d0 + 1.5, d0 + 4, ht + 0.9, ht + lift + 4, noir)
+    b("Télé 55 pouces (123,4 × 71,9 × 8,3)", cx - tw / 2, cx + tw / 2, d0, d0 + td, ht + lift, ht + lift + th, noir)
+    b("Télé (écran)", cx - tw / 2 + 0.8, cx + tw / 2 - 0.8, d0 + td, d0 + td + 0.1, ht + lift + 1.2, ht + lift + th - 0.8, "#08090b")
+    for se in (T + 9.5, lg - T - 9.5):                               # enceintes 10,2 × 15,2 × 13,3 sur pied de 24
+        b("Enceinte (pied)", se - 5, se + 5, 12, 24, ht, ht + 0.8, "#b9b7b1")
+        b("Enceinte (pied)", se - 1.5, se + 1.5, 16.5, 19.5, ht + 0.8, ht + 23.2, "#b9b7b1")
+        b("Enceinte (pied)", se - 4.5, se + 4.5, 12.5, 23.5, ht + 23.2, ht + 24, "#b9b7b1")
+        b("Enceinte (10,2 × 15,2 × 13,3)", se - 5.1, se + 5.1, 18 - 6.65, 18 + 6.65, ht + 24, ht + 39.2, "#232325")
+    enc(0, lg, 0, pr, 0, ht)
+    enc(cx - tw / 2, cx + tw / 2, d0, d0 + td, ht, ht + lift + th)
+    out.append(m)
+
+    # --- Rangement du mur long de l'entrée : de la cloison de la pièce principale jusqu'avant le débattement de la porte d'entrée
+    (o, fin), pr = lieux["long"], a["entree_long_profondeur"]
+    lg = fin - o[0]
+    m, b, enc = meuble_fixe("entree_long", "Rangement d'entrée, mur long",
+                            "Trois colonnes du sol au plafond, peu profondes : chaussures, sacs, courrier ; une niche vide-poche près de la porte d'entrée.",
+                            o, (1, 0), (0, 1), lg, pr, zh)
+    w = lg / 3
+    b("Socle", 0, lg, 0, pr - 3, 0, zs, SOCLE)
+    facades(b, 0, w, pr, [(zs, 216, "porte", "Porte", "d"), (216, zh, "porte", "Coffre haut", "d")], T)
+    facades(b, w, w, pr, [(zs, 216, "porte", "Porte", "g"), (216, zh, "porte", "Coffre haut", "g")], T)
+    facades(b, 2 * w, w, pr, [(zs, 88, "porte", "Porte basse", "g"), (88, 128, "niche", "Niche vide-poche", ""),
+                              (128, 216, "porte", "Porte", "g"), (216, zh, "porte", "Coffre haut", "g")], T)
+    enc(0, lg, 0, pr, 0, zh)
+    out.append(dict(m, reglable=True, pmin=10, pmax=40))
+
+    # --- Rangement du mur de la salle de bain : entre le retour du placard et l'ouverture de la salle de bain
+    (o, fin), pr = lieux["sdb"], a["entree_sdb_profondeur"]
+    lg = fin - o[0]
+    m, b, enc = meuble_fixe("entree_sdb", "Rangement d'entrée, mur de la salle de bain",
+                            "Deux colonnes du sol au plafond : manteaux sur tringle de face, coffres en haut.",
+                            o, (1, 0), (0, -1), lg, pr, zh)
+    w = lg / 2
+    b("Socle", 0, lg, 0, pr - 3, 0, zs, SOCLE)
+    facades(b, 0, w, pr, [(zs, 216, "porte", "Porte", "d"), (216, zh, "porte", "Coffre haut", "d")], T)
+    facades(b, w, w, pr, [(zs, 216, "porte", "Porte", "g"), (216, zh, "porte", "Coffre haut", "g")], T)
+    enc(0, lg, 0, pr, 0, zh)
+    out.append(dict(m, reglable=True, pmin=10, pmax=40))
+    return out
 
 
 # ---------------------------------------------------------------- murs → volumes
@@ -505,7 +642,7 @@ def menuiseries(m):
                 "bas": (a, b, z0, z0 + c), "haut": (a, b, z1 - c, z1), "côté 1": (a, x_v1, z0 + c, z1 - c),
                 "côté 2": (x_v2 + v2, b, z0 + c, z1 - c), "montant central": (x_mt, x_v2, z0 + c, z1 - c)}.items():
                 out.append({"nom": f"{o['nom']} (menuiserie, {nom})", "poly": quad(m, qa, qb, mid - 3.5, mid + 3.5), "z0": za, "z1": zb, "couleur": "#f4f4f2", "cat": "menuiserie"})
-        else:
+        elif o["type"] != "passage":
             couleur = "#de7f0e" if o["nom"] == "Porte pièce principale" else "#efe6d2"
             out.append({"nom": o["nom"], "poly": quad(m, a, b, mid - 2, mid + 2), "z0": 0, "z1": o["h"], "couleur": couleur, "cat": "porte",
                         "charniere": o.get("charniere"), "type": o["type"]})
@@ -576,9 +713,19 @@ def plan_2d(geo, table):
                 ax.add_patch(Arc((hx, hy), 2 * o["larg"], 2 * o["larg"], theta1=t1, theta2=t2, color="#555555", lw=0.8, zorder=5))
                 ax.plot([hx, hx + o["larg"] * math.cos(math.radians(ang_ouv))], [hy, hy + o["larg"] * math.sin(math.radians(ang_ouv))],
                         color="#555555", lw=1.2, zorder=5)
+            elif o["type"] == "passage":
+                ax.add_patch(Polygon(quad(m, a, b), closed=True, fc="#ffffff", ec="none", zorder=4))
             else:
                 q = quad(m, a, b, m["ep"] / 2, m["ep"] / 2)
                 ax.plot([q[0][0], q[1][0]], [q[0][1], q[1][1]], color="#555555", lw=1.2, ls="--", zorder=5)
+    for u in geo.get("agencement", []):
+        for bt in u["boites"][:1]:
+            xs, ys = [q[0] for q in bt["poly"]], [q[1] for q in bt["poly"]]
+            ax.add_patch(Polygon(bt["poly"], closed=True, fc=SAUGE, ec="#4a4a4a", lw=0.8, alpha=0.8, zorder=5))
+            cxm, cym = (min(xs) + max(xs)) / 2, (min(ys) + max(ys)) / 2
+            dehors = u["n"][1] * (u["prof"] / 2 + 9)
+            ax.text(cxm, cym if u["cle"] == "tele" else cym + dehors, f"{u['nom']} {u['lg']:g} × {u['prof']:g}".replace(".", ","),
+                    ha="center", va="center", fontsize=6.5, color="#2b2b2b", zorder=8)
     mob = geo.get("mobilier")
     if mob:
         vus = set()
@@ -694,6 +841,8 @@ def ifc(geo):
             nom = MOBILIER.get(r["groupe"], (r["groupe"],))[0] + ("" if r["groupe"] != "rangement" else f" ({cle.replace('rangement_', '')})")
             element("IfcFurniture", nom + " (encombrement)", [prisme(rect(r["x0"], r["y0"], r["x1"], r["y1"]), 0, r["z1"])],
                     MOBILIER.get(r["groupe"], ("", "#cccccc"))[1])
+    for u in geo.get("agencement", []):
+        element("IfcFurniture", f"{u['nom']} ({u['lg']:g} × {u['prof']:g} × {u['h']:g})", [prisme(o["poly"], o["z0"], o["z1"]) for o in u["solides"]], SAUGE)
     for pc in geo["pieces"]:
         element("IfcCovering", f"Sol — {pc['nom']} ({pc['aire']} m²)", [prisme(pc["poly"], 0, 0.5)], pc["couleur"])
     f.write(str(SORTIES / "appartement.ifc"))
@@ -707,24 +856,37 @@ def vue_3d(geo, table):
             solides.append({"nom": m["nom"], "poly": q, "z0": z0, "z1": z1, "couleur": "#f3f0e9", "cat": "mur"})
         solides += menuiseries(m) + debattements(m)
     solides += geo["objets"]
+    for u in geo.get("agencement", []):
+        solides += u["solides"]
     for pc in geo["pieces"]:
         solides.append({"nom": pc["nom"], "poly": pc["poly"], "z0": 0, "z1": 0.5, "couleur": pc["couleur"], "cat": "sol", "tex": pc.get("tex")})
     data = {"H": geo["H"], "cotes3d": geo["cotes3d"], "emprise": geo["emprise"], "solides": solides, "parametres": table, "controles": geo["controles"],
             "pieces": [{"nom": pc["nom"], "aire": pc["aire"], "label": pc["label"], "poly": pc["poly"]} for pc in geo["pieces"]],
             "mobilier": geo.get("mobilier")}
+    if VARIANTE:
+        data.update(variante=VARIANTE, titre=geo["variante"].get("titre"), mobilier_sans=geo["variante"].get("mobilier_sans", []),
+                    reperes=geo.get("reperes"), agencement=[{k: v for k, v in u.items() if k != "solides"} for u in geo.get("agencement", [])])
     (SORTIES / "scene.json").write_text(json.dumps(data, ensure_ascii=False))  # lu par rendu_blender.py
     modele = (ICI / "vue3d_modele.html").read_text()
+    if VARIANTE and data.get("titre"):
+        modele = modele.replace("Maquette de l'appartement</title>", data["titre"] + "</title>").replace("<h1>Maquette de l'appartement</h1>", f"<h1>{data['titre']}</h1>")
     (SORTIES / "vue3d.html").write_text(modele.replace("/*__DONNEES__*/null", json.dumps(data, ensure_ascii=False)))
 
 
 def main():
-    SORTIES.mkdir(exist_ok=True)
+    SORTIES.mkdir(parents=True, exist_ok=True)
     p, table = charger()
     geo = construire(p)
+    geo["variante"] = p["variante"]
     geo["mobilier"] = charger_mobilier()
+    retires = p["variante"].get("mobilier_sans", [])
+    if geo["mobilier"] and retires:
+        for groupe in ("modes", "fixes"):
+            geo["mobilier"][groupe] = {k: [b for b in l if b["groupe"] not in retires] for k, l in geo["mobilier"][groupe].items()}
     plan_2d(geo, table)
-    import fiches
-    fiches.generer(p)
+    if not VARIANTE:   # les fiches de détail ne changent pas d'une variante à l'autre
+        import fiches
+        fiches.generer(p)
     ifc(geo)
     if (ICI / "vue3d_modele.html").exists():
         vue_3d(geo, table)

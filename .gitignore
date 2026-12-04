@@ -2,3 +2,4 @@ sorties/rendus/_essai.png
 __pycache__/
 *.blend1
 sorties/mobilier/*.glb
+sorties/*/rendus/_essai.png
