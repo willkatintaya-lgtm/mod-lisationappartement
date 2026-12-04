@@ -35,6 +35,7 @@ ESSAI = "--essai" in sys.argv
 EXPORT_SEUL = "--export" in sys.argv   # ne refait que les fichiers 3D (.blend et .glb), sans calculer d'image
 CUISSON = "--cuisson" in sys.argv       # calcule l'éclairage une fois pour toutes, pour la visite à pied de la page
 OPTION = sys.argv[sys.argv.index("--option") + 1] if "--option" in sys.argv else None
+PORTES_OUVERTES = "--portes-ouvertes" in sys.argv   # portes pliantes repliées, pour les images (les fichiers 3D gardent les portes fermées)
 CHOIX = [a for i, a in enumerate(sys.argv[1:], 1) if not a.startswith("--") and sys.argv[i - 1] not in ("--variante", "--option")]
 _UNITES = D.get("agencement") or []
 _OPT = next((u for u in _UNITES if u["cle"] == OPTION), None)
@@ -316,7 +317,7 @@ def poignees(o):
 
 
 def plinthes(piece, portes):
-    """Plinthe blanche le long des murs d'une pièce, interrompue devant les portes."""
+    """Plinthe blanche le long des murs d'une pièce, interrompue devant les portes et les passages."""
     poly = piece["poly"]
     aire = sum(x0 * y1 - x1 * y0 for (x0, y0), (x1, y1) in zip(poly, poly[1:] + poly[:1]))
     blanc = principe("laqué blanc", "#f5f5f2", 0.3)
@@ -351,6 +352,46 @@ def plinthes(piece, portes):
                     prisme("Plinthe", rect_oriente(m, u, n, fin - debut, 1.2), 0, 7, blanc, cat="mur")
                 debut = None
             s += 2
+
+
+def importer_portes_pliantes():
+    """Portes pliantes-pivotantes (modele/porte_rst.py) : un glTF par porte, déjà dans le repère de l'appartement, porte fermée.
+    Quatre objets par porte : bâti, vantail 1/3, vantail 2/3 et coulisseau du rail."""
+    import shutil
+    import tempfile
+    from mathutils import Matrix
+    for pl in D.get("portes_pliantes") or []:
+        tmp = Path(tempfile.mkdtemp()) / f"{pl['cle']}.gltf"
+        shutil.copy(BASE / pl["fichier"], tmp)
+        avant = set(bpy.data.objects)
+        bpy.ops.import_scene.gltf(filepath=str(tmp))
+        nouveaux = [o for o in bpy.data.objects if o not in avant]
+        bpy.ops.object.select_all(action="DESELECT")
+        for o in nouveaux:
+            o.select_set(True)
+        bpy.context.view_layer.objects.active = nouveaux[0]
+        bpy.ops.object.parent_clear(type="CLEAR_KEEP_TRANSFORM")
+        for o in nouveaux:
+            if o.type != "MESH":
+                bpy.data.objects.remove(o)
+        mailles = {o.name.replace(pl["cle"] + "_", ""): o for o in bpy.data.objects if o not in avant}
+        bpy.ops.object.select_all(action="DESELECT")
+        for o in mailles.values():
+            o.select_set(True)
+            o["cat"] = "porte_pliante"
+        bpy.context.view_layer.objects.active = mailles["bati"]
+        bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
+        if PORTES_OUVERTES:   # même mouvement que dans la page : le 1/3 tourne autour du pivot, le 2/3 autour des paumelles qui le suivent
+            a = pl["sens"] * math.pi / 2
+            co, si = math.cos(a), math.sin(a)
+            P, H0, G0 = pl["pivot"], pl["pli"], pl["doigt"]
+            Ht = (P[0] + (H0[0] - P[0]) * co + (H0[1] - P[1]) * si, P[1] - (H0[0] - P[0]) * si + (H0[1] - P[1]) * co)
+            Gt = (Ht[0] + (G0[0] - H0[0]) * co - (G0[1] - H0[1]) * si, Ht[1] + (G0[0] - H0[0]) * si + (G0[1] - H0[1]) * co)
+            pose = lambda c, ang, vers: (Matrix.Translation((vers[0] / 100, vers[1] / 100, 0)) @ Matrix.Rotation(ang, 4, "Z")
+                                         @ Matrix.Translation((-c[0] / 100, -c[1] / 100, 0)))
+            mailles["vantail13"].matrix_world = pose(P, -a, P)
+            mailles["vantail23"].matrix_world = pose(H0, a, Ht)
+            mailles["coulisseau"].matrix_world = pose(G0, 0, Gt)
 
 
 def importer_mobilier():
@@ -443,9 +484,10 @@ def construire():
         if o.get("charniere"):
             poignees(o)
     importer_mobilier()
+    importer_portes_pliantes()
     for p in D["pieces"]:
         if p["nom"] in ("Pièce principale", "Entrée"):
-            plinthes(p, portes)
+            plinthes(p, portes + [{"poly": q} for q in D.get("passages") or []])
     x0, y0, x1, y1 = D["emprise"]
     prisme("Plafond", [(x0, y0), (x1, y0), (x1, y1), (x0, y1)], H, H + 20, principe("plafond", "#f6f4ee", 0.9), cat="mur")
     # Dehors : un sol et une façade en face, pour que la fenêtre ne donne pas sur le vide
@@ -506,6 +548,9 @@ VUES = {  # nom : (position de l'œil, point regardé), en cm
     "entree_depuis_porte": ((618, 62, 160), (380, 52, 118)),     # dos à la porte d'entrée, vers la pièce principale
     "entree_mur_sdb": ((505, 22, 160), (478, 120, 125)),         # dos au rangement du mur long, face à celui de la salle de bain
     "entree_mur_long": ((462, 85, 160), (452, 0, 120)),          # dos au rangement de la salle de bain, face à celui du mur long
+    "porte_piece_entree": ((505, 52, 160), (382, 41, 112)),      # porte pliante de la pièce principale, vue de l'entrée
+    "porte_piece_salon": ((245, 62, 160), (382, 41, 112)),       # la même, vue de la pièce principale
+    "porte_sdb_entree": ((556, 22, 160), (560, 120, 112)),       # porte pliante de la salle de bain, vue de l'entrée
 }
 
 
@@ -697,7 +742,10 @@ def cuire(tailles, echantillons):
     for m in bpy.data.materials:          # la lumière cuite est celle reçue par une surface mate : les métaux sont neutralisés
         if m.use_nodes and "Principled BSDF" in m.node_tree.nodes:
             m.node_tree.nodes["Principled BSDF"].inputs["Metallic"].default_value = 0
-    hors = ("decor", "porte_battante", "poignee", "vitre")
+    hors = ("decor", "porte_battante", "poignee", "vitre", "porte_pliante")
+    for ob in sc.objects:   # les portes pliantes sont animées par la page : la lumière est cuite passages ouverts
+        if ob.get("cat") == "porte_pliante":
+            ob.hide_render = True
     cibles = [ob for ob in sc.objects if ob.type == "MESH" and ob.get("cat") not in hors and len(ob.data.polygons)
               and not (ob.active_material and ob.active_material.name == "lampe allumée")]
     regles = {"lino beige": ("xy", 1.0), "sol gris moucheté": ("xy", 0.5), "faïence fond": ("yz", 0.15), "faïence côté": ("xz", 0.15)}
@@ -860,9 +908,11 @@ def main():
             moy = np.asarray(Image.open(SORTIES / "_essai.png").convert("L"), dtype=float).mean() / 255
             sc.view_settings.exposure += max(-3, min(3, math.log2(0.52 / max(moy, 0.02)) * 0.85))
         t = time.time()
-        rendre(nom, *((540, 720, 48) if ESSAI else (720, 960, 110)), SORTIES / f"{nom}{SUF}.png")
+        rendre(nom, *((540, 720, 48) if ESSAI else (720, 960, 110)), SORTIES / f"{nom}{SUF}{'_portes_ouvertes' if PORTES_OUVERTES else ''}.png")
         print(f"{nom} : exposition {sc.view_settings.exposure:+.2f}, rendu en {time.time() - t:.0f} s", flush=True)
     (SORTIES / "_essai.png").unlink(missing_ok=True)
+    if PORTES_OUVERTES:
+        return
     preparer_ouverture()
     bpy.ops.wm.save_as_mainfile(filepath=str(BASE / f"appartement{SUF}.blend"))
     exporter_glb()

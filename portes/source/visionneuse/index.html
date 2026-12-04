@@ -1,0 +1,578 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
+<title>Porte pliante-pivotante RST 1/3 – 2/3</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* plan : planche d'atelier. Visionneuse 3D en tête, commandes au pouce dessous, puis fiche technique en colonnes de cotes. */
+:root{--bg:#eceff1;--panel:#f8f9fa;--ink:#17212b;--mute:#5a6773;--line:#cfd6dc;--accent:#0b6b6b;--cmp:#c2410c;--stage1:#f4f6f7;--stage2:#d5dbe0;
+--disp:"Barlow Condensed","Arial Narrow",sans-serif;--body:"IBM Plex Sans",system-ui,sans-serif;--mono:"IBM Plex Mono",ui-monospace,monospace}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#11161b;--panel:#182028;--ink:#e7ecf0;--mute:#97a4b0;--line:#2c3742;--accent:#55c7c2;--cmp:#f08a4b;--stage1:#27313a;--stage2:#141a20}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#11161b;--panel:#182028;--ink:#e7ecf0;--mute:#97a4b0;--line:#2c3742;--accent:#55c7c2;--cmp:#f08a4b;--stage1:#27313a;--stage2:#141a20}
+*{box-sizing:border-box}html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:400 15px/1.5 var(--body);-webkit-text-size-adjust:100%}
+h1,h2{font-family:var(--disp);font-weight:600;letter-spacing:.01em;text-wrap:balance;margin:0}
+h2{font-size:26px;line-height:1.1}
+a{color:var(--accent)}
+button{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.wrap{max-width:1080px;margin:0 auto;padding:0 16px}
+.num{font-family:var(--mono);font-variant-numeric:tabular-nums}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{padding:14px 0 10px;display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 14px}
+.top h1{font-size:30px;line-height:1.05}
+.top p{margin:0;color:var(--mute);font-size:13px}
+</style>
+<header class="wrap top">
+  <h1>Porte pliante-pivotante RST 1/3 – 2/3</h1>
+  <p>Modèle 3D d'étude reconstruit d'après les plans publics Küffner. Non officiel.</p>
+</header>
+
+<style>
+.stage{position:relative;height:min(64svh,640px);min-height:380px;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:linear-gradient(var(--stage1),var(--stage2))}
+.stage canvas{display:block;width:100%;height:100%;touch-action:none}
+.hud{position:absolute;left:10px;top:10px;display:flex;flex-direction:column;gap:6px;pointer-events:none}
+.chip{background:color-mix(in srgb,var(--panel) 88%,transparent);border:1px solid var(--line);border-radius:6px;padding:4px 8px;font-size:12px;line-height:1.3;max-width:240px}
+.chip b{font-weight:600}
+#pick{display:none}
+.chip .k{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px}
+#load{position:absolute;inset:0;display:grid;place-items:center;color:var(--mute);font-size:14px;text-align:center;padding:20px}
+.views{position:absolute;right:8px;top:8px;display:flex;flex-direction:column;gap:6px}
+.views button{background:color-mix(in srgb,var(--panel) 90%,transparent);border:1px solid var(--line);border-radius:6px;padding:6px 9px;font-size:12px;min-width:74px;text-align:left;cursor:pointer}
+.views button[aria-pressed="true"]{border-color:var(--accent);color:var(--accent);font-weight:600}
+.ctl{display:grid;gap:10px;padding:12px 0 4px}
+.open{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:12px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+.open button{width:44px;height:44px;border-radius:50%;border:1px solid var(--accent);background:var(--accent);color:var(--bg);font-size:16px;cursor:pointer}
+.open input{width:100%;accent-color:var(--accent);height:32px}
+.open output{font:500 20px var(--mono);min-width:3.2ch;text-align:right}
+.tog{display:flex;flex-wrap:wrap;gap:8px}
+.tog button{border:1px solid var(--line);background:var(--panel);border-radius:999px;padding:8px 13px;font-size:13px;cursor:pointer;min-height:38px}
+.tog button[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.fin{display:flex;flex-wrap:wrap;gap:6px 16px;align-items:center;font-size:13px;color:var(--mute)}
+.fin span{display:flex;gap:6px;align-items:center}
+.sw{width:30px;height:30px;border-radius:50%;border:2px solid var(--line);cursor:pointer;padding:0}
+.sw[aria-pressed="true"]{border-color:var(--accent);box-shadow:0 0 0 2px var(--bg),0 0 0 4px var(--accent)}
+</style>
+<main class="wrap">
+  <div class="stage" id="stage">
+    <canvas id="cv" aria-label="Vue 3D de la porte. Glisser pour tourner, pincer pour zoomer, toucher une pièce pour la nommer."></canvas>
+    <div id="load">Chargement du modèle…</div>
+    <div class="hud">
+      <div class="chip" id="state"></div>
+      <div class="chip" id="gapleg" style="display:none"><i class="k" style="background:#e2571c"></i>ouvert : dessous, 7 mm<br><i class="k" style="background:#12a39d"></i>fermé par un joint : côtés, pli, haut<br>Touchez une bande pour le détail.</div>
+      <div class="chip" id="gableg" style="display:none"><i class="k" style="background:#12a39d"></i>volume balayé par les vantaux<br>cotes en mm depuis le nu du mur</div>
+      <div class="chip" id="pick"></div>
+    </div>
+    <div class="views" id="views">
+      <button data-v="couloir" aria-pressed="true">Couloir</button>
+      <button data-v="piece" aria-pressed="false">Pièce</button>
+      <button data-v="dessus" aria-pressed="false">Dessus</button>
+      <button data-v="rail" aria-pressed="false">Rail haut</button>
+      <button data-v="pli" aria-pressed="false">Paumelle</button>
+      <button data-v="sol" aria-pressed="false">Pivot bas</button>
+    </div>
+  </div>
+
+  <div class="ctl">
+    <div class="open">
+      <button id="play" aria-label="Animer l'ouverture">▶</button>
+      <input id="ang" type="range" min="0" max="90" step="0.5" value="40" aria-label="Angle d'ouverture du vantail 1/3">
+      <output id="angv" for="ang">40°</output>
+    </div>
+    <div class="tog" id="tog">
+      <button data-t="gab" aria-pressed="false">Gabarit</button>
+      <button data-t="gaps" aria-pressed="false">Jeux</button>
+      <button data-t="xray" aria-pressed="false">Radiographie</button>
+      <button data-t="cut" aria-pressed="false">Coupe à 1 m</button>
+      <button data-t="explode" aria-pressed="false">Éclaté</button>
+      <button data-t="cmp" aria-pressed="false">Comparer l'emprise</button>
+      <button data-t="wall" aria-pressed="true">Mur</button>
+      <button data-t="din" aria-pressed="false">DIN gauche</button>
+    </div>
+    <div class="fin">
+      <span>Vantaux
+        <button class="sw" data-leaf="#f1f0ec" aria-pressed="true" aria-label="Vantaux blanc" style="background:#f1f0ec"></button>
+        <button class="sw" data-leaf="#b9c2c4" aria-pressed="false" aria-label="Vantaux gris clair" style="background:#b9c2c4"></button>
+        <button class="sw" data-leaf="#a57c52" aria-pressed="false" aria-label="Vantaux ton chêne" style="background:#a57c52"></button>
+        <button class="sw" data-leaf="#3b4046" aria-pressed="false" aria-label="Vantaux anthracite" style="background:#3b4046"></button>
+      </span>
+      <span>Huisserie
+        <button class="sw" data-frame="alu" aria-pressed="true" aria-label="Huisserie aluminium anodisé" style="background:linear-gradient(135deg,#e3e5e7,#a9aeb3)"></button>
+        <button class="sw" data-frame="#f2f2ef" aria-pressed="false" aria-label="Huisserie blanc RAL 9016" style="background:#f2f2ef"></button>
+        <button class="sw" data-frame="#383e42" aria-pressed="false" aria-label="Huisserie anthracite RAL 7016" style="background:#383e42"></button>
+      </span>
+    </div>
+  </div>
+
+<style>
+section{padding:26px 0 6px}
+section>p{max-width:66ch;margin:8px 0 0}
+.dims{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:10px;overflow:hidden;margin-top:14px}
+.dims div{background:var(--panel);padding:10px 12px}
+.dims b{display:block;font:500 19px/1.2 var(--mono)}
+.dims span{font-size:12.5px;color:var(--mute);line-height:1.35;display:block;margin-top:2px}
+</style>
+<style>
+.enc{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px;align-items:start;margin-top:14px}
+@media (max-width:720px){.enc{grid-template-columns:1fr}}
+.enc .dims{margin-top:0}
+.prof{width:100%;border-collapse:collapse;background:var(--panel);border:1px solid var(--line);border-radius:10px;overflow:hidden;font-size:13.5px}
+.prof caption{caption-side:top;text-align:left;font-size:12.5px;color:var(--mute);padding:0 0 6px}
+.prof th,.prof td{padding:6px 12px;border-top:1px solid var(--line);text-align:right}
+.prof th{font-weight:500;color:var(--mute);font-size:12.5px;border-top:0}
+.prof td{font-family:var(--mono);font-variant-numeric:tabular-nums}
+.prof th:first-child,.prof td:first-child{text-align:left}
+</style>
+  <section>
+    <h2>Encombrement à l'ouverture</h2>
+    <p>Le chant côté serrure décrit un quart d'ellipse centré sur le pivot, le pli décrit un quart de cercle. Le bouton Gabarit affiche ce volume dans la vue 3D. Les profondeurs sont mesurées depuis la surface du mur.</p>
+    <div class="enc">
+      <div class="dims">
+        <div><b id="gC">358</b><span>profondeur maximale côté couloir, atteinte près du montant côté pivot en fin d'ouverture</span></div>
+        <div><b id="gR">169</b><span>dépassement maximal côté pièce au-delà d'un mur de 145. Pour un autre mur : 314 − épaisseur</span></div>
+        <div><b>977 × 368</b><span>demi-axes de l'ellipse côté couloir : le long du mur × en profondeur, depuis l'axe de la porte</span></div>
+        <div><b>305</b><span>rayon du cercle décrit par le pli côté pièce, autour du pivot</span></div>
+        <div><b>906 · 838</b><span>passage libre porte ouverte · au niveau de la béquille, qui dépasse de 68 dans le passage</span></div>
+        <div><b>0</b><span>débord sur les côtés : vantaux et béquilles restent dans la largeur de l'huisserie</span></div>
+      </div>
+      <table class="prof">
+        <caption>Profondeur occupée côté couloir selon l'endroit, en partant du montant côté pivot</caption>
+        <tr><th>Distance au montant côté pivot</th><th>Profondeur depuis le mur</th></tr>
+        <tr><td>50 à 200</td><td>357</td></tr>
+        <tr><td>300</td><td>349</td></tr>
+        <tr><td>400</td><td>339</td></tr>
+        <tr><td>500</td><td>323</td></tr>
+        <tr><td>600</td><td>302</td></tr>
+        <tr><td>700</td><td>274</td></tr>
+        <tr><td>800</td><td>234</td></tr>
+        <tr><td>900</td><td>176</td></tr>
+        <tr><td>986 (montant côté serrure)</td><td>80</td></tr>
+      </table>
+    </div>
+  </section>
+
+  <section>
+    <h2>Cotes de référence du modèle</h2>
+    <p>Configuration minimale DIN 18040 dessinée par le fabricant : baie brute de 1060 × 2130 mm, huisserie aluminium EUROKS, ouverture à droite. Toutes les cotes sont en millimètres.</p>
+    <div class="dims">
+      <div><b>1060 × 2130</b><span>baie brute dans le mur (WÖ)</span></div>
+      <div><b>986</b><span>passage entre montants (LZD)</span></div>
+      <div><b>906</b><span>passage libre porte ouverte, mesuré sur le plan. Le fabricant annonce LZD − 85 = 901</span></div>
+      <div><b>1016</b><span>fond de feuillure à fond de feuillure (ZFM), feuillure de 15</span></div>
+      <div><b>670,8 + 334,2</b><span>vantail 2/3 + vantail 1/3, joint de 3 au pli</span></div>
+      <div><b>40</b><span>épaisseur des vantaux (41 au descriptif, 50 en version acoustique 36 dB)</span></div>
+      <div><b>4 · 3 · 7</b><span>jeux latéral, haut sous rail, bas au sol (5 · 3 · 7 cotés au plan)</span></div>
+      <div><b>20</b><span>axe du pivot au nu de l'huisserie, soit 31 du chant du vantail</span></div>
+      <div><b>⌀16 × 163</b><span>2 paumelles inox à 3 nœuds 55/53/55 (160 au descriptif), vis Torx TX15 de secours</span></div>
+      <div><b>41 × 15</b><span>rail aluminium dans la feuillure haute, avec 2 joints brosse</span></div>
+      <div><b>⌀12</b><span>tourillon du pivot haut et doigt de guidage du 2/3</span></div>
+      <div><b>850</b><span>hauteur de béquille accessible (1050 en standard), axe à 65, entraxe 78 WC</span></div>
+      <div><b>235 × 20 × 3</b><span>têtière inox de la serrure classe 3, gâche affleurante</span></div>
+      <div><b>500 000</b><span>cycles d'ouverture validés en essai d'endurance</span></div>
+    </div>
+  </section>
+
+<style>
+.kin{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:18px;align-items:start;margin-top:12px}
+@media (max-width:720px){.kin{grid-template-columns:1fr}}
+#plan{width:100%;height:auto;background:var(--panel);border:1px solid var(--line);border-radius:10px}
+#plan text{font:500 44px var(--mono);fill:var(--ink)}
+.kin ol{margin:0;padding-left:20px;display:grid;gap:8px}
+.area{margin-top:12px;display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.area div{border-left:4px solid var(--accent);background:var(--panel);padding:8px 10px;border-radius:0 8px 8px 0}
+.area div+div{border-color:var(--cmp)}
+.area b{font:500 20px var(--mono);display:block}
+.area span{font-size:12.5px;color:var(--mute)}
+</style>
+  <section>
+    <h2>Le mécanisme, vu en plan</h2>
+    <div class="kin">
+      <svg id="plan" viewBox="-760 -560 1560 1640" role="img" aria-label="Vue en plan de la porte à l'angle d'ouverture choisi"></svg>
+      <div>
+        <ol>
+          <li>Le vantail 1/3 tourne sur un pivot fixe : crapaudine au sol, tourillon dans le rail en haut. L'axe est à 20 mm du montant.</li>
+          <li>Le vantail 2/3 est articulé au 1/3 par deux paumelles posées côté couloir. Son doigt de guidage coulisse dans le rail.</li>
+          <li>Le doigt est placé à la même distance du pli que le pivot (305 mm). Le triangle pivot–pli–doigt reste isocèle : les deux vantaux tournent du même angle en sens opposés et finissent à plat l'un contre l'autre, perpendiculaires au mur.</li>
+          <li>La béquille part vers le couloir, le pli part vers la pièce. Chaque côté n'est occupé que sur un tiers de la largeur.</li>
+          <li>En secours, un tour de clé Torx TX15 sur chaque paumelle sépare les deux vantaux depuis le couloir.</li>
+        </ol>
+        <div class="area">
+          <div><b id="aRst">–</b><span>sol balayé côté couloir par cette porte</span></div>
+          <div><b id="aStd">–</b><span>sol balayé par une porte battante de même largeur</span></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+<style>
+.bom{margin-top:12px;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--panel)}
+.bom h3{font:600 13px var(--body);letter-spacing:.06em;text-transform:uppercase;margin:0;padding:9px 12px;background:var(--bg);border-top:1px solid var(--line);color:var(--mute)}
+.bom h3:first-child{border-top:0}
+.bom ul{list-style:none;margin:0;padding:0}
+.bom li{display:flex;gap:10px;justify-content:space-between;align-items:baseline;padding:7px 12px;border-top:1px solid var(--line);font-size:13.5px}
+.tag{flex:none;font-size:11px;border-radius:4px;padding:1px 6px;border:1px solid var(--line);color:var(--mute);white-space:nowrap}
+.tag.p{border-color:var(--accent);color:var(--accent)}
+.tag.h{border-color:var(--cmp);color:var(--cmp)}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12.5px;color:var(--mute);margin-top:10px}
+</style>
+  <section>
+    <h2>Nomenclature des 52 pièces</h2>
+    <p>Chaque pièce porte l'origine de sa géométrie. Touchez une pièce dans la vue 3D pour afficher son nom.</p>
+    <div class="legend"><span><span class="tag p">Plan</span> relevé sur le plan DXF au 1:1</span><span><span class="tag">Notice</span> d'après la notice de pose ou le descriptif</span><span><span class="tag h">Hypothèse</span> forme plausible, cotes non publiées</span></div>
+    <div class="bom" id="bom"></div>
+  </section>
+
+<style>
+.limits{margin:10px 0 0;padding-left:20px;max-width:70ch;display:grid;gap:6px}
+.src{margin:10px 0 40px;padding-left:20px;display:grid;gap:4px;font-size:14px}
+</style>
+  <section>
+    <h2>Ce qui est exact, ce qui est supposé</h2>
+    <ul class="limits">
+      <li>Profils d'huisserie, vantaux, jeux, position du pivot, axe des paumelles, rail et position ouverte sont repris point par point du plan DXF du fabricant.</li>
+      <li>La position du doigt de guidage (303 mm du pli) est calculée pour que la porte se replie à plat comme sur le plan et les photos. Le croquis de position intermédiaire du plan suggère un doigt 24 mm plus loin, incompatible avec ce repli. À vérifier sur une porte réelle.</li>
+      <li>L'intérieur des vantaux (cadre de renfort, âme), l'intérieur de la serrure, l'équerre de la crapaudine et les joints sont simplifiés. Les ancrages muraux ne sont pas modélisés.</li>
+      <li>Les fichiers CAO (STEP, GLB, STL, OBJ) et le script paramétrique sont fournis dans la conversation.</li>
+    </ul>
+  </section>
+  <section>
+    <h2>Sources</h2>
+    <ul class="src">
+      <li><a href="https://kueffner.de/produkte/raumspartueren/rst-aluminiumzarge">Küffner, fiche RST en huisserie aluminium : plans DWG, DXF, PDF et descriptif</a></li>
+      <li><a href="https://kueffner.de/sites/default/files/2024-11/Einbauanleitung%20RST-V2.0.pdf">Küffner, notice de pose RST V2.0 (11.03.2024)</a></li>
+      <li><a href="https://kueffner.de/sites/default/files/2023-05/K%C3%BCffner%20Raumspart%C3%BCr%202023%20DE.pdf">Küffner, brochure Raumspartüren (03/2023)</a></li>
+      <li><a href="https://kueffner.de/sites/default/files/2025-08/K%C3%BCffner%20Raumspart%C3%BCr%202025%20Anfrage-Bestellung.pdf">Küffner, formulaire de commande 2025</a></li>
+    </ul>
+  </section>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/controls/OrbitControls.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/environments/RoomEnvironment.js"></script>
+<script>
+(function(){
+"use strict";
+const $=s=>document.querySelector(s), $$=s=>Array.from(document.querySelectorAll(s));
+const rad=d=>d*Math.PI/180;
+let M=null;               // méta du modèle (mm)
+const S={ang:40,gab:false,gaps:false,xray:false,cut:false,explode:0,explodeT:0,cmp:false,wall:true,din:false,playing:false};
+
+/* ---------- cinématique (repère CAO : X largeur, Y épaisseur, Z haut) ---------- */
+function kin(deg){
+  const t=rad(deg),c=Math.cos(t),s=Math.sin(t);
+  const dx=M.HX-M.PX,dy=M.HY;                    // pli relatif au pivot
+  const hx=M.PX+dx*c+dy*s, hy=-dx*s+dy*c;        // rotation de -t
+  const gx=hx+(M.GX-M.HX)*c+M.HY*s;              // doigt de guidage (y = 0)
+  return {t,hx,hy,gx};
+}
+function leafPts(deg){                            // contours en plan des 2 vantaux
+  const k=kin(deg),c=Math.cos(k.t),s=Math.sin(k.t),h=M.T/2;
+  const r13=(x,y)=>{const a=x-M.PX;return [M.PX+a*c+y*s,-a*s+y*c]};
+  const r23=(x,y)=>{const a=x-M.HX,b=y-M.HY;return [k.hx+a*c-b*s,k.hy+a*s+b*c]};
+  return {k,
+    l13:[[M.X_J13,-h],[M.X_LEAF,-h],[M.X_LEAF,0],[M.X_LEAF-3,h],[M.X_J13,h]].map(p=>r13(p[0],p[1])),
+    l23:[[-M.X_LEAF,-h],[M.X_J23,-h],[M.X_J23,h],[-M.X_LEAF,h]].map(p=>r23(p[0],p[1])),
+    r23};
+}
+
+/* ---------- vue en plan SVG ---------- */
+function drawPlan(){
+  const svg=$("#plan"); if(!M) return;
+  const L=leafPts(S.ang), Y=v=>-v;               // couloir en bas
+  const P=a=>a.map(p=>p[0].toFixed(1)+","+Y(p[1]).toFixed(1)).join(" ");
+  let trE="",trH="";
+  for(let d=0;d<=90;d+=3){const q=leafPts(d);trE+=(d?"L":"M")+q.l23[0][0].toFixed(1)+" "+Y(q.l23[0][1]).toFixed(1);trH+=(d?"L":"M")+q.k.hx.toFixed(1)+" "+Y(q.k.hy).toFixed(1)}
+  const w0=M.WALL_Y0,w1=M.WALL_Y1,hw=M.WO_W/2;
+  const vdim=(x,y0,y1,t)=>`<g stroke="var(--mute)" stroke-width="3.5" fill="none"><path d="M${x} ${y0}V${y1}M${x-18} ${y0}h36M${x-18} ${y1}h36"/></g><text x="${x+26}" y="${(y0+y1)/2+15}">${t}</text>`;
+  const dim=(x0,x1,y,t)=>`<g stroke="var(--mute)" stroke-width="3.5" fill="none"><path d="M${x0} ${y}H${x1}M${x0} ${y-18}v36M${x1} ${y-18}v36"/></g><text x="${(x0+x1)/2}" y="${y-16}" text-anchor="middle">${t}</text>`;
+  svg.innerHTML=
+   `<defs><pattern id="ht" width="14" height="14" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><path d="M0 0V14" stroke="var(--mute)" stroke-width="2"/></pattern></defs>
+    <rect x="-760" y="${Y(w1)}" width="${760-hw}" height="${w1-w0}" fill="url(#ht)" stroke="var(--ink)" stroke-width="3"/>
+    <rect x="${hw}" y="${Y(w1)}" width="${800-hw}" height="${w1-w0}" fill="url(#ht)" stroke="var(--ink)" stroke-width="3"/>
+    <rect x="${-hw-18}" y="${Y(147)}" width="55" height="170" fill="var(--line)" stroke="var(--ink)" stroke-width="2"/>
+    <rect x="${hw-37}" y="${Y(147)}" width="55" height="170" fill="var(--line)" stroke="var(--ink)" stroke-width="2"/>
+    <path d="M${-M.X_LEAF} ${Y(-20)}A1008 1008 0 0 0 ${M.X_LEAF} ${Y(-1028)}" fill="none" stroke="var(--cmp)" stroke-width="4" stroke-dasharray="16 12"/>
+    <rect x="${M.X_LEAF-40}" y="${Y(-20)}" width="40" height="1008" fill="none" stroke="var(--cmp)" stroke-width="4" stroke-dasharray="16 12"/>
+    <path d="${trE}" fill="none" stroke="var(--accent)" stroke-width="5" stroke-dasharray="5 11"/>
+    <path d="${trH}" fill="none" stroke="var(--accent)" stroke-width="5" stroke-dasharray="5 11"/>
+    <line x1="${-M.X_FALZ}" x2="${M.X_FALZ}" y1="0" y2="0" stroke="var(--mute)" stroke-width="1.5" stroke-dasharray="20 6 3 6"/>
+    <polygon points="${P(L.l23)}" fill="var(--panel)" stroke="var(--ink)" stroke-width="4"/>
+    <polygon points="${P(L.l13)}" fill="var(--panel)" stroke="var(--ink)" stroke-width="4"/>
+    <circle cx="${M.PX}" cy="0" r="11" fill="var(--ink)"/>
+    <circle cx="${L.k.gx.toFixed(1)}" cy="0" r="9" fill="var(--accent)"/>
+    <circle cx="${L.k.hx.toFixed(1)}" cy="${Y(L.k.hy).toFixed(1)}" r="9" fill="var(--bg)" stroke="var(--ink)" stroke-width="4"/>
+    ${vdim(630,Y(w0),Y(-368.2),"358")}${vdim(630,Y(303.8),Y(w1),"169")}${dim(-hw,hw,Y(w1)-360,"baie 1060")}${dim(-M.X_REV,413,Y(w1)-250,"libre 906")}
+    <text x="-740" y="${Y(w1)-40}">PIÈCE</text><text x="-740" y="1050">COULOIR</text>
+    <text x="${M.X_LEAF-60}" y="1050" text-anchor="end" style="fill:var(--cmp)">porte battante</text>`;
+}
+
+/* ---------- emprises au sol ---------- */
+function envelope(side){                          // side=-1 couloir, +1 pièce ; renvoie polyligne [x, yExt]
+  const N=300,x0=-600,x1=600,ext=new Float32Array(N+1).fill(0);
+  for(let d=0;d<=90;d+=0.5){
+    const q=leafPts(d);
+    for(const poly of [q.l13,q.l23]) for(let i=0;i<poly.length;i++){
+      const a=poly[i],b=poly[(i+1)%poly.length],n=Math.max(2,Math.ceil(Math.hypot(b[0]-a[0],b[1]-a[1])/3));
+      for(let j=0;j<=n;j++){const u=j/n,x=a[0]+(b[0]-a[0])*u,y=(a[1]+(b[1]-a[1])*u)*side;
+        const ix=Math.round((x-x0)/(x1-x0)*N); if(ix>=0&&ix<=N&&y>ext[ix]) ext[ix]=y;}
+    }
+  }
+  const pts=[];for(let i=0;i<=N;i++) pts.push([x0+(x1-x0)*i/N,ext[i]]);
+  return pts;
+}
+function gabarit(){                               // profondeurs extrêmes des vantaux (les sommets suffisent)
+  let dc=0,dr=0,xc=0;
+  for(let d=0;d<=90;d+=0.1){const q=leafPts(d);for(const poly of [q.l13,q.l23]) for(const p of poly){if(-p[1]>dc){dc=-p[1];xc=p[0]} if(p[1]>dr) dr=p[1]}}
+  return {yc:-dc,yr:dr,xc:xc,c:dc+M.WALL_Y0,r:dr-M.WALL_Y1};
+}
+
+/* ---------- scène 3D ---------- */
+const cv=$("#cv"),stage=$("#stage");
+let renderer,scene,camera,controls,root,grp={},meshes=[],mats={},clipPlane,need=true,floor,cmpGroup,baseColors={},gapGroup,gapMats={},gapMeshes=[],gabGroup;
+function b64(s){const b=atob(s),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return u.buffer}
+function cssVar(n){return getComputedStyle(document.documentElement).getPropertyValue(n).trim()}
+
+function makeMats(){
+  const m=(o)=>new THREE.MeshStandardMaterial(o);
+  mats={wall:m({color:0xd9d6cf,roughness:.95}),alu:m({color:0xc5c9cd,metalness:.9,roughness:.36}),
+    hpl:m({color:0xf1f0ec,roughness:.5}),wood:m({color:0xb48a5a,roughness:.8}),core:m({color:0xcbb184,roughness:.95}),
+    inox:m({color:0xd4d6d8,metalness:1,roughness:.26}),zinc:m({color:0xa4a9af,metalness:.9,roughness:.45}),
+    brass:m({color:0xc9a24a,metalness:1,roughness:.3}),tpe:m({color:0x1c1d1f,roughness:.8}),brush:m({color:0x2b2c30,roughness:1}),
+    pom:m({color:0x232426,roughness:.6}),dark:m({color:0x0e0f10,roughness:.5,metalness:.6})};
+  for(const k in mats){mats[k].envMapIntensity=(k==='wall'||k==='hpl')?.55:.9;baseColors[k]=mats[k].color.clone()}
+}
+function speckle(){
+  const c=document.createElement("canvas");c.width=c.height=512;const g=c.getContext("2d");
+  g.fillStyle="#8a847a";g.fillRect(0,0,512,512);
+  for(let i=0;i<26000;i++){const v=100+Math.random()*80|0;g.fillStyle=`rgba(${v},${v-4},${v-12},${.2+Math.random()*.45})`;g.fillRect(Math.random()*512,Math.random()*512,1+Math.random()*1.6,1+Math.random()*1.6)}
+  const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(34,34);t.encoding=THREE.sRGBEncoding;t.anisotropy=renderer.capabilities.getMaxAnisotropy();return t;
+}
+function init(data){
+  M=data[0].meta;
+  renderer=new THREE.WebGLRenderer({canvas:cv,antialias:true,alpha:true});
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2));
+  renderer.outputEncoding=THREE.sRGBEncoding;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=.78;
+  renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.localClippingEnabled=true;
+  scene=new THREE.Scene();
+  const pm=new THREE.PMREMGenerator(renderer);scene.environment=pm.fromScene(new THREE.RoomEnvironment(),0.04).texture;
+  camera=new THREE.PerspectiveCamera(34,1,0.02,60);
+  controls=new THREE.OrbitControls(camera,cv);controls.enableDamping=true;controls.dampingFactor=.12;controls.maxPolarAngle=Math.PI*.497;
+  controls.minDistance=.25;controls.maxDistance=9;controls.addEventListener("change",()=>need=true);
+  const sun=new THREE.DirectionalLight(0xfff4e6,1.25);sun.position.set(2.2,4.2,3.4);sun.castShadow=true;
+  sun.shadow.mapSize.set(2048,2048);const sc=sun.shadow.camera;sc.left=-2.6;sc.right=2.6;sc.top=3;sc.bottom=-1.5;sc.near=.5;sc.far=12;sun.shadow.bias=-.0004;sun.shadow.normalBias=.012;
+  scene.add(sun);const back=new THREE.DirectionalLight(0xe8eeff,.8);back.position.set(-2.4,3.2,-3.6);scene.add(back);
+  scene.add(new THREE.HemisphereLight(0xffffff,0x8a8478,.18));
+
+  root=new THREE.Group();root.rotation.x=-Math.PI/2;root.scale.setScalar(.001);scene.add(root);   // mm, Z haut -> m, Y haut
+  makeMats();clipPlane=new THREE.Plane(new THREE.Vector3(0,-1,0),1.0);
+  for(const g of ["static","leaf13","leaf23","handle","latch","glider"]){grp[g]=new THREE.Group();grp[g].matrixAutoUpdate=false;}
+  root.add(grp.static,grp.leaf13,grp.leaf23,grp.glider);grp.leaf23.add(grp.handle,grp.latch);
+  for(const r of data.slice(1)){
+    const geo=new THREE.BufferGeometry();
+    geo.setAttribute("position",new THREE.BufferAttribute(new Float32Array(b64(r.p)),3));
+    geo.setIndex(new THREE.BufferAttribute(r.u16?new Uint16Array(b64(r.i)):new Uint32Array(b64(r.i)),1));
+    geo.computeVertexNormals();geo.computeBoundingBox();
+    const me=new THREE.Mesh(geo,mats[r.m]);me.castShadow=r.m!=="wall";me.receiveShadow=true;me.userData=r;
+    me.userData.c=geo.boundingBox.getCenter(new THREE.Vector3());me.userData.ex=explodeVec(r);
+    grp[r.g].add(me);meshes.push(me);
+  }
+  floor=new THREE.Mesh(new THREE.PlaneGeometry(14000,14000),new THREE.MeshStandardMaterial({map:speckle(),roughness:.8,envMapIntensity:.5}));
+  floor.receiveShadow=true;floor.position.z=-.2;root.add(floor);
+  buildCompare();buildGaps();buildGabarit();buildBom(data.slice(1));
+  $("#load").remove();
+  resize();setView("couloir",true);apply();drawPlan();loop();
+  new ResizeObserver(resize).observe(stage);
+}
+function explodeVec(r){
+  const n=r.n,v=(x,y,z)=>new THREE.Vector3(x,y,z);
+  if(/Rail|brosse/.test(n)) return v(0,0,150);
+  if(/Palier de pivot|Coulisseau|Bague laiton/.test(n)) return v(0,0,95);
+  if(/Pivot haut|Doigt de guidage/.test(n)) return v(0,0,48);
+  if(/parement.*couloir/.test(n)) return v(0,-70,0);
+  if(/parement.*pièce/.test(n)) return v(0,70,0);
+  if(/Rosace.*couloir|Béquille.*couloir|Décondamnation/.test(n)) return v(0,-150,0);
+  if(/Rosace.*pièce|Béquille.*pièce|Bouton/.test(n)) return v(0,150,0);
+  if(/Paumelle/.test(n)) return v(0,-110,0);
+  if(/anti-pince/.test(n)) return v(0,120,0);
+  if(/têtière|pêne/.test(n)) return v(-70,0,0);
+  if(/Gâche/.test(n)) return v(60,0,0);
+  if(/Joint de feuillure/.test(n)) return v(0,60,0);
+  if(/âme/.test(n)) return v(0,0,0);
+  return v(0,0,0);
+}
+function buildCompare(){
+  cmpGroup=new THREE.Group();cmpGroup.visible=false;root.add(cmpGroup);
+  const mat=(c,o)=>new THREE.MeshBasicMaterial({color:c,transparent:true,opacity:o,depthWrite:false,side:THREE.DoubleSide});
+  // porte battante : quart de disque r=1008 autour du chant côté pivot
+  const sh=new THREE.Shape();sh.moveTo(M.X_LEAF,-20);sh.absarc(M.X_LEAF,-20,1008,Math.PI,Math.PI*1.5,false);sh.lineTo(M.X_LEAF,-20);
+  const std=new THREE.Mesh(new THREE.ShapeGeometry(sh,48),mat(0xd9541e,.34));std.position.z=1.2;cmpGroup.add(std);
+  const ghost=new THREE.Mesh(new THREE.BoxGeometry(40,1008,M.ZT-M.ZB),mat(0xd9541e,.16));ghost.position.set(M.X_LEAF-20,-20-504,(M.ZT+M.ZB)/2);cmpGroup.add(ghost);
+  let aR=0;
+  for(const side of [-1,1]){
+    const e=envelope(side),s2=new THREE.Shape();let started=false;
+    const base=side<0?-20:20;
+    e.forEach((p,i)=>{const y=Math.max(p[1],20)*side;if(!started){s2.moveTo(p[0],base);started=true}s2.lineTo(p[0],y);
+      if(side<0&&i>0) aR+=(Math.max(p[1],20)-20)*(e[1][0]-e[0][0]);});
+    s2.lineTo(e[e.length-1][0],base);
+    const me=new THREE.Mesh(new THREE.ShapeGeometry(s2),mat(0x0f8f8a,.42));me.position.z=2.2;cmpGroup.add(me);
+  }
+  const aS=Math.PI*1008*1008/4;
+  $("#aRst").textContent=(aR/1e6).toFixed(2).replace(".",",")+" m²";
+  $("#aStd").textContent=(aS/1e6).toFixed(2).replace(".",",")+" m²";
+}
+function buildGaps(){                              // bandes colorées à la largeur réelle des jeux, porte fermée
+  gapGroup=new THREE.Group();gapGroup.visible=false;root.add(gapGroup);
+  gapMats={open:new THREE.MeshBasicMaterial({color:0xe2571c,toneMapped:false}),seal:new THREE.MeshBasicMaterial({color:0x12a39d,toneMapped:false})};
+  const h=M.T/2+4,add=(x0,x1,z0,z1,k,n)=>{const me=new THREE.Mesh(new THREE.BoxGeometry(x1-x0,2*h,z1-z0),gapMats[k]);
+    me.position.set((x0+x1)/2,0,(z0+z1)/2);me.userData={gap:true,n:n,s:k==="open"?"ouvert, l'air passe":"fermé, l'air est freiné"};gapGroup.add(me);gapMeshes.push(me)};
+  add(-M.X_LEAF,M.X_LEAF,0,M.ZB,"open","Jour sous la porte : 7 mm");
+  add(-M.X_LEAF,M.X_LEAF,M.ZT,M.RZ,"seal","Jeu haut : 3 mm, fermé par les deux brosses du rail");
+  add(-M.X_FALZ,-M.X_LEAF,M.ZB,M.ZT,"seal","Jeu côté serrure : 4 mm, fermé par le joint de feuillure");
+  add(M.X_LEAF,M.X_FALZ,M.ZB,M.ZT,"seal","Jeu côté pivot : 4 mm, fermé par le joint de feuillure");
+  add(M.X_J23,M.X_J13,M.ZB,M.ZT,"seal","Jeu du pli : 3 mm, fermé par le joint anti-pince-doigts");
+}
+function buildGabarit(){
+  gabGroup=new THREE.Group();gabGroup.visible=false;root.add(gabGroup);
+  const G=gabarit();document.documentElement.dataset.gab=G.c.toFixed(1)+"|"+G.r.toFixed(1);
+  $("#gC").textContent=Math.round(G.c);$("#gR").textContent=Math.round(G.r);
+  gapMats.gv=new THREE.MeshBasicMaterial({color:0x12a39d,transparent:true,opacity:.2,depthWrite:false,side:THREE.DoubleSide,toneMapped:false});
+  gapMats.gl=new THREE.LineBasicMaterial({color:0x0b6b6b,transparent:true,opacity:.8,toneMapped:false});
+  for(const side of [-1,1]){
+    const e=envelope(side),sh=new THREE.Shape(),b=20*side;let i0=-1,i1=-1;
+    e.forEach((p,i)=>{if(p[1]>20.5){if(i0<0) i0=i;i1=i}});
+    sh.moveTo(e[i0][0],b);for(let i=i0;i<=i1;i++) sh.lineTo(e[i][0],Math.max(e[i][1],20)*side);sh.lineTo(e[i1][0],b);
+    const geo=new THREE.ExtrudeGeometry(sh,{depth:M.ZT-M.ZB,bevelEnabled:false,curveSegments:1});
+    const me=new THREE.Mesh(geo,gapMats.gv);me.position.z=M.ZB;me.renderOrder=5;gabGroup.add(me);
+    const ed=new THREE.LineSegments(new THREE.EdgesGeometry(geo,35),gapMats.gl);ed.position.z=M.ZB;gabGroup.add(ed);
+  }
+  const ink=new THREE.MeshBasicMaterial({color:0x17212b,depthTest:false,toneMapped:false});
+  const bar=(x0,y0,x1,y1)=>{const w=Math.abs(x1-x0)||14,h=Math.abs(y1-y0)||14,m=new THREE.Mesh(new THREE.BoxGeometry(w,h,2),ink);m.position.set((x0+x1)/2,(y0+y1)/2,6);m.renderOrder=19;gabGroup.add(m)};
+  const label=(txt,x,y)=>{const c=document.createElement("canvas");c.width=384;c.height=128;const g=c.getContext("2d");
+    g.fillStyle="rgba(248,249,250,.96)";if(g.roundRect){g.beginPath();g.roundRect(4,4,376,120,26);g.fill()}else g.fillRect(4,4,376,120);
+    g.fillStyle="#17212b";g.font="600 62px 'IBM Plex Mono',ui-monospace,monospace";g.textAlign="center";g.textBaseline="middle";g.fillText(txt,192,68);
+    const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;
+    const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:t,depthTest:false,toneMapped:false}));sp.scale.set(txt.length>4?540:400,txt.length>4?180:133,1);sp.position.set(x,y,60);sp.renderOrder=20;gabGroup.add(sp)};
+  const X=640;
+  bar(X,M.WALL_Y0,X,G.yc);bar(X-40,M.WALL_Y0,X+40,M.WALL_Y0);bar(X-40,G.yc,X+40,G.yc);bar(G.xc,G.yc,X,G.yc);label(String(Math.round(G.c)),X+250,(M.WALL_Y0+G.yc)/2);
+  bar(X,M.WALL_Y1,X,G.yr);bar(X-40,M.WALL_Y1,X+40,M.WALL_Y1);bar(X-40,G.yr,X+40,G.yr);bar(M.PX,G.yr,X,G.yr);label(String(Math.round(G.r)),X+250,(M.WALL_Y1+G.yr)/2);
+  const yl=G.yc-70;bar(-M.X_REV,yl,413,yl);bar(-M.X_REV,yl-40,-M.X_REV,yl+40);bar(413,yl-40,413,yl+40);label("906 libre",-40,yl-130);
+}
+function buildBom(recs){
+  const G={static:"Bâti fixe",leaf13:"Vantail 1/3 (pivotant)",leaf23:"Vantail 2/3 (guidé)",handle:"Béquilles",latch:"Pêne",glider:"Coulisseau"};
+  const by={};recs.forEach(r=>(by[r.g]=by[r.g]||[]).push(r));
+  let h="";
+  for(const g of Object.keys(G)){ if(!by[g]) continue;
+    h+=`<h3>${G[g]}</h3><ul>`+by[g].map(r=>{const t=/^plan/.test(r.s)?["p","Plan"]:/hypoth|simplif/.test(r.s)?["h","Hypothèse"]:["","Notice"];
+      return `<li><span>${r.n}</span><span class="tag ${t[0]}" title="${r.s}">${t[1]}</span></li>`}).join("")+"</ul>";}
+  $("#bom").innerHTML=h;
+}
+
+/* ---------- état -> scène ---------- */
+const m4=()=>new THREE.Matrix4();
+function rotAbout(px,py,a){return m4().makeTranslation(px,py,0).multiply(m4().makeRotationZ(a)).multiply(m4().makeTranslation(-px,-py,0))}
+function apply(){
+  if(!M) return;
+  const k=kin(S.ang);
+  grp.leaf13.matrix.copy(rotAbout(M.PX,0,-k.t));
+  grp.leaf23.matrix.copy(m4().makeTranslation(k.hx-M.HX,k.hy-M.HY,0).multiply(rotAbout(M.HX,M.HY,k.t)));
+  grp.glider.matrix.makeTranslation(k.gx-M.GX,0,0);
+  const a=S.ang,press=a<=0?0:a<1.5?a/1.5:a<9?1:a<18?1-(a-9)/9:0;
+  grp.handle.matrix.copy(m4().makeTranslation(M.AX,0,M.HZ).multiply(m4().makeRotationY(rad(28)*press)).multiply(m4().makeTranslation(-M.AX,0,-M.HZ)));
+  grp.latch.matrix.makeTranslation(11.6*press,0,0);
+  for(const g in grp) grp[g].matrixWorldNeedsUpdate=true;
+  for(const me of meshes) me.position.copy(me.userData.ex).multiplyScalar(S.explodeT);
+  root.scale.set(S.din?-.001:.001,.001,.001);
+  const open=a<.25?"fermée":a>89.7?"ouverte à 90°":"en cours d'ouverture";
+  $("#state").innerHTML=`<b>Porte ${open}</b><br>vantaux à <span class="num">∓${a.toFixed(0)}°</span><br>coulisseau à <span class="num">${(M.PX-k.gx).toFixed(0)}</span> mm du pivot${a>89.7?'<br>passage libre <span class="num">906</span> mm':""}`;
+  $("#angv").textContent=a.toFixed(0)+"°";
+  need=true;
+}
+function applyLook(){
+  const x=S.xray;
+  for(const k of ["hpl","alu","wall","wood","core"]){const m=mats[k];m.transparent=x;m.opacity=x?(k==="wall"?.22:k==="core"||k==="wood"?.1:.2):1;m.depthWrite=!x;m.needsUpdate=true}
+  for(const k in mats){mats[k].clippingPlanes=S.cut?[clipPlane]:[];mats[k].side=S.cut?THREE.DoubleSide:THREE.FrontSide;mats[k].needsUpdate=true}
+  meshes.forEach(me=>{if(me.userData.m==="wall") me.visible=S.wall;me.castShadow=!x&&!S.cut&&me.userData.m!=="wall"});
+  cmpGroup.visible=S.cmp;gapGroup.visible=S.gaps;$("#gapleg").style.display=S.gaps?"block":"none";gabGroup.visible=S.gab;$("#gableg").style.display=S.gab?"block":"none";
+  for(const k in gapMats){gapMats[k].clippingPlanes=S.cut?[clipPlane]:[];gapMats[k].needsUpdate=true}
+  need=true;
+}
+const VIEWS={couloir:[[1.75,1.5,3.5],[0,1.05,0]],piece:[[-1.7,1.5,-3.3],[0,1.05,.05]],dessus:[[0,3.9,.42],[0,.9,-.05]],
+  rail:[[.17,1.86,.52],[.34,2.085,0]],pli:[[.42,1.9,.62],[.17,1.84,-.02]],sol:[[.24,.17,.44],[.45,.03,0]]};
+let tween=null;
+function setView(name,instant){
+  const v=VIEWS[name];if(!v) return;
+  $$("#views button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.v===name));
+  const sx=S.din?-1:1,p=new THREE.Vector3(v[0][0]*sx,v[0][1],v[0][2]),t=new THREE.Vector3(v[1][0]*sx,v[1][1],v[1][2]);
+  const asp=stage.clientWidth/stage.clientHeight;if(asp<1.05&&(name==="couloir"||name==="piece"||name==="dessus")){p.sub(t).multiplyScalar(Math.min(1.6,1.08/asp)).add(t)}
+  if(instant){camera.position.copy(p);controls.target.copy(t);controls.update();need=true;return}
+  tween={p0:camera.position.clone(),t0:controls.target.clone(),p1:p,t1:t,s:performance.now(),d:650};
+}
+function resize(){
+  const w=stage.clientWidth,h=stage.clientHeight;if(!w||!h||!renderer) return;
+  renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();need=true;
+}
+let last=0;
+function loop(now){
+  requestAnimationFrame(loop);
+  if(tween){const u=Math.min(1,(now-tween.s)/tween.d),e=u<.5?2*u*u:1-Math.pow(-2*u+2,2)/2;
+    camera.position.lerpVectors(tween.p0,tween.p1,e);controls.target.lerpVectors(tween.t0,tween.t1,e);if(u>=1) tween=null;need=true}
+  if(S.playing){const dt=Math.min(50,now-last||16);S.ph=(S.ph||0)+dt/5200;const u=S.ph%1,tri=u<.5?u*2:2-u*2,e=tri<.5?2*tri*tri:1-Math.pow(-2*tri+2,2)/2;
+    S.ang=90*e;$("#ang").value=S.ang;apply();drawPlan()}
+  if(S.explodeT!==S.explode){S.explodeT+=Math.sign(S.explode-S.explodeT)*Math.min(.06,Math.abs(S.explode-S.explodeT));apply()}
+  last=now;
+  if(controls.update()) need=true;
+  if(need){renderer.render(scene,camera);need=false}
+}
+
+/* ---------- commandes ---------- */
+$("#ang").addEventListener("input",e=>{S.playing=false;$("#play").textContent="▶";S.ang=+e.target.value;if(S.gaps&&S.ang>.5) setTog("gaps",false);apply();drawPlan()});
+$("#play").addEventListener("click",()=>{if(S.gaps) setTog("gaps",false);S.playing=!S.playing;$("#play").textContent=S.playing?"❚❚":"▶";S.ph=Math.asin(Math.min(1,S.ang/90))/Math.PI;last=performance.now()});
+$("#views").addEventListener("click",e=>{const b=e.target.closest("button");if(!b) return;const v=b.dataset.v;
+  if(v==="rail"||v==="sol"){setTog("xray",true)} if(v==="dessus"&&!S.cut&&!S.gab){setTog("cut",true)}
+  setView(v)});
+function setTog(t,val){
+  const b=$(`#tog button[data-t="${t}"]`);b.setAttribute("aria-pressed",val);
+  if(t==="explode") S.explode=val?1:0; else S[t]=val;
+  if(t==="gab"&&val){if(S.cut) setTog("cut",false);setView("dessus")}
+  if(t==="gaps"&&val){S.playing=false;$("#play").textContent="▶";S.ang=0;$("#ang").value=0;drawPlan()}
+  if(t==="din"){const cur=$('#views button[aria-pressed="true"]');apply();setView(cur?cur.dataset.v:"couloir",true)}
+  applyLook();apply();
+}
+$("#tog").addEventListener("click",e=>{const b=e.target.closest("button");if(!b) return;setTog(b.dataset.t,b.getAttribute("aria-pressed")!=="true")});
+$$(".sw").forEach(b=>b.addEventListener("click",()=>{
+  const key=b.dataset.leaf?"leaf":"frame";
+  $$(`.sw[data-${key}]`).forEach(o=>o.setAttribute("aria-pressed",o===b));
+  if(key==="leaf"){mats.hpl.color.set(b.dataset.leaf)}
+  else if(b.dataset.frame==="alu"){mats.alu.color.copy(baseColors.alu);mats.alu.metalness=.9;mats.alu.roughness=.36}
+  else{mats.alu.color.set(b.dataset.frame);mats.alu.metalness=.05;mats.alu.roughness=.55}
+  need=true;
+}));
+/* toucher une pièce */
+let down=null;const ray=new THREE.Raycaster(),ndc=new THREE.Vector2();
+cv.addEventListener("pointerdown",e=>{down=[e.clientX,e.clientY]});
+cv.addEventListener("pointerup",e=>{
+  if(!down||!renderer||Math.hypot(e.clientX-down[0],e.clientY-down[1])>7) return;
+  const r=cv.getBoundingClientRect();ndc.set((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);
+  ray.setFromCamera(ndc,camera);
+  const hit=ray.intersectObjects(meshes.filter(m=>m.visible).concat(S.gaps?gapMeshes:[]),false).find(h=>!S.cut||h.point.y<=1.0)||null;
+  const el=$("#pick");
+  if(hit){const u=hit.object.userData;el.style.display="block";el.innerHTML=`<b>${u.n}</b><br>${u.gap?"":"origine : "}${u.s}`}else el.style.display="none";
+});
+new MutationObserver(()=>{drawPlan();need=true}).observe(document.documentElement,{attributes:true,attributeFilter:["data-theme"]});
+
+fetch("model.json").then(r=>{if(!r.ok) throw new Error(r.status);return r.json()}).then(d=>{
+  if(!window.THREE) throw new Error("three");init(d)}).catch(()=>{
+  const l=$("#load");if(l) l.textContent="Le modèle 3D n'a pas pu se charger. Rechargez la page ; si le problème persiste, la bibliothèque 3D est bloquée sur ce réseau."});
+})();
+</script>
+</body>
+</html>

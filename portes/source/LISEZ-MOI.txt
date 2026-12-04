@@ -1,0 +1,65 @@
+PORTE PLIANTE-PIVOTANTE ACCESSIBLE 1/3 - 2/3 (type Kueffner Raumspartuer RST)
+Modele 3D d'etude - 52 pieces - reconstruit d'apres la documentation publique du fabricant.
+Ce n'est pas un fichier officiel Kueffner. A ne pas utiliser pour fabriquer ou commander sans verification.
+
+FICHIERS
+  Porte_RST_fermee.step        CAO volumique, porte fermee. Assemblage nomme et colore, 6 sous-ensembles.
+  Porte_RST_ouverte_90.step    idem, porte ouverte a 90 degres (vantaux replies).
+  Porte_RST_fermee.glb         maillage avec materiaux et hierarchie (porte fermee).
+  Porte_RST_ouverte_90.glb     idem, porte ouverte.
+  Porte_RST_fermee.stl         maillage seul, sans le mur (porte fermee).
+  Porte_RST_ouverte_90.stl     idem, porte ouverte.
+  Porte_RST_fermee.obj         maillage seul, sans le mur.
+  script/build_rst.py          script parametrique CadQuery qui genere tous les fichiers.
+  script/profiles.json         profils releves sur le plan DXF du fabricant (huisserie, vantaux, bequille).
+  FICHE_TECHNIQUE.md           fiche technique complete : cotes, mecanisme, cinematique, encombrement,
+                               nomenclature des 52 pieces, hypotheses, sources. A lire en premier.
+  gabarit.csv                  encombrement a l'ouverture, tous les 10 mm le long du mur.
+  visionneuse/                 la page 3D interactive (a servir en local, voir la fiche technique).
+
+QUEL FORMAT POUR QUEL LOGICIEL
+  STEP (.step)  Fusion 360, SolidWorks, FreeCAD, Onshape, Rhino, Inventor, CATIA, Solid Edge, ArchiCAD, Revit (import).
+                C'est le format a privilegier en CAO : vraies surfaces, pieces separees, cotes mesurables.
+  GLB (.glb)    Blender, visionneuses 3D Windows et macOS, moteurs temps reel, SketchUp recent, Twinmotion.
+  STL / OBJ     Blender, SketchUp, trancheurs d'impression 3D, tout logiciel de maillage.
+
+UNITES ET REPERE
+  STEP, STL, OBJ : millimetres, Z vers le haut, sol fini a Z = 0.
+  GLB : metres, Y vers le haut (convention glTF).
+  X = largeur (pivot cote +X, serrure cote -X : ouverture DIN droite).
+  Y = epaisseur du mur (-Y = couloir, cote paumelles et sens d'ouverture ; +Y = piece).
+  Le plan median des vantaux fermes est a Y = 0, le milieu de la baie a X = 0.
+
+COTES PRINCIPALES (mm)
+  Baie brute 1060 x 2130 dans un mur de 145. Passage entre montants 986. Fond de feuillure 1016.
+  Vantaux 670,8 (2/3) + 334,2 (1/3), epaisseur 40, joint de 3 au pli, jeux 4 lateral / 3 haut / 7 bas.
+  Hauteur des vantaux 2083,2. Passage libre porte ouverte 906 (le fabricant annonce passage - 85 = 901).
+  Pivot : axe a 20 du nu de l'huisserie (X = 473). Axe des paumelles : X = 168,32 ; Y = -20.
+  Doigt de guidage : X = -136,36 (303 du pli). Rail 41 x 15 dans la feuillure haute.
+  Paumelles inox diam. 16 x 163 a 3 noeuds, vis Torx TX15. Bequille a 850, axe a 65, condamnation WC 78 dessous.
+
+CINEMATIQUE
+  Le vantail 1/3 tourne de -t autour du pivot (X = 473, Y = 0).
+  Le vantail 2/3 tourne de +t autour de l'axe des paumelles, qui suit le vantail 1/3.
+  Le doigt de guidage reste sur la ligne Y = 0 et coulisse dans le rail (de X = -136 a X = 433).
+  Controle d'interferences fait a 0, 1.5, 3.5, 8, 20, 45, 70 et 90 degres : aucune collision entre vantaux et bati.
+
+CE QUI EST RELEVE, CE QUI EST SUPPOSE
+  Releve point par point sur le plan DXF du fabricant (echelle 1) : profils d'huisserie EUROKS, contours des
+  vantaux, jeux, pivot, axe des paumelles, rail, pivot bas, position ouverte, bequille et rosaces.
+  D'apres la notice de pose et le descriptif : liste et forme generale des ferrures, serrure, paumelles, materiaux.
+  Suppose : position exacte du doigt de guidage (calculee pour un repli a plat ; le croquis de position
+  intermediaire du plan suggere 24 mm de plus, ce qui empecherait ce repli), interieur des vantaux
+  (cadre de renfort, ame), interieur de la serrure, equerre du pivot bas, forme des joints.
+  Non modelise : ancrages muraux, vis, joints de raccord au mur, sachets de quincaillerie.
+
+POUR UNE AUTRE DIMENSION
+  pip install cadquery trimesh numpy
+  Modifier les parametres en tete de script/build_rst.py puis :
+  python3 build_rst.py profiles.json sortie
+  (La largeur de baie est liee aux profils releves : pour une autre largeur, decaler aussi les profils.)
+
+SOURCES
+  https://kueffner.de/produkte/raumspartueren/rst-aluminiumzarge   (plans DWG/DXF/PDF, descriptif)
+  https://kueffner.de/sites/default/files/2024-11/Einbauanleitung%20RST-V2.0.pdf   (notice de pose V2.0)
+  https://kueffner.de/sites/default/files/2023-05/K%C3%BCffner%20Raumspart%C3%BCr%202023%20DE.pdf   (brochure 03/2023)

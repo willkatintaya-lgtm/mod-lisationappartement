@@ -121,7 +121,7 @@ def construire(p):
         """Mur dont le corps est à GAUCHE du sens p1 → p2."""
         for o in ouvertures:
             if o["nom"] in deposees:   # porte déposée : il reste le passage
-                o["type"], o["nom"] = "passage", "Passage (" + o["nom"].lower() + " déposée)"
+                o["origine"], o["type"], o["nom"] = o["nom"], "passage", "Passage (" + o["nom"].lower() + " déposée)"
         murs.append({"nom": nom, "p1": p1, "p2": p2, "ep": ep, "h": h, "ouv": list(ouvertures)})
 
     lg_entree = math.hypot(x_ent_haut1 - x_ent_bas1, y_ent)
@@ -682,6 +682,29 @@ def debattements(m):
     return out
 
 
+def portes_pliantes(geo):
+    """Portes pliantes-pivotantes de la variante (modele/porte_rst.py) : une par ouverture déposée citée dans portes_pliantes."""
+    choix = geo["variante"].get("portes_pliantes") or {}
+    if not choix:
+        return []
+    import porte_rst
+    out = []
+    for m in geo["murs"]:
+        _, d, n = repere_mur(m)
+        for o in m["ouv"]:
+            ch = choix.get(o.get("origine"))
+            if not ch:
+                continue
+            s, e = o["pos"] + o["larg"] / 2, m["ep"] if ch["sens"] > 0 else 0
+            centre = (m["p1"][0] + d[0] * s + n[0] * e, m["p1"][1] + d[1] * s + n[1] * e)   # milieu de l'ouverture, face où part le grand vantail
+            k = 1 if ch["pivot"] == "fin" else -1
+            pl = porte_rst.poser(ch["cle"], ch["nom"], centre, (d[0] * k, d[1] * k), (-n[0] * ch["sens"], -n[1] * ch["sens"]),
+                                 o["larg"], o["h"], m["ep"], SORTIES / "portes")
+            pl["remplace"], pl["vers"] = o["origine"], ch.get("cotes", ["le couloir", "la pièce"])
+            out.append(pl)
+    return out
+
+
 # ---------------------------------------------------------------- plan 2D
 def plan_2d(geo, table):
     import matplotlib
@@ -733,6 +756,10 @@ def plan_2d(geo, table):
             else:
                 q = quad(m, a, b, m["ep"] / 2, m["ep"] / 2)
                 ax.plot([q[0][0], q[1][0]], [q[0][1], q[1][1]], color="#555555", lw=1.2, ls="--", zorder=5)
+    for pl in geo.get("pliantes", []):   # porte pliante : fermée en trait fin, repliée en trait fort, et son débattement
+        ax.add_patch(Polygon(pl["debattement"], closed=True, fc="none", ec="#a8402c", lw=0.5, ls=":", zorder=5))
+        ax.add_patch(Polygon(pl["ferme"], closed=True, fc="#ffffff", ec="#555555", lw=0.6, zorder=5))
+        ax.add_patch(Polygon(pl["ouvert"], closed=True, fc="#de7f0e", ec="#555555", lw=0.6, zorder=6))
     for u in geo.get("agencement", []):
         if u.get("retenu") is False:
             continue
@@ -862,6 +889,10 @@ def ifc(geo):
         if u.get("retenu") is False:
             continue
         element("IfcFurniture", f"{u['nom']} ({u['lg']:g} × {u['prof']:g} × {u['h']:g})", [prisme(o["poly"], o["z0"], o["z1"]) for o in u["solides"]], SAUGE)
+    for pl in geo.get("pliantes", []):
+        c = pl["cotes"]
+        element("IfcDoor", f"{pl['nom']} (pliante-pivotante 1/3 – 2/3, vantaux {c['vantail13']:g} + {c['vantail23']:g} × {c['hauteur_vantail']:g}, fermée)",
+                [prisme(q, pl["z0"], pl["z1"]) for q in pl["vantaux"]], "#f2f2ed")
     for pc in geo["pieces"]:
         element("IfcCovering", f"Sol — {pc['nom']} ({pc['aire']} m²)", [prisme(pc["poly"], 0, 0.5)], pc["couleur"])
     f.write(str(SORTIES / "appartement.ifc"))
@@ -877,6 +908,8 @@ def vue_3d(geo, table):
     solides += geo["objets"]
     for u in geo.get("agencement", []):
         solides += u["solides"]
+    for pl in geo.get("pliantes", []):
+        solides.append({"nom": f"Débattement — {pl['nom']}", "poly": pl["debattement"], "z0": 0.5, "z1": 0.8, "couleur": "#a8402c", "cat": "debattement", "pliante": pl["cle"]})
     for pc in geo["pieces"]:
         solides.append({"nom": pc["nom"], "poly": pc["poly"], "z0": 0, "z1": 0.5, "couleur": pc["couleur"], "cat": "sol", "tex": pc.get("tex")})
     data = {"H": geo["H"], "cotes3d": geo["cotes3d"], "emprise": geo["emprise"], "solides": solides, "parametres": table, "controles": geo["controles"],
@@ -884,7 +917,8 @@ def vue_3d(geo, table):
             "mobilier": geo.get("mobilier")}
     if VARIANTE:
         data.update(variante=VARIANTE, titre=geo["variante"].get("titre"), mobilier_sans=geo["variante"].get("mobilier_sans", []),
-                    reperes=geo.get("reperes"), agencement=[{k: v for k, v in u.items() if k != "solides"} for u in geo.get("agencement", [])])
+                    reperes=geo.get("reperes"), portes_pliantes=geo.get("pliantes", []),
+                    passages=[quad(m, o["pos"], o["pos"] + o["larg"]) for m in geo["murs"] for o in m["ouv"] if o["type"] == "passage"], agencement=[{k: v for k, v in u.items() if k != "solides"} for u in geo.get("agencement", [])])
     (SORTIES / "scene.json").write_text(json.dumps(data, ensure_ascii=False))  # lu par rendu_blender.py
     modele = (ICI / "vue3d_modele.html").read_text()
     if VARIANTE and data.get("titre"):
@@ -902,6 +936,14 @@ def main():
     if geo["mobilier"] and retires:
         for groupe in ("modes", "fixes"):
             geo["mobilier"][groupe] = {k: [b for b in l if b["groupe"] not in retires] for k, l in geo["mobilier"][groupe].items()}
+    geo["pliantes"] = portes_pliantes(geo)
+    for pl in geo["pliantes"]:
+        c = pl["cotes"]
+        geo["controles"] += [
+            {"quoi": f"{pl['nom']} : passage entre les montants (ouverture de {c['baie'][0]:g})", "modele": c["entre_montants"], "mesure": None},
+            {"quoi": f"{pl['nom']} : passage libre, porte repliée", "modele": c["passage_ouvert"], "mesure": None},
+            {"quoi": f"{pl['nom']} : dépassement de la porte repliée, côté du grand vantail", "modele": c["saillie_couloir"], "mesure": None},
+            {"quoi": f"{pl['nom']} : dépassement de la porte repliée, de l'autre côté", "modele": c["saillie_piece"], "mesure": None}]
     plan_2d(geo, table)
     if not VARIANTE:   # les fiches de détail ne changent pas d'une variante à l'autre
         import fiches

@@ -64,8 +64,9 @@ Le calcul prend une vingtaine de minutes. Ajouter `--essai` pour une version rap
 Une variante reprend l'appartement avec ses propres choix, sans toucher au modèle de base. Elle est décrite dans
 `modele/variantes/NOM.yaml` et ses fichiers vont dans `sorties/NOM/` (plan, IFC, page, rendus, visite).
 
-- `v2`, « entrée ouverte » : portes de la pièce principale et de la salle de bain déposées (la porte d'entrée et celles du
-  placard restent), rangement mural retiré sauf le meuble télé, deux rangements hauts et peu profonds dans l'entrée.
+- `v2`, « entrée ouverte » : portes battantes de la pièce principale et de la salle de bain déposées et remplacées par une
+  porte pliante-pivotante (voir plus bas ; la porte d'entrée et celles du placard restent), rangement mural retiré sauf le
+  meuble télé, deux rangements hauts et peu profonds dans l'entrée.
   Le rangement du mur long s'arrête avant le débattement de la porte d'entrée ; celui du mur de la salle de bain est à
   fleur de la façade du placard. Dans la page, chaque rangement se masque et sa profondeur se règle.
 
@@ -89,6 +90,30 @@ Fichiers Blender de la variante, dans `sorties/v2/` :
 | Toute la longueur | `appartement.blend` | `appartement.glb` | `appartement_eclaire.glb` | `visite/` |
 
 La page d'une variante utilise les mêmes fichiers `mobilier/` et `fiches/` que la page de base.
+
+### Portes pliantes-pivotantes
+
+Dans `v2`, les deux ouvertures déposées reçoivent une porte pliante-pivotante 1/3 – 2/3 (type « Raumspartür RST ») : deux
+vantaux qui se replient à plat contre un montant.
+
+- `portes/source/` : le dossier d'origine (fiche technique, script CadQuery, pièces en mm dans `visionneuse/model.json`,
+  archive complète). Il décrit la porte pour une baie de 1 060 × 2 130 mm dans un mur de 145 mm. C'est un modèle
+  d'étude d'après la documentation publique du fabricant, pas un fichier officiel.
+- `modele/porte_rst.py` : remet ces pièces aux cotes de chaque ouverture (70 et 73 cm de large, 215 de haut, cloison de 7 cm)
+  et les place dans l'appartement. La quincaillerie garde sa taille réelle ; l'huisserie du dossier ne descend pas sous
+  105 mm de mur environ, son adaptation à une cloison de 7 cm est donc approximative. `python3 modele/porte_rst.py 70 215 7`
+  affiche les cotes obtenues pour une baie donnée.
+- `modele/variantes/v2.yaml`, section `portes_pliantes` : quelle ouverture, de quel côté la porte se replie.
+- `sorties/v2/portes/*.json` : une porte par fichier (glTF), avec quatre ensembles : bâti, vantail 1/3, vantail 2/3, coulisseau.
+- Dans la page : double-clic sur une porte pour la replier ou la refermer (touche E dans la visite à pied) ; chaque porte
+  peut être masquée. Repliée, elle laisse le passage ; fermée, elle arrête le marcheur.
+- Dans Blender : les portes sont dans `appartement*.blend`, fermées. `--portes-ouvertes` calcule les images portes repliées
+  (fichiers suffixés `_portes_ouvertes`). La lumière cuite de la visite est calculée sans les portes : la page les anime.
+
+```bash
+python3 modele/rendu_blender.py --variante v2 --option entree_long_court porte_piece_entree porte_piece_salon porte_sdb_entree
+python3 modele/rendu_blender.py --variante v2 --option entree_long_court --portes-ouvertes porte_piece_entree porte_piece_salon porte_sdb_entree
+```
 
 ## Modifier le modèle
 

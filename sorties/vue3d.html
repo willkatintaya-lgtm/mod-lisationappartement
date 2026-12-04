@@ -95,7 +95,7 @@
   .ag-carte { display: flex; flex-direction: column; gap: 4px; padding: 8px 0; border-top: 1px solid var(--trait, rgba(128,128,128,.25)); }
   .ag-carte:first-child { border-top: 0; padding-top: 0; }
   #ag-etat { display: flex; flex-direction: column; gap: 3px; }
-  #ag-etat .etroit { color: var(--alerte); }
+  #ag-etat .etroit, .ag-carte .etroit { color: var(--alerte); }
   .ecart { color: var(--cote); font-family: var(--mono); }
   details { background: var(--papier); border: 1px solid var(--trait); border-radius: 6px; padding: 10px 12px; }
   details summary { cursor: pointer; font-weight: 600; }
@@ -164,6 +164,11 @@
         <div id="ag-liste"></div>
         <div class="sous" id="ag-etat"></div>
         <div class="rang"><button id="ag-defaut">Revenir aux profondeurs proposées</button></div>
+      </div>
+      <div class="bloc" id="bloc-pliantes" hidden>
+        <h3>Portes pliantes</h3>
+        <p class="sous">À la place des portes déposées : une porte pliante-pivotante 1/3 – 2/3, qui se replie à plat contre un montant. <b>Double-clique sur une porte</b> pour la replier ou la refermer.</p>
+        <div id="pli-liste"></div>
       </div>
       <div class="bloc" id="bloc-lit-plafond">
         <h3>Lit 140 × 190 au plafond</h3>
@@ -352,7 +357,7 @@ function diagnostiquer(m) {
   if (!tapis(m)) for (const a of volumes(m)) {   // un meuble peut avoir plusieurs volumes (lit plafond : structure + lit)
     for (const o of OBSTACLES) if (croise(a, o) && chevauche(a.poly, o.poly)) heurts.add(o.nom);
     for (const n of meubles) if (n !== m && !tapis(n)) for (const b of volumes(n)) if (croise(a, b) && chevauche(a.poly, b.poly)) heurts.add(n.nom);
-    if (a.z0 < 205) for (const o of DEBATTEMENTS) if (chevauche(a.poly, o.poly)) genes.add(o.nom.replace("Débattement — ", ""));
+    if (a.z0 < 205) for (const o of DEBATTEMENTS) if (!(o.pliante && pliMasquee(o.pliante)) && chevauche(a.poly, o.poly)) genes.add(o.nom.replace("Débattement — ", ""));
   }
   const hors = !D.pieces.some(p => dedans([m.x, m.y], p.poly));
   return { heurts: [...heurts], genes: [...genes], hors };
@@ -499,7 +504,50 @@ function construirePortes() {
     m.userData = { nom: p.o.nom, porte: p }; m.castShadow = m.receiveShadow = true; pivot.add(m); gPortes.add(pivot); p.pivot = pivot;
   }
 }
-function basculerPorte(p) { p.cible = p.cible ? 0 : p.delta * 0.96; }
+function basculerPorte(p) { p.cible = p.cible ? 0 : (p.pleine || p.delta * 0.96); if (p.pliante) majPanneauPli(); }
+// Portes pliantes-pivotantes 1/3 – 2/3 (D.portes_pliantes, un glTF par porte dans portes/). Le vantail 1/3 tourne autour du pivot,
+// le vantail 2/3 autour des paumelles qui suivent le premier, et son doigt de guidage coulisse dans le rail : repliée, la porte est à plat contre le montant.
+const gPli = new THREE.Group(); scene.add(gPli);
+const PLIANTES = (D.portes_pliantes || []).map(d => ({ d, pliante: true, o: { nom: d.nom }, angle: 0, cible: 0, pleine: Math.PI / 2, visible: true, noeuds: null, racine: null,
+  obstacle: { nom: d.nom, poly: d.ferme, z0: d.z0, z1: d.z1, cat: "porte" } }));
+const pliMasquee = cle => { const p = PLIANTES.find(q => q.d.cle === cle); return !!p && !p.visible; };
+const boitesPliantes = () => PLIANTES.filter(p => p.visible).map(p => p.obstacle);
+const ciblesPortes = () => gPortes.children.concat(gPli.children.filter(c => c.visible));
+function porteSous() {   // première porte sous le rayon ; une porte pliante coupée par le plan de coupe ne compte pas au-dessus de lui
+  return rayon.intersectObjects(ciblesPortes(), true).find(h => h.object.userData.porte && (!h.object.userData.porte.pliante || h.point.y <= coupeMob.constant + 1e-3));
+}
+function poserPliante(p) {
+  if (!p.noeuds) return;
+  const d = p.d, a = d.sens * p.angle, co = Math.cos(a), si = Math.sin(a);
+  const H = [d.pivot[0] + (d.pli[0] - d.pivot[0]) * co + (d.pli[1] - d.pivot[1]) * si, d.pivot[1] - (d.pli[0] - d.pivot[0]) * si + (d.pli[1] - d.pivot[1]) * co];   // paumelles, tournées de −a autour du pivot
+  const G = [H[0] + (d.doigt[0] - d.pli[0]) * co - (d.doigt[1] - d.pli[1]) * si, H[1] + (d.doigt[0] - d.pli[0]) * si + (d.doigt[1] - d.pli[1]) * co];           // doigt de guidage
+  const mat = (c, ang, vers) => new THREE.Matrix4().makeTranslation(vers[0] / 100, 0, -vers[1] / 100).multiply(new THREE.Matrix4().makeRotationY(ang)).multiply(new THREE.Matrix4().makeTranslation(-c[0] / 100, 0, c[1] / 100));
+  p.noeuds.vantail13.matrix.copy(mat(d.pivot, -a, d.pivot));
+  p.noeuds.vantail23.matrix.copy(mat(d.pli, a, H));
+  p.noeuds.coulisseau.matrix.copy(mat(d.doigt, 0, G));
+}
+function chargerPliantes() {
+  if (!THREE.GLTFLoader) return;
+  for (const p of PLIANTES) new THREE.GLTFLoader().load(p.d.fichier, g => {
+    p.noeuds = {};
+    for (const n of ["bati", "vantail13", "vantail23", "coulisseau"]) { const o = g.scene.getObjectByName(p.d.cle + "_" + n); o.matrixAutoUpdate = false; p.noeuds[n] = o; }
+    g.scene.traverse(o => {
+      if (!o.isMesh) return;
+      for (const m of [].concat(o.material)) { m.clippingPlanes = [coupeMob]; m.clipShadows = true; m.metalness = Math.min(m.metalness, 0.3); }   // pas de reflets d'ambiance ici : un métal pur serait noir
+      o.castShadow = o.receiveShadow = true; o.userData = { nom: p.d.nom, porte: p };
+    });
+    p.racine = g.scene; g.scene.visible = p.visible; gPli.add(g.scene); poserPliante(p);
+  });
+}
+function animerPliantes(dt) {
+  for (const p of PLIANTES) {
+    if (p.angle === p.cible) continue;
+    const pas = 2.1 * dt, ecart = p.cible - p.angle;
+    p.angle = Math.abs(ecart) <= pas ? p.cible : p.angle + Math.sign(ecart) * pas;
+    poserPliante(p);
+    if (p.angle === p.cible) { p.obstacle.poly = p.angle ? p.d.ouvert : p.d.ferme; dessinerMeubles(); }   // repliée, la porte laisse le passage : l'obstacle devient le paquet
+  }
+}
 function animerPortes(dt) {
   for (const p of PORTES) {
     if (p.angle === p.cible) continue;
@@ -516,6 +564,7 @@ function construireFixe() {
     const sol = o.cat === "sol" || o.cat === "dalle" || o.cat === "debattement";
     if (o.cat === "porte" && o.charniere) continue;   // porte battante : voir construirePortes
     if (o.cat === "agencement") continue;             // rangements du projet : voir construireAgencement
+    if (o.pliante && pliMasquee(o.pliante)) continue; // débattement d'une porte pliante masquée
     if (!sol && o.z0 >= coupe) continue;
     if (o.cat === "mobilier" && !avecEquip) continue;
     const z1 = sol ? o.z1 : Math.min(o.z1, coupe);
@@ -1333,7 +1382,7 @@ function annoncer(t) { $("sauvegarde").textContent = t; }
 function lireLocal() { try { return assainir(JSON.parse(localStorage.getItem(cleLocale()) || "[]")); } catch (e) { return []; } }
 function assainirRetenus(v) { return Array.isArray(v) ? PIECES_ORDRE.filter(k => v.includes(k)) : (D.mobilier ? PIECES_ORDRE.slice() : []); }   // absent : tout est posé
 function lireRetenusLocal() { try { const t = localStorage.getItem("retenus-" + variante); return assainirRetenus(t === null ? null : JSON.parse(t)); } catch (e) { return assainirRetenus(null); } }
-function etatAg() { return Object.fromEntries(AG.map(u => [u.cle, { v: u.visible, p: u.p, c: u.choisi }])); }
+function etatAg() { return Object.fromEntries(AG.map(u => [u.cle, { v: u.visible, p: u.p, c: u.choisi }]).concat(PLIANTES.map(p => [p.d.cle, { v: p.visible }]))); }
 function poserAg(e) {   // absent : tout est affiché, aux profondeurs proposées
   for (const u of AG) {
     const d = e && e[u.cle];
@@ -1345,7 +1394,8 @@ function poserAg(e) {   // absent : tout est affiché, aux profondeurs proposée
     const ch = c.unites.filter(u => u.choisi);
     if (ch.length !== 1) c.unites.forEach(u => { u.choisi = u.retenu !== false; });
   }
-  majPanneauAg(); construireAgencement();
+  for (const p of PLIANTES) { const d = e && e[p.d.cle]; p.visible = d ? d.v !== false : true; }
+  majPanneauAg(); construireAgencement(); majPanneauPli();
 }
 function lireAgLocal() { try { return JSON.parse(localStorage.getItem("rangements-" + variante) || "null"); } catch (e) { return null; } }
 function sauver() {
@@ -1410,7 +1460,7 @@ if (AG.length) {
     <span class="sous"><span id="ag-d-${c.id}"></span>. <span id="ag-i-${c.id}"></span></span>
     ${u.reglable ? `<label class="ligne" for="ag-p-${c.id}">Profondeur <input type="range" id="ag-p-${c.id}" min="${u.pmin}" max="${u.pmax}" step="1" style="flex:1"> <output id="ag-pv-${c.id}"></output></label>` : ""}
   </div>`; }).join("");
-  const appliquer = fin => { majPanneauAg(); construireAgencement(); if (fin) { majMobilier(); sauver(); } };
+  const appliquer = fin => { majPanneauAg(); construireAgencement(); majPanneauPli(); if (fin) { majMobilier(); sauver(); } };
   for (const c of AG_CARTES) {
     $("ag-v-" + c.id).onchange = e => { c.unites.forEach(u => { u.visible = e.target.checked; }); appliquer(true); };
     if (c.unites[0].reglable) { $("ag-p-" + c.id).oninput = e => { c.unites.forEach(u => { u.p = +e.target.value; }); appliquer(false); }; $("ag-p-" + c.id).onchange = () => appliquer(true); }
@@ -1418,6 +1468,30 @@ if (AG.length) {
   }
   $("ag-defaut").onclick = () => { for (const u of AG) { u.visible = true; u.p = u.prof; } appliquer(true); };
   majPanneauAg();
+}
+// =================================================================== portes pliantes : panneau
+function majPanneauPli() {
+  if (!PLIANTES.length) return;
+  const rangements = boitesAgencement();
+  for (const p of PLIANTES) {
+    const c = p.d.cotes, cle = p.d.cle, gene = p.visible ? rangements.filter(b => b.z0 < p.d.z1 && chevauche(b.poly, p.d.ouvert)).map(b => b.nom) : [];
+    if (p.racine) p.racine.visible = p.visible;
+    $("pli-v-" + cle).checked = p.visible; $("pli-b-" + cle).disabled = !p.visible; $("pli-b-" + cle).textContent = p.cible ? "Refermer" : "Replier";
+    $("pli-i-" + cle).innerHTML = `Vantaux de ${fr(c.vantail13)} et ${fr(c.vantail23)} cm, hauts de ${fr(c.hauteur_vantail)}. Passage libre, porte repliée : <b>${fr(c.passage_ouvert)} cm</b>`
+      + ` (ouverture de ${fr(c.baie[0])}, ${fr(c.entre_montants)} entre les montants). Repliée, elle dépasse de ${fr(c.saillie_couloir)} cm côté ${p.d.vers[0].replace(/^l[ae'] ?/, "")} et de ${fr(c.saillie_piece)} cm côté ${p.d.vers[1].replace(/^l[ae'] ?/, "")}.`
+      + (gene.length ? ` <span class="etroit">Elle ne peut pas se replier : sa place est prise (${[...new Set(gene)].join(" ; ").toLowerCase()}).</span>` : "");
+  }
+}
+if (PLIANTES.length) {
+  $("bloc-pliantes").hidden = false;
+  $("pli-liste").innerHTML = PLIANTES.map(p => `<div class="ag-carte">
+    <div class="rang"><label class="ligne" for="pli-v-${p.d.cle}" style="flex:1"><input type="checkbox" id="pli-v-${p.d.cle}" checked> <b>${p.d.nom}</b></label><button id="pli-b-${p.d.cle}">Replier</button></div>
+    <span class="sous" id="pli-i-${p.d.cle}"></span></div>`).join("");
+  for (const p of PLIANTES) {
+    $("pli-v-" + p.d.cle).onchange = e => { p.visible = e.target.checked; majPanneauPli(); construireFixe(); majMobilier(); sauver(); };
+    $("pli-b-" + p.d.cle).onclick = () => basculerPorte(p);
+  }
+  majPanneauPli();
 }
 if ((D.mobilier_sans || []).includes("rangement")) {
   $("mob-texte").textContent = "Armoire-lit et canapé, bureau et table de cuisine rabattables, table Levante. Repris de ta page « Lit-canapé hybride », à leurs cotes exactes. Le rangement mural est retiré : il reste le meuble télé, ci-dessous.";
@@ -1471,7 +1545,7 @@ function chargerMob(nom) {
   }, undefined, ko)));
 }
 async function majMobilier() {
-  OBSTACLES = OBST_BASE.concat(boitesMobilier(), boitesAgencement());
+  OBSTACLES = OBST_BASE.concat(boitesMobilier(), boitesAgencement(), boitesPliantes());
   dessinerMeubles(); montrerCuit();
   if (!D.mobilier) { $("bloc-mobilier").hidden = true; return; }
   $("mob-modes").hidden = !retenus.includes("armoire");
@@ -1531,10 +1605,10 @@ function pasVisite(dt) {
   if (av || lat) { const c = Math.cos(visite.cap), si = Math.sin(visite.cap), k = v / Math.hypot(av, lat); avancer((c * av + si * lat) * k, (si * av - c * lat) * k); }
   camera.position.copy(V(visite.x, visite.y, OEIL)); camera.rotation.set(visite.tete, visite.cap - Math.PI / 2, 0, "YXZ");
   rayon.setFromCamera(new THREE.Vector2(0, 0), camera);
-  const vu = rayon.intersectObjects(gPortes.children, true)[0];
+  const vu = porteSous();
   porteVisee = vu && vu.distance < 2.3 ? vu.object.userData.porte : null;
   $("aide-porte").hidden = $("ouvrir-porte").hidden = !porteVisee;
-  if (porteVisee) { const verbe = porteVisee.cible ? "Fermer" : "Ouvrir"; $("ouvrir-porte").textContent = verbe; $("aide-porte").textContent = `${verbe} : ${porteVisee.o.nom.toLowerCase()} (touche E ou clic)`; }
+  if (porteVisee) { const verbe = porteVisee.cible ? "Fermer" : "Ouvrir"; $("ouvrir-porte").textContent = verbe; $("aide-porte").textContent = `${verbe} : ${porteVisee.o.nom.toLowerCase()} (touche E ou ${porteVisee.pliante ? "double-clic" : "clic"})`; }
 }
 // Éclairage réaliste : la lumière calculée par Blender est enregistrée dans des images (visite/lm_*.jpg)
 // plaquées sur la géométrie exportée (visite/visite.json, un glTF en un seul fichier). Chargé à la première visite ; sans lui, l'affichage simple reste.
@@ -1594,7 +1668,7 @@ function vueInterieure() {
   const entree = D.pieces.find(p => p.nom === "Entrée");   // on arrive par l'entrée, face à la porte de la pièce principale
   regarderDepuis(entree.label[0] + 45, entree.label[1] + 5, entree.label[0] - 200, entree.label[1] + 5);
   $("viseur").hidden = $("manette").hidden = false;
-  $("selection").textContent = "Visite à pied : clique dans l'image pour tourner la tête à la souris. ZQSD ou flèches pour marcher, E pour ouvrir une porte, Échap pour libérer la souris.";
+  $("selection").textContent = "Visite à pied : clique dans l'image pour tourner la tête à la souris. ZQSD ou flèches pour marcher, E pour ouvrir une porte" + (PLIANTES.length ? " (ou double-clic sur une porte pliante)" : "") + ", Échap pour libérer la souris.";
 }
 addEventListener("keydown", e => {
   if (!interieur || /INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)) return;
@@ -1671,7 +1745,7 @@ toile.addEventListener("pointerdown", e => {
   if (e.button !== 0) return;
   if (interieur) {   // visite : souris capturée → un clic ouvre la porte visée ; sinon on glisse pour tourner la tête
     visite.glisse = { x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, tactile: e.pointerType !== "mouse" };
-    if (visite.verrou) { if (porteVisee) basculerPorte(porteVisee); } else toile.setPointerCapture(e.pointerId);
+    if (visite.verrou) { if (porteVisee && !porteVisee.pliante) basculerPorte(porteVisee); } else toile.setPointerCapture(e.pointerId);   // porte pliante : double-clic
     return;
   }
   viser(e); geste = { type: "clic", x: e.clientX, y: e.clientY };
@@ -1699,8 +1773,11 @@ toile.addEventListener("pointerup", e => {
     const v = visite.glisse; visite.glisse = null;
     if (!v || visite.verrou || Math.hypot(e.clientX - v.x0, e.clientY - v.y0) > 6) return;
     viser(e);   // clic sans glisser : une porte sous le pointeur s'ouvre ; sinon la souris est capturée, ou au doigt on marche vers le point touché
-    const tp = rayon.intersectObjects(gPortes.children, true)[0];
-    if (tp && tp.distance < 2.6) { basculerPorte(tp.object.userData.porte); return; }
+    const tp = porteSous();
+    if (tp && tp.distance < 2.6) {   // une porte battante s'ouvre au clic ; une porte pliante au double-clic (ou au bouton, au doigt)
+      if (!tp.object.userData.porte.pliante) basculerPorte(tp.object.userData.porte);
+      return;
+    }
     const tl = rayon.intersectObjects(gMeubles.children, true).filter(t => t.object.userData.id)[0];   // visite : un clic sur le lit ou la méridienne les manœuvre
     if (tl && tl.distance < 3 && tl.object.userData.action) { tl.object.userData.action(); return; }
     if (!v.tactile) { try { const r = toile.requestPointerLock(); if (r && r.catch) r.catch(() => {}); } catch (err) {} return; }
@@ -1722,10 +1799,9 @@ toile.addEventListener("pointerup", e => {
     if (mesure.points.length === 2) $("selection").textContent = `Distance : ${fr(Math.hypot(mesure.points[1][0] - mesure.points[0][0], mesure.points[1][1] - mesure.points[0][1]))} cm.`;
     return;
   }
-  const tp = rayon.intersectObjects(gPortes.children, true)[0];
-  const touche = rayon.intersectObjects(gFixe.children.concat(gAg.visible ? gAg.children : [], gMob.visible ? gMob.children.filter(c => c.visible) : []), true)
-    .find(h => !h.object.material || ![].concat(h.object.material)[0].clippingPlanes || h.point.y <= coupeMob.constant + 1e-3);
-  if (tp && (!touche || tp.distance <= touche.distance)) {   // clic sur une porte : elle s'ouvre ou se ferme
+  const tp = porteSous(), touche = premierFixe();
+  if (tp && (!touche || tp.distance <= touche.distance)) {   // clic sur une porte battante : elle s'ouvre ou se ferme ; une porte pliante attend le double-clic
+    if (tp.object.userData.porte.pliante) { $("selection").textContent = "Sélection : " + tp.object.userData.nom + ". Double-clique dessus pour la replier ou la refermer."; return; }
     basculerPorte(tp.object.userData.porte); $("selection").textContent = "Sélection : " + tp.object.userData.nom + ". Clique dessus pour l'ouvrir ou la fermer."; return;
   }
   if (touche && touche.object.userData.piece) {
@@ -1736,9 +1812,23 @@ toile.addEventListener("pointerup", e => {
   $("selection").textContent = touche ? "Sélection : " + touche.object.userData.nom : "Clique sur un élément pour l'identifier, ou attrape un meuble pour le déplacer.";
 });
 toile.addEventListener("pointercancel", () => { if (geste && geste.type === "glisser") controle.enabled = true; geste = null; });
+function premierFixe() {   // premier élément fixe, rangement ou meuble retenu sous le rayon
+  return rayon.intersectObjects(gFixe.children.concat(gAg.visible ? gAg.children : [], gMob.visible ? gMob.children.filter(c => c.visible) : []), true)
+    .find(h => !h.object.material || ![].concat(h.object.material)[0].clippingPlanes || h.point.y <= coupeMob.constant + 1e-3);
+}
+toile.addEventListener("dblclick", e => {   // double-clic sur une porte pliante : elle se replie ou se referme
+  if (mesure.actif) return;
+  let p = null;
+  if (interieur && visite.verrou) p = porteVisee;
+  else {
+    viser(e); const tp = porteSous(), devant = interieur ? null : premierFixe();
+    if (tp && (interieur ? tp.distance < 2.6 : !devant || tp.distance <= devant.distance)) p = tp.object.userData.porte;
+  }
+  if (p && p.pliante) { basculerPorte(p); e.preventDefault(); }
+});
 
 // =================================================================== démarrage
-couleurFond(); construireFixe(); nommerPieces(); cadrer(); vue3d(); charger(); majCoupeMob(); majMobilier();
+couleurFond(); construireFixe(); nommerPieces(); cadrer(); vue3d(); charger(); majCoupeMob(); majMobilier(); chargerPliantes();
 new ResizeObserver(cadrer).observe(toile);
 matchMedia("(prefers-color-scheme: dark)").addEventListener("change", couleurFond);
 new MutationObserver(couleurFond).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
@@ -1747,7 +1837,7 @@ let dernier = performance.now();
 (function boucle(t) {
   requestAnimationFrame(boucle);
   const maintenant = t || performance.now(), dt = Math.min(0.05, (maintenant - dernier) / 1000); dernier = maintenant;
-  animerPortes(dt); animerLitsMuraux(dt); animerLevantes(dt); animerLitsPlafond(dt);
+  animerPortes(dt); animerPliantes(dt); animerLitsMuraux(dt); animerLevantes(dt); animerLitsPlafond(dt);
   if (interieur) pasVisite(dt); else controle.update();
   rendu.render(scene, camera);
 })();

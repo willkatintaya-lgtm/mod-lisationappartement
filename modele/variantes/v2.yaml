@@ -1,11 +1,16 @@
-# Variante « entrée ouverte » : sans les portes de la pièce principale et de la salle de bain (la porte d'entrée et les
-# portes du placard restent), sans le rangement mural, avec le meuble télé seul et deux rangements hauts dans l'entrée.
+# Variante « entrée ouverte » : portes battantes de la pièce principale et de la salle de bain déposées et remplacées par
+# une porte pliante-pivotante (la porte d'entrée et les portes du placard restent), sans le rangement mural, avec le meuble télé seul et deux rangements hauts dans l'entrée.
 #
 # Usage : python3 modele/generer.py --variante v2      → sorties/v2/
 #         python3 modele/rendu_blender.py --variante v2 [--cuisson | --export | vues]
 titre: "Maquette, entrée ouverte"
 sans_vantail: ["Porte pièce principale", "Porte SDB"]   # l'ouverture reste, le vantail est déposé
 mobilier_sans: ["rangement"]                            # meubles de la page « Lit-canapé hybride » retirés
+portes_pliantes:   # à leur place : la porte pliante-pivotante 1/3 – 2/3 du dossier portes/source/ (voir modele/porte_rst.py)
+  # pivot : bout de l'ouverture où la porte se replie (debut ou fin, dans le sens du mur) ; sens : côté où part le grand vantail
+  # (+1 : côté du corps du mur, −1 : l'autre), comme pour les portes battantes. Ici, les deux fois : côté entrée. cotes : nom des deux côtés, celui du grand vantail d'abord.
+  "Porte pièce principale": {cle: porte_pp, nom: "Porte pliante de la pièce principale", pivot: fin, sens: 1, cotes: ["l'entrée", "la pièce principale"]}   # repliée contre le mur long
+  "Porte SDB": {cle: porte_sdb, nom: "Porte pliante de la salle de bain", pivot: fin, sens: 1, cotes: ["l'entrée", "la salle de bain"]}                  # repliée contre le rangement d'entrée
 options_retenues: {entree_long: entree_long_court}      # rangement du mur long : la version raccourcie est retenue (l'autre reste au choix dans la page)
 
 agencement:   # mêmes colonnes que parametres.yaml : [valeur, origine, note] ; origine « projet » = choix de conception
