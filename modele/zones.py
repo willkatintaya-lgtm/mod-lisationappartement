@@ -104,6 +104,10 @@ def zones(D):
                       "avec les WC qui s'y trouvent.",
             "sans": ["Receveur de douche"],          # il n'y en a pas en réalité (propriétaire) : les parois descendent au sol
             "au_sol": "Douche (paroi",
+            "pointages": {"Receveur de douche": {
+                "bouton": "Où était le receveur",
+                "texte": "Receveur : le bac posé au sol d'une douche, qui recueille l'eau et la mène à la bonde. Dans la maquette, c'était une dalle de "
+                         "{l:g} × {p:g} cm, haute de {h:g} cm (hauteur supposée, jamais mesurée) : la zone bleue. Retirée : le sol de la salle de bain continue."}},
             "garde": [(fond[0], cse[3], muret[2], long_[3])],
             "sol": [],
             "sections": ["general", "salle_de_bain"],
@@ -141,6 +145,17 @@ def centre(o):
 
 def dedans(pt, rects, marge=0.0):
     return any(x0 - marge <= pt[0] <= x1 + marge and y0 - marge <= pt[1] <= y1 + marge for x0, y0, x1, y1 in rects)
+
+
+def pointages(D, z):
+    """Emplacements à montrer dans la page par un bouton (contour, points, cotes) : des éléments de la maquette complète retirés de la zone."""
+    liste = []
+    for nom, pt in (z.get("pointages") or {}).items():
+        o = next(o for o in D["solides"] if o["nom"] == nom)
+        x0, y0, x1, y1 = boite(D, nom, o["cat"])
+        liste.append({"nom": nom, "bouton": pt["bouton"], "poly": o["poly"], "z0": o["z0"], "z1": o["z1"],
+                      "texte": pt["texte"].format(l=x1 - x0, p=y1 - y0, h=o["z1"] - o["z0"])})
+    return liste
 
 
 def decouper(D, cle, z):
@@ -197,6 +212,7 @@ def decouper(D, cle, z):
             "cle": cle, "titre": z["titre"], "resume": z["resume"], "garde": z["garde"], "sol": z["sol"],
             "plafond": polys(garde), "fiches": z["fiches"], "camera": z["camera"], "visite": z["visite"], "pose": z["pose"],
             "lampes": z["lampes"], "vues": z["vues"], "catalogue": z["catalogue"],
+            "pointages": pointages(D, z),
             "chiffres": [f"{x1 - x0:g} × {y1 - y0:g} cm au sol, murs compris", f"{D['H']:g} cm sous plafond",
                          f"{len(murs)} pans de mur, {len(equip)} éléments d'équipement"],
         },

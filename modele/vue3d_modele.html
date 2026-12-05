@@ -675,6 +675,26 @@ $("cotes").onclick = () => {
   $("selection").textContent = gCotes.visible ? `${D.cotes3d.length} mesures affichées, en cm. Zoome pour lire les petites. En vert : valeur déduite.` : "Clique sur un élément pour l'identifier, ou attrape un meuble pour le déplacer.";
 };
 
+// Pointages d'une zone (Z.pointages, modele/zones.py) : un bouton par emplacement à montrer ; il y dessine une zone teintée, son contour, ses coins et ses cotes.
+for (const pt of (Z && Z.pointages) || []) {
+  const g = new THREE.Group(); g.visible = false; scene.add(g);
+  const h = Math.max(pt.z1, 1.2), bleu = 0x1f78c8, P = pt.poly, bord = P.concat([P[0]]).map(([x, y]) => V(x, y, h));
+  const fond = new THREE.Mesh(prisme(P, pt.z0 + 0.8, h), new THREE.MeshBasicMaterial({ color: bleu, transparent: true, opacity: 0.38, depthWrite: false }));
+  fond.renderOrder = 8; g.add(fond);
+  const trait = new THREE.Line(new THREE.BufferGeometry().setFromPoints(bord), new THREE.LineBasicMaterial({ color: bleu, depthTest: false })); trait.renderOrder = 11; g.add(trait);
+  const coins = new THREE.Points(new THREE.BufferGeometry().setFromPoints(bord.slice(0, -1)), new THREE.PointsMaterial({ color: bleu, size: 9, sizeAttenuation: false, depthTest: false })); coins.renderOrder = 12; g.add(coins);
+  P.forEach(([x, y], i) => {   // la longueur de chaque côté, posée en son milieu
+    const [x2, y2] = P[(i + 1) % P.length], e = etiquette(0.5); e.ecrire(fr(Math.hypot(x2 - x, y2 - y)), "", "#1f78c8");
+    e.position.copy(V((x + x2) / 2, (y + y2) / 2, h + 3)); g.add(e);
+  });
+  const b = Object.assign(document.createElement("button"), { textContent: pt.bouton }); b.setAttribute("aria-pressed", "false");
+  $("cotes").after(b);
+  b.onclick = () => {
+    g.visible = !g.visible; b.setAttribute("aria-pressed", String(g.visible));
+    $("selection").textContent = g.visible ? pt.texte : "Clique sur un élément pour l'identifier, ou attrape un meuble pour le déplacer.";
+  };
+}
+
 // =================================================================== meubles
 const CATALOGUE = [
   ["Lit 140 × 190", 140, 190, 45, "#8fa3b8"], ["Lit 160 × 200", 160, 200, 45, "#8fa3b8"], ["Lit 90 × 190", 90, 190, 45, "#8fa3b8"],
