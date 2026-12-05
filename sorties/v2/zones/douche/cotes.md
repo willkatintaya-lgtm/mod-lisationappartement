@@ -1,6 +1,6 @@
 # Douche, isolée : cotes du modèle
 
-La douche avec ses murs sur toute la hauteur (cloison du fond côté kitchenette, mur long, muret du lavabo, pan coupé, muret bas), sans receveur (le sol de la salle de bain y continue), et le recul devant elle jusqu'au mur de l'entrée, avec les WC qui s'y trouvent.
+La douche avec ses murs sur toute la hauteur (cloison du fond côté kitchenette, mur long, muret du lavabo, pan coupé, muret bas), sans receveur (le sol de la salle de bain y continue), la porte de douche pliante retenue, et le recul devant elle jusqu'au mur de l'entrée, avec les WC qui s'y trouvent.
 
 Unité : cm. Origine : **mesure** = relevé sur place ; **deduit** = calculé d'après des mesures ; **proxy** = valeur vraisemblable faute de mesure, à vérifier avant de s'en servir.
 
@@ -33,6 +33,14 @@ Unité : cm. Origine : **mesure** = relevé sur place ; **deduit** = calculé d'
 | salle_de_bain | evacuation_hauteur | 20 | mesure | Module principal d'évacuation, sous la cuve |
 | salle_de_bain | wc_longueur | 63 | proxy |  |
 | salle_de_bain | wc_largeur | 37 | proxy |  |
+| porte_douche | ouverture_coin_a_coin | 84.3 | deduit | Entre les angles intérieurs des deux bouts de muret, d'après la maquette. Non confirmé : cote dictée de 50, à re-mesurer |
+| porte_douche | biais_de_la_ligne | 28.3 | deduit | Angle de la ligne de pose par rapport au muret bas, en degrés |
+| porte_douche | profile_mural | 2.5 | projet | Hypothèse de la fiche de la porte |
+| porte_douche | volet_largeur | 39.2 | deduit | 2 volets égaux : (ouverture − 2 profilés − 1 cm de jeu) / 2 |
+| porte_douche | hauteur | 200 | projet | Hypothèse de la fiche ; rail haut de 3 cm au-dessus |
+| porte_douche | verre_epaisseur | 0.8 | projet | Verre de 8 mm |
+| porte_douche | jour_bas | 0.8 | projet | 8 mm sous les volets, rien de fixé au sol |
+| porte_douche | passage_ouvert | 76.6 | deduit | Volets pliés à 88°, rangés dans la douche contre le muret bas. Les fabricants annoncent souvent 5 à 10 cm de moins |
 
 ## Éléments de la zone
 
@@ -52,3 +60,10 @@ Emprise en plan et hauteurs, dans le repère de l'appartement.
 | Douche (paroi côté lavabo) | mobilier | 551.213 → 552.213 | 244 → 262.787 | 0 → 260 |
 | WC (cuvette) | mobilier | 458 → 505 | 143.5 → 180.5 | 0 → 40 |
 | WC (réservoir) | mobilier | 442 → 458 | 142 → 182 | 0 → 78 |
+| Porte de douche (profilé côté muret bas) | mobilier | 477.288 → 480.912 | 202.68 → 206.507 | 0.8 → 200 |
+| Porte de douche (profilé côté lavabo) | mobilier | 549.301 → 552.925 | 241.493 → 245.32 | 0.8 → 200 |
+| Porte de douche (rail haut) | mobilier | 477.051 → 553.162 | 202.239 → 245.761 | 200 → 203 |
+| Porte de douche (cale biaise, muret bas) | mobilier | 478 → 482.12 | 197 → 204 | 0.8 → 200 |
+| Porte de douche (cale biaise, muret côté) | mobilier | 548.093 → 552.213 | 244 → 251 | 0.8 → 200 |
+| Porte de douche (volet 1, fermé) | vitre | 480.011 → 514.856 | 204.834 → 224.115 | 0.8 → 200 |
+| Porte de douche (volet 2, fermé) | vitre | 514.477 → 549.322 | 223.411 → 242.692 | 0.8 → 200 |

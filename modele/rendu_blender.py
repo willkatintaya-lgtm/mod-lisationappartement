@@ -177,6 +177,8 @@ def materiau(o):
     n, cat, tex = o["nom"], o["cat"], o.get("tex")
     if cat == "vitre":
         return verre()
+    if n.startswith("Porte de douche (") and "cale" not in n:
+        return principe("aluminium", "#c4c6c8", 0.35, 1.0)
     if tex == "granite":
         return texture("sol gris moucheté", "granite.png", 0.5, 0.42)
     if tex == "lino":
@@ -546,7 +548,7 @@ def construire():
     bpy.context.scene.collection.objects.link(os_)
     # Portail de lumière dans l'ouverture de la fenêtre : il guide le calcul de la lumière du ciel et réduit beaucoup le grain
     vitres = [o for o in D["solides"] if o["cat"] == "vitre"]
-    if vitres:
+    if vitres and not ZONE:
         ys = [pt[1] for o in vitres for pt in o["poly"]]
         zs = [z for o in vitres for z in (o["z0"], o["z1"])]
         po = bpy.data.lights.new("Portail fenêtre", "AREA")

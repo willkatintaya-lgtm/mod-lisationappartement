@@ -16,6 +16,7 @@ Usage :
   python3 modele/zones.py --variante v2 kitchenette     # une seule
   python3 modele/zones.py --variante v2 --zip           # assemble aussi les archives CLE.zip (après rendu_blender.py --zone)
 """
+import importlib
 import json
 import shutil
 import sys
@@ -100,10 +101,11 @@ def zones(D):
         "douche": {
             "titre": "Douche, isolée",
             "resume": "La douche avec ses murs sur toute la hauteur (cloison du fond côté kitchenette, mur long, muret du lavabo, pan coupé, "
-                      "muret bas), sans receveur (le sol de la salle de bain y continue), et le recul devant elle jusqu'au mur de l'entrée, "
+                      "muret bas), sans receveur (le sol de la salle de bain y continue), la porte de douche pliante retenue, et le recul devant elle jusqu'au mur de l'entrée, "
                       "avec les WC qui s'y trouvent.",
             "sans": ["Receveur de douche"],          # il n'y en a pas en réalité (propriétaire) : les parois descendent au sol
             "au_sol": "Douche (paroi",
+            "ajouts": "zone_douche.porte",           # la porte de douche retenue : modele/zone_douche.py
             "pointages": {"Receveur de douche": {
                 "bouton": "Où était le receveur",
                 "texte": "Receveur : le bac posé au sol d'une douche, qui recueille l'eau et la mène à la bonde. Dans la maquette, c'était une dalle de "
@@ -196,6 +198,11 @@ def decouper(D, cle, z):
         q = max(morceaux, key=lambda q: Polygon(q).area)
         pt = Polygon(q).representative_point()
         pieces.append({"nom": pc["nom"], "aire": round(Polygon(q).area / 1e4, 2), "label": [round(pt.x, 1), round(pt.y, 1)], "poly": q})
+    ajouts = {}
+    if z.get("ajouts"):   # solides, cotes et porte animée propres à la zone, calculés par un module à part
+        module, fonction = z["ajouts"].split(".")
+        ajouts = getattr(importlib.import_module(module), fonction)(D)
+        solides += ajouts.get("solides", [])
     x0, y0, x1, y1 = plancher.bounds
     murs = [o for o in solides if o["cat"] == "mur"]
     equip = [o["nom"] for o in solides if o["cat"] not in ("mur", "dalle", "sol", "debattement")]
@@ -204,7 +211,7 @@ def decouper(D, cle, z):
     return {
         "H": D["H"], "emprise": [x0, y0, x1, y1], "solides": solides, "pieces": pieces,
         "cotes3d": [c for c in D["cotes3d"] if dedans(c["a"], lim, 12) and dedans(c["b"], lim, 12)],
-        "parametres": [p for p in D["parametres"] if p["section"] in z["sections"]],
+        "parametres": [p for p in D["parametres"] if p["section"] in z["sections"]] + ajouts.get("parametres", []),
         "controles": [c for c in D["controles"] if any(m in c["quoi"].lower() for m in mots) and "pliante" not in c["quoi"].lower()],
         "mobilier": None, "variante": D.get("variante"), "titre": z["titre"], "mobilier_sans": [], "reperes": D.get("reperes"),
         "portes_pliantes": [], "portes_choix": [], "passages": [], "agencement": [],
@@ -212,7 +219,7 @@ def decouper(D, cle, z):
             "cle": cle, "titre": z["titre"], "resume": z["resume"], "garde": z["garde"], "sol": z["sol"],
             "plafond": polys(garde), "fiches": z["fiches"], "camera": z["camera"], "visite": z["visite"], "pose": z["pose"],
             "lampes": z["lampes"], "vues": z["vues"], "catalogue": z["catalogue"],
-            "pointages": pointages(D, z),
+            "pointages": pointages(D, z), "porte": ajouts.get("porte"),
             "chiffres": [f"{x1 - x0:g} × {y1 - y0:g} cm au sol, murs compris", f"{D['H']:g} cm sous plafond",
                          f"{len(murs)} pans de mur, {len(equip)} éléments d'équipement"],
         },

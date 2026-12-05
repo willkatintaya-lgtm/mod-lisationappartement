@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pliante repliée dans la douche</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+/* VOICE  : fiche de pose de miroitier, sobre et précise, chiffres d'abord.
+   IDEA   : la maquette de la douche sur l'établi, avec les variantes de porte qu'on monte et démonte une à une.
+   PICTURE: la scène 3D (murs taupe, sol granité, verre) qui s'ouvre et se ferme, cotes rouges dessus.
+   COLOUR : blanc cassé des cloisons, taupe des parois de douche, accent rouge cote, vert passage, rouge collision.
+   TYPE   : IBM Plex Sans (continuité avec la maquette d'origine), chiffres tabulaires. */
+:root{color-scheme:light dark;
+--bg:light-dark(#f4f2ee,#16181a);--paper:light-dark(#ffffff,#1f2225);--ink:light-dark(#1d2226,#e9ecee);--ink2:light-dark(#5c656d,#9ea7ae);
+--line:light-dark(#dcd8d0,#33383c);--taupe:#8b7868;--cote:light-dark(#a8402c,#ec8b74);--ok:light-dark(#2f7a55,#7fcca5);--cond:light-dark(#9a6a12,#e2b45e);--non:light-dark(#b1342a,#f07b70)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip;font-variant-numeric:tabular-nums}
+.band{padding:clamp(20px,3vw,40px) max(4vw,14px)}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font-size:clamp(28px,4vw,44px);line-height:1.08;margin:0 0 10px;font-weight:600;text-wrap:balance}
+h2{font-size:24px;line-height:1.2;margin:0 0 12px;font-weight:600}
+p{margin:0 0 10px;max-width:72ch}
+.muted{color:var(--ink2)}
+button,select{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--cote);outline-offset:2px}
+.scroll{overflow-x:auto}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.head{padding-bottom:6px}
+.lede{font-size:17px;color:var(--ink2);max-width:80ch}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.chip{border:1px solid var(--line);background:var(--paper);border-radius:999px;padding:4px 12px;font-size:14px;white-space:nowrap}
+.chip b{font-weight:600}
+.alerte{margin-top:12px;max-width:80ch;border-left:3px solid var(--non);padding:6px 12px;background:light-dark(#fbeeec,#2a1d1b);border-radius:0 8px 8px 0;font-size:15px}
+</style>
+<header class="band head"><div class="wrap">
+  <h1 id="titre">La porte retenue&nbsp;: pliante 2 volets, repliée dans la douche</h1>
+  <p class="lede" id="lede">La seule variante qui passe dans toutes les simulations : rien au sol, aucune collision avec le WC ni le plan vasque, environ 76 cm de passage. Anime l'ouverture, change de point de vue, essaie les interfaces au sol.</p>
+  <p class="alerte"><b>Avant de commander quoi que ce soit :</b> ta maquette porte une cote dictée de « 50 » pour cette ouverture, alors que le modèle en donne 89 (milieu à milieu). Tous les chiffres ci-dessous supposent que le modèle est juste.</p>
+  <div class="chips">
+    <span class="chip">Ouverture <b>84,3 cm</b> (angles intérieurs)</span>
+    <span class="chip">Biais <b>28° par rapport aux murets</b></span>
+    <span class="chip">Douche <b>89 × 80 cm</b></span>
+    <span class="chip">Sol <b>PVC continu, non percé</b></span>
+  </div>
+</div></header>
+
+<style>
+.stage{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(0,1fr);gap:18px;align-items:start}
+@media(max-width:900px){.stage{grid-template-columns:minmax(0,1fr)}}
+.view{position:relative;background:linear-gradient(180deg,light-dark(#e9e6e0,#202427),light-dark(#d9d5cd,#121416));border-radius:14px;overflow:hidden;height:clamp(380px,62vh,640px);touch-action:none}
+.view canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.lbl{position:absolute;transform:translate(-50%,-50%);font-size:13px;font-weight:600;padding:2px 7px;border-radius:6px;background:light-dark(rgba(255,255,255,.88),rgba(20,22,24,.85));color:var(--cote);white-space:nowrap;pointer-events:none;border:1px solid light-dark(rgba(168,64,44,.25),rgba(236,139,116,.3))}
+.lbl.ok{color:var(--ok);border-color:currentColor}
+.lbl.non{color:var(--non);border-color:currentColor}
+.lbl.gris{color:var(--ink2);font-weight:500}
+.tools{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:8px 10px;margin-top:10px}
+.seg{display:flex;border:1px solid var(--line);border-radius:9px;overflow:hidden}
+.seg button{border:0;background:transparent;padding:0 12px;min-height:40px;cursor:pointer;font-size:14px}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--paper)}
+.play{border:1px solid var(--line);background:var(--paper);border-radius:9px;min-width:44px;min-height:40px;cursor:pointer;font-size:15px}
+.rng{flex:1 1 160px;display:flex;align-items:center;gap:8px;font-size:14px}
+.rng input{flex:1;accent-color:var(--cote);min-height:40px}
+.tog{display:flex;align-items:center;gap:6px;font-size:14px;cursor:pointer;min-height:40px}
+.tog input{width:18px;height:18px;accent-color:var(--cote)}
+.loading{position:absolute;inset:0;display:grid;place-items:center;color:var(--ink2);font-size:15px}
+.card{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:16px 18px}
+.fam{font-size:14px;color:var(--ink2);margin:0 0 2px}
+.vname{font-size:22px;line-height:1.2;font-weight:600;margin:0 0 8px}
+.verdict{display:inline-block;font-size:14px;font-weight:600;border-radius:999px;padding:2px 10px;border:1px solid currentColor;margin-bottom:10px}
+.v-ok{color:var(--ok)}.v-cond{color:var(--cond)}.v-non{color:var(--non)}
+.kv{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 14px;margin:6px 0 12px;font-size:15px}
+.kv dt{color:var(--ink2)}.kv dd{margin:0;font-weight:500}
+.big{font-size:34px;font-weight:600;line-height:1;color:var(--ok)}
+.big.bad{color:var(--non)}.big.mid{color:var(--cond)}
+.note{font-size:15px;margin:8px 0 0}
+.note li{margin-bottom:4px}
+.note ul{padding-left:18px;margin:6px 0}
+.ifc{margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}
+.ifc h3{font-size:15px;margin:0 0 6px;font-weight:600}
+.ifbtns{display:flex;flex-wrap:wrap;gap:6px}
+.ifbtns button{border:1px solid var(--line);background:transparent;border-radius:9px;padding:6px 10px;min-height:40px;cursor:pointer;font-size:14px;display:flex;align-items:center;gap:6px}
+.ifbtns button[aria-pressed=true]{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
+.dot{width:9px;height:9px;border-radius:50%;display:inline-block;flex:none}
+.d-ok{background:var(--ok)}.d-cond{background:var(--cond)}.d-non{background:var(--non)}
+</style>
+<section class="band" style="padding-top:8px"><div class="wrap stage">
+  <div>
+    <div class="view" id="view">
+      <div class="loading" id="loading">Chargement de la maquette 3D…</div>
+      <div id="labels"></div>
+
+    </div>
+    <div class="tools">
+        <div class="seg" role="group" aria-label="Point de vue">
+          <button data-cam="3d" aria-pressed="true">3D</button>
+          <button data-cam="top" aria-pressed="false">Dessus</button>
+          <button data-cam="eye" aria-pressed="false">Entrée</button>
+        </div>
+        <button class="play" id="play" aria-label="Animer l'ouverture">▶</button>
+        <label class="rng">Ouverture <input type="range" id="t" min="0" max="100" value="100" aria-label="Ouverture de la porte"><span id="tval">100 %</span></label>
+        <label class="tog"><input type="checkbox" id="cotes" checked> Cotes</label>
+        <label class="tog"><input type="checkbox" id="vasque" checked> Plan vasque</label>
+        <label class="tog"><input type="checkbox" id="coupe" checked> Murs coupés à 1,10 m</label>
+      </div>
+  </div>
+  <aside class="card" id="detail" aria-live="polite"></aside>
+</div></section>
+
+<style>
+.rail{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;padding:4px 2px 14px;scrollbar-width:thin}
+.vc{flex:0 0 clamp(210px,24vw,250px);scroll-snap-align:start;background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:12px 14px;cursor:pointer;text-align:left;display:flex;flex-direction:column;gap:4px;min-height:132px}
+.vc[aria-current=true]{border-color:var(--ink);box-shadow:0 0 0 1px var(--ink)}
+.vc .f{font-size:13px;color:var(--ink2)}
+.vc .n{font-size:16px;font-weight:600;line-height:1.25}
+.vc .p{margin-top:auto;display:flex;justify-content:space-between;align-items:baseline;font-size:14px}
+.vc .p b{font-size:20px}
+.railhead{display:flex;justify-content:space-between;align-items:end;gap:12px;margin-bottom:8px;flex-wrap:wrap}
+.nav{display:flex;gap:8px}
+.nav button{border:1px solid var(--line);background:var(--paper);border-radius:9px;min-width:44px;min-height:44px;cursor:pointer;font-size:18px}
+.famtabs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+.famtabs button{border:1px solid var(--line);background:transparent;border-radius:999px;padding:4px 12px;min-height:36px;cursor:pointer;font-size:14px}
+.famtabs button[aria-pressed=true]{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+</style>
+
+
+<style>
+table{border-collapse:collapse;width:100%;background:var(--paper);border-radius:12px;overflow:hidden;font-size:15px}
+th,td{padding:9px 12px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{font-weight:600;font-size:14px;color:var(--ink2);background:light-dark(#f7f5f1,#24282b)}
+td.num{text-align:right;white-space:nowrap}
+tr.sel td{background:light-dark(#fbf6ee,#262a2d)}
+tbody tr{cursor:pointer}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px}
+@media(max-width:900px){.two{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 10px;padding-inline-start:8.5em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--ink2)}.stack td:empty{display:none}}
+</style>
+<section class="band" style="padding-top:0"><div class="wrap"><p class="muted" id="hyp"></p><div id="rail" hidden></div><div id="famtabs" hidden></div><span id="count" hidden></span><button id="prev" hidden></button><button id="next" hidden></button><table id="tab" hidden><tbody></tbody></table></div></section>
+
+<section class="band" style="padding-top:0"><div class="wrap">
+  <h2>Interfaces au sol, avec le PVC conservé</h2>
+  <div class="scroll"><table class="stack" id="tabsol"><thead><tr><th>Interface</th><th>Principe</th><th>Hauteur</th><th>Pose sur PVC</th><th>Verdict</th></tr></thead><tbody></tbody></table></div>
+</div></section>
+
+<style>.fin li{margin-bottom:6px}.src a{color:var(--cote);overflow-wrap:anywhere}</style>
+<section class="band"><div class="wrap two">
+  <div class="card fin"><h2>À re-mesurer avant de commander</h2><ul id="mesures"></ul></div>
+  <div class="card fin src"><h2>Sources</h2><ul id="sources"></ul></div>
+</div></section>
+
+<script src="lib/three.min.js"></script>
+<script src="lib/OrbitControls.js"></script>
+<script src="data.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

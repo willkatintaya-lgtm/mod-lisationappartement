@@ -302,7 +302,7 @@ $("controles").tBodies[0].innerHTML = D.controles.map(c => {
   const e = c.mesure == null ? "" : (c.modele > c.mesure ? "+" : "") + fr(c.modele - c.mesure);
   return `<tr><td>${c.quoi}</td><td class="val">${fr(c.modele)}</td><td class="val">${c.mesure == null ? "non mesuré" : fr(c.mesure)}</td><td class="val ecart">${e}</td></tr>`;
 }).join("");
-const nomsSections = { general: "Général", piece_principale: "Pièce principale", kitchenette: "Kitchenette", placard: "Placard", entree: "Entrée", salle_de_bain: "Salle de bain" };
+const nomsSections = { general: "Général", piece_principale: "Pièce principale", kitchenette: "Kitchenette", placard: "Placard", entree: "Entrée", salle_de_bain: "Salle de bain", porte_douche: "Porte de douche (projet)" };
 const libelle = { mesure: "mesuré", deduit: "déduit", proxy: "proxy", projet: "projet" };
 function tableParametres(proxySeul) {
   let html = "", section = "";
@@ -332,7 +332,7 @@ if (Z) {   // seules les fiches de la zone
 }
 
 // =================================================================== géométrie 2D (cm)
-const OBST_BASE = D.solides.filter(o => !["sol", "dalle", "debattement", "cuve", "agencement"].includes(o.cat) && !o.choix);   // les portes au choix : voir boitesPortes
+const OBST_BASE = D.solides.filter(o => !["sol", "dalle", "debattement", "cuve", "agencement"].includes(o.cat) && !o.choix && !o.volet);   // les portes au choix : voir boitesPortes
 // Portes au choix (D.portes_choix) : pour chaque ouverture déposée, une porte battante, une porte pliante ou rien.
 const CHOIX = Object.fromEntries((D.portes_choix || []).map(c => [c.cle, c.retenue]));
 const porteMasquee = o => !!((o.pliante && CHOIX[o.pliante] !== "pliante") || (o.choix && CHOIX[o.choix] !== "battante"));
@@ -559,6 +559,30 @@ function chargerPliantes() {
     p.racine = g.scene; g.scene.visible = p.visible; gPli.add(g.scene); poserPliante(p);
   });
 }
+// Porte de douche pliante d'une zone (Z.porte, modele/zone_douche.py) : 2 volets égaux. Le premier tourne autour du profilé mural,
+// le second suit, son bout guidé le long de la ligne de pose ; le paquet se range du côté « sens » de la ligne.
+const PZ = Z && Z.porte ? { t: 0, cible: 0, g: new THREE.Group() } : null;
+if (PZ) scene.add(PZ.g);
+function dessinerPorteZone() {
+  const d = Z.porte, coupe = +$("coupe").value, a = d.max * PZ.t * Math.PI / 180, H = d.charniere;
+  while (PZ.g.children.length) PZ.g.children.pop().geometry.dispose();
+  if (d.z0 >= coupe) return;
+  const d1 = [d.u[0] * Math.cos(a) + d.n[0] * d.sens * Math.sin(a), d.u[1] * Math.cos(a) + d.n[1] * d.sens * Math.sin(a)];
+  const K = [H[0] + d1[0] * d.w, H[1] + d1[1] * d.w], E = [H[0] + d.u[0] * 2 * d.w * Math.cos(a), H[1] + d.u[1] * 2 * d.w * Math.cos(a)];
+  for (const [p, q] of [[H, K], [K, E]]) {
+    const l = Math.hypot(q[0] - p[0], q[1] - p[1]), nx = -(q[1] - p[1]) / l * d.ep / 2, ny = (q[0] - p[0]) / l * d.ep / 2;
+    const poly = [[p[0] - nx, p[1] - ny], [q[0] - nx, q[1] - ny], [q[0] + nx, q[1] + ny], [p[0] + nx, p[1] + ny]];
+    const m = new THREE.Mesh(prisme(poly, d.z0, Math.min(d.z1, coupe)), materiau({ couleur: d.couleur, cat: "vitre" }));
+    m.userData.nom = d.nom + " (volet de " + fr(d.w) + " cm)"; PZ.g.add(m);
+    const bord = new THREE.LineSegments(new THREE.EdgesGeometry(m.geometry), new THREE.LineBasicMaterial({ color: 0x2c6f7d })); PZ.g.add(bord);
+  }
+}
+function animerPorteZone(dt) {
+  if (!PZ || PZ.t === PZ.cible) return;
+  const pas = 1.4 * dt, ecart = PZ.cible - PZ.t;
+  PZ.t = Math.abs(ecart) <= pas ? PZ.cible : PZ.t + Math.sign(ecart) * pas;
+  dessinerPorteZone();
+}
 function animerPliantes(dt) {
   for (const p of PLIANTES) {
     if (p.angle === p.cible) continue;
@@ -585,6 +609,7 @@ function construireFixe() {
     if (o.cat === "porte" && o.charniere) continue;   // porte battante : voir construirePortes
     if (o.cat === "agencement") continue;             // rangements du projet : voir construireAgencement
     if (porteMasquee(o)) continue;                    // débattement d'une porte au choix non retenue
+    if (o.volet && PZ) continue;                      // volets de la porte de douche : voir dessinerPorteZone
     if (!sol && o.z0 >= coupe) continue;
     if (o.cat === "mobilier" && !avecEquip) continue;
     const z1 = sol ? o.z1 : Math.min(o.z1, coupe);
@@ -609,6 +634,7 @@ function construireFixe() {
     if (o.cat === "mur") { const c = new THREE.Mesh(prisme(o.poly, z1, z1 + 0.4), matChape); c.userData.nom = o.nom; gFixe.add(c); }
   }
   construirePortes();
+  if (PZ) dessinerPorteZone();
   construireAgencement();
   majCoupeMob();
 }
@@ -692,6 +718,15 @@ for (const pt of (Z && Z.pointages) || []) {
   b.onclick = () => {
     g.visible = !g.visible; b.setAttribute("aria-pressed", String(g.visible));
     $("selection").textContent = g.visible ? pt.texte : "Clique sur un élément pour l'identifier, ou attrape un meuble pour le déplacer.";
+  };
+}
+if (PZ) {   // bouton d'ouverture de la porte de douche
+  const b = Object.assign(document.createElement("button"), { textContent: "Ouvrir la porte de douche" }); b.setAttribute("aria-pressed", "false");
+  $("cotes").after(b);
+  b.onclick = () => {
+    PZ.cible = PZ.cible ? 0 : 1; b.setAttribute("aria-pressed", String(!!PZ.cible)); b.textContent = PZ.cible ? "Fermer la porte de douche" : "Ouvrir la porte de douche";
+    $("selection").textContent = PZ.cible ? `Porte ouverte : les 2 volets de ${fr(Z.porte.w)} cm se rangent dans la douche, contre le muret bas. Passage libre d'environ ${fr(Z.porte.passage)} cm sur une ouverture de ${fr(Z.porte.ouverture)} cm (cote de la maquette, à re-mesurer).`
+      : "Porte fermée : 2 volets de verre entre deux profilés, rail en haut, rien au sol.";
   };
 }
 
@@ -1914,7 +1949,7 @@ let dernier = performance.now();
 (function boucle(t) {
   requestAnimationFrame(boucle);
   const maintenant = t || performance.now(), dt = Math.min(0.05, (maintenant - dernier) / 1000); dernier = maintenant;
-  animerPortes(dt); animerPliantes(dt); animerLitsMuraux(dt); animerLevantes(dt); animerLitsPlafond(dt);
+  animerPortes(dt); animerPliantes(dt); animerPorteZone(dt); animerLitsMuraux(dt); animerLevantes(dt); animerLitsPlafond(dt);
   if (interieur) pasVisite(dt); else controle.update();
   rendu.render(scene, camera);
 })();
