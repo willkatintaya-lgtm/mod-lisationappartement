@@ -30,6 +30,9 @@ from PIL import Image, ImageDraw
 RACINE = Path(__file__).parent.parent
 VARIANTE = sys.argv[sys.argv.index("--variante") + 1] if "--variante" in sys.argv else None
 BASE = RACINE / "sorties" / VARIANTE if VARIANTE else RACINE / "sorties"
+ZONE = sys.argv[sys.argv.index("--zone") + 1] if "--zone" in sys.argv else None   # zone isolée, écrite par zones.py
+if ZONE:
+    BASE = BASE / "zones" / ZONE
 SORTIES = BASE / "rendus"
 TEX = RACINE / "sorties" / "rendus" / "textures"
 D = json.loads((BASE / "scene.json").read_text())
@@ -40,12 +43,13 @@ CUISSON = "--cuisson" in sys.argv       # calcule l'éclairage une fois pour tou
 OPTION = sys.argv[sys.argv.index("--option") + 1] if "--option" in sys.argv else None
 PORTES_OUVERTES = "--portes-ouvertes" in sys.argv   # portes au choix ouvertes, pour les images (les fichiers 3D gardent les portes fermées)
 PORTES = sys.argv[sys.argv.index("--portes") + 1] if "--portes" in sys.argv else None   # battante, pliante ou sans : remplace le type retenu, pour les images
-CHOIX = [a for i, a in enumerate(sys.argv[1:], 1) if not a.startswith("--") and sys.argv[i - 1] not in ("--variante", "--option", "--portes")]
+CHOIX = [a for i, a in enumerate(sys.argv[1:], 1) if not a.startswith("--") and sys.argv[i - 1] not in ("--variante", "--option", "--portes", "--zone")]
 _UNITES = D.get("agencement") or []
 _OPT = next((u for u in _UNITES if u["cle"] == OPTION), None)
 if OPTION and not _OPT:
     sys.exit(f"Option inconnue : {OPTION}")
 SUF = "_" + _OPT["suffixe"] if _OPT else ""
+NOM_3D = ZONE or "appartement"   # nom des fichiers .blend et .glb
 # rangements construits : ceux proposés par défaut, sauf dans la famille de l'option demandée
 RANGEMENTS = {u["cle"] for u in _UNITES if (u["cle"] == OPTION if _OPT and u.get("famille") == _OPT.get("famille") else u.get("defaut") is not False)}
 
@@ -515,6 +519,8 @@ def construire():
     for o in portes:
         if o.get("charniere"):
             poignees(o)
+    if ZONE:
+        return decor_zone()
     importer_mobilier()
     importer_portes_pliantes()
     for p in D["pieces"]:
@@ -556,6 +562,25 @@ def construire():
             c = o["forme"]["c"]
             lampe("Suspension entrée", (c[0], c[1], c[2] - 6), 16)
         elif o["nom"] == "Réglette (tube)":
+            c = o["forme"]["c"]
+            for dx in (-14, 0, 14):
+                lampe("Réglette", (c[0] + dx, c[1] - 6, c[2]), 6, "#fff0d6", 0.05)
+
+
+def decor_zone():
+    """Zone isolée : un plafond sur la zone seulement, le vide noir autour, et ses propres lampes."""
+    for i, q in enumerate(D["zone"]["plafond"]):
+        prisme("Plafond" if not i else f"Plafond {i + 1}", q, H, H + 20, principe("plafond", "#f6f4ee", 0.9), cat="mur")
+    monde = bpy.data.worlds.new("Vide")
+    monde.use_nodes = True
+    fond = monde.node_tree.nodes["Background"]
+    fond.inputs["Color"].default_value = (0, 0, 0, 1)
+    fond.inputs["Strength"].default_value = 0
+    bpy.context.scene.world = monde
+    for i, (pos, watts) in enumerate(D["zone"]["lampes"]):
+        lampe(f"Lampe de la zone {i + 1}", pos, watts, "#fff0d6", 0.06)
+    for o in D["solides"]:
+        if o["nom"] == "Réglette (tube)":
             c = o["forme"]["c"]
             for dx in (-14, 0, 14):
                 lampe("Réglette", (c[0] + dx, c[1] - 6, c[2]), 6, "#fff0d6", 0.05)
@@ -606,7 +631,7 @@ def rendre(nom, largeur, hauteur, echantillons, chemin):
     bpy.ops.render.render(write_still=True)
 
 
-DECOR = ("Plafond", "Sol extérieur", "Façade d'en face")
+DECOR = ("Plafond", "Plafond 2", "Plafond 3", "Sol extérieur", "Façade d'en face")
 
 
 def ranger_decor():
@@ -633,6 +658,8 @@ def preparer_ouverture():
         if hasattr(sc.eevee, attr):
             setattr(sc.eevee, attr, True)
     oeil, cible = Vector((0.55, 1.45, 1.6)), Vector((4.3, 1.65, 1.3))
+    if ZONE:   # devant le côté ouvert de la zone
+        oeil, cible = (Vector(v) / 100 for v in D["zone"]["camera"])
     direction = (cible - oeil).normalized()
     for ecran in bpy.data.screens:
         for zone in ecran.areas:
@@ -685,7 +712,7 @@ def exporter_glb():
     for ob in bpy.context.scene.objects:
         if ob.type == "MESH" and ob.name not in DECOR:
             ob.select_set(True)
-    bpy.ops.export_scene.gltf(filepath=str(BASE / f"appartement{SUF}.glb"), export_format="GLB", use_selection=True, export_apply=True)
+    bpy.ops.export_scene.gltf(filepath=str(BASE / f"{NOM_3D}{SUF}.glb"), export_format="GLB", use_selection=True, export_apply=True)
 
 
 def lisser(px, masque, sigma):
@@ -916,7 +943,7 @@ def main():
     ranger_decor()
     if EXPORT_SEUL:
         preparer_ouverture()
-        bpy.ops.wm.save_as_mainfile(filepath=str(BASE / f"appartement{SUF}.blend"))
+        bpy.ops.wm.save_as_mainfile(filepath=str(BASE / f"{NOM_3D}{SUF}.blend"))
         exporter_glb()
         return
     sc = bpy.context.scene
@@ -932,7 +959,10 @@ def main():
     except TypeError:
         pass
     SORTIES.mkdir(parents=True, exist_ok=True)
-    for nom in CHOIX or ["kitchenette", "fenetre", "salle_de_bain"]:
+    if ZONE:
+        VUES.clear()
+        VUES.update({nom: tuple(map(tuple, v)) for nom, v in D["zone"]["vues"].items()})
+    for nom in CHOIX or (list(VUES) if ZONE else ["kitchenette", "fenetre", "salle_de_bain"]):
         sc.camera = camera(nom)
         # Exposition automatique : un petit rendu d'essai, puis on vise une image ni brûlée ni bouchée
         sc.view_settings.exposure = 0
@@ -947,7 +977,7 @@ def main():
     if PORTES_OUVERTES or PORTES:
         return
     preparer_ouverture()
-    bpy.ops.wm.save_as_mainfile(filepath=str(BASE / f"appartement{SUF}.blend"))
+    bpy.ops.wm.save_as_mainfile(filepath=str(BASE / f"{NOM_3D}{SUF}.blend"))
     exporter_glb()
 
 

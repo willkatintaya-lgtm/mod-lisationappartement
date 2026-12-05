@@ -109,6 +109,7 @@
   <header>
     <h1>Maquette de l'appartement</h1>
     <div class="chiffres" id="chiffres"></div>
+    <p class="sous" id="zone-resume" hidden></p>
   </header>
 
   <div class="atelier">
@@ -291,8 +292,11 @@ function basculer(ids, fn) {
 }
 
 // =================================================================== textes et tableaux
+// Zone isolée (modele/zones.py) : un morceau de l'appartement seul sur fond noir. Mêmes outils, sans ce qui tient à l'appartement entier.
+const Z = D.zone || null;
 const total = D.pieces.reduce((s, p) => s + p.aire, 0);
-$("chiffres").innerHTML = `<span><b>${fr(total)} m²</b> au sol</span><span><b>${fr(D.H)} cm</b> sous plafond</span>` +
+if (Z) { for (const t of Z.chiffres) $("chiffres").append(Object.assign(document.createElement("span"), { textContent: t })); }
+else $("chiffres").innerHTML = `<span><b>${fr(total)} m²</b> au sol</span><span><b>${fr(D.H)} cm</b> sous plafond</span>` +
   D.pieces.map(p => `<span>${p.nom} <b>${p.aire.toFixed(2).replace(".", ",")} m²</b></span>`).join("");
 $("controles").tBodies[0].innerHTML = D.controles.map(c => {
   const e = c.mesure == null ? "" : (c.modele > c.mesure ? "+" : "") + fr(c.modele - c.mesure);
@@ -317,6 +321,15 @@ basculer(["fiche-lavabo", "fiche-kitchenette", "fiche-fenetre"], i => {
   const nom = ["lavabo", "kitchenette", "fenetre"][i], titre = ["du lavabo", "de la kitchenette", "de la fenêtre"][i];
   $("fiche-image").src = $("fiche-lien").href = "fiches/" + nom + ".png"; $("fiche-image").alt = "Fiche cotée " + titre;
 });
+if (Z) {   // seules les fiches de la zone
+  for (const nom of ["lavabo", "kitchenette", "fenetre"]) $("fiche-" + nom).hidden = !Z.fiches.includes(nom);
+  if (Z.fiches.length) $("fiche-" + Z.fiches[0]).click(); else document.querySelector(".fiches").hidden = true;
+  if (Z.fiches.length < 2) $("fiche-lavabo").parentNode.hidden = true;
+  for (const id of ["bloc-lit-plafond"]) $(id).hidden = true;
+  $("etiquettes").checked = false; $("etiquettes").parentNode.hidden = true;
+  $("coupe").value = D.H; $("coupe-val").textContent = D.H + " cm";
+  $("zone-resume").textContent = Z.resume; $("zone-resume").hidden = false;
+}
 
 // =================================================================== géométrie 2D (cm)
 const OBST_BASE = D.solides.filter(o => !["sol", "dalle", "debattement", "cuve", "agencement"].includes(o.cat) && !o.choix);   // les portes au choix : voir boitesPortes
@@ -420,6 +433,10 @@ scene.add(new THREE.HemisphereLight(0xffffff, 0xb9b3a8, 0.78));
 // Lumière du jour : elle vient du côté de la fenêtre et porte des ombres
 const soleil = new THREE.DirectionalLight(0xfff4e2, 0.5);
 soleil.position.set(centre.x - 3.2, 7.5, centre.z + 2.2); soleil.target.position.copy(centre); scene.add(soleil, soleil.target);
+if (Z) {   // la lumière vient du côté ouvert de la zone, celui d'où on la regarde
+  const [o, c] = Z.camera, n = Math.hypot(o[0] - c[0], o[1] - c[1]) || 1;
+  soleil.position.set(centre.x + (o[0] - c[0]) / n * 3.4, 6.5, centre.z - (o[1] - c[1]) / n * 3.4);
+}
 soleil.castShadow = true; soleil.shadow.mapSize.set(2048, 2048); soleil.shadow.bias = -0.0006; soleil.shadow.normalBias = 0.02;
 Object.assign(soleil.shadow.camera, { left: -6, right: 6, top: 6, bottom: -6, near: 0.5, far: 22 });
 const V = (x, y, z) => new THREE.Vector3(x / 100, z / 100, -y / 100);
@@ -614,6 +631,7 @@ function etiquette(largeur) {
 const gNoms = new THREE.Group(); scene.add(gNoms);
 function nommerPieces() {
   vider(gNoms);
+  if (Z) return;
   for (const p of D.pieces) {
     if (p.nom === "Placard") continue;
     const s = etiquette(1.5); s.ecrire(p.nom, p.aire.toFixed(2).replace(".", ",") + " m²");
@@ -669,6 +687,7 @@ const CATALOGUE = [
   ["Piano Yamaha Clavinova (CLP-835/845)", 145, 46, 93, "#1f1d1c", "piano"], ["Banquette de piano", 60, 30, 50, "#1f1d1c", "banc"],
   ["Table Levante (basse ↔ repas, 95 à 195 cm)", 95, 90, 36, "#9a6a3e", "levante"], ["Lit plafond Éclectique + niche TV", 165, 35, 246, "#f3f1ec", "litplafond"], ["Lit escamotable + canapé et méridienne", 160, 120, 225, "#d3b98f", "litmural"], ["Lit escamotable seul (armoire-lit)", 160, 40, 225, "#d3b98f", "litseul"], ["Tapis 160 × 230", 160, 230, 1, "#a89bb5"], ["Meuble sur mesure", 60, 60, 60, "#a3b39a"],
 ];
+if (Z) CATALOGUE.unshift(...Z.catalogue);   // en tête : les volumes utiles à la zone
 // Mobilier sur mesure : les meubles de la page « Lit-canapé hybride », posés à leur emplacement prévu
 const PIECES_ORDRE = ["armoire", "rangement", "bureau", "bureau2", "table"].filter(k => !(D.mobilier_sans || []).includes(k));
 const PIECES = {
@@ -1121,6 +1140,7 @@ function volumesLitMural(m) {
 }
 // Ancien lit fixe : on le remet une fois dans l'aménagement, là où il était, sous forme de meuble
 function migrerLitMural() {
+  if (Z) return;   // rien n'est posé d'office dans une zone
   const cle = "lit-mural-migre-" + variante;
   try { if (localStorage.getItem(cle)) return; localStorage.setItem(cle, "1"); } catch (e) { return; }
   if (meubles.some(m => m.modele === "litmural")) return;
@@ -1273,7 +1293,7 @@ $("r-supprimer").onclick = () => { if (selRetenu) poserRetenus(retenus.filter(k 
 function modifie() { dessinerMeubles(); sauver(); }
 $("ajouter").onclick = () => {
   const [nom, l, p, h, couleur, modele = ""] = CATALOGUE[+$("catalogue").value];
-  const m = { id: "m" + Date.now().toString(36), nom, l, p, h, x: 190, y: 140, z: nom === "Étagère murale" ? 150 : modele === "tvmur" ? 90 : 0, rot: 0, couleur, modele, ecran: 50 };
+  const m = { id: "m" + Date.now().toString(36), nom, l, p, h, x: Z ? Z.pose[0] : 190, y: Z ? Z.pose[1] : 140, z: nom === "Étagère murale" ? 150 : modele === "tvmur" ? 90 : 0, rot: 0, couleur, modele, ecran: 50 };
   if (modele === "litplafond") { m.lp = sanLP({}); normaliserLP(m); }
   if (modele === "litmural" || modele === "litseul") { m.lm = sanLM({}); normaliserLM(m); Object.assign(m, { x: 160, y: 284 - m.p / 2, rot: 180 }); plaquer(m); }   // contre le mur du fond, façade vers la pièce
   meubles.push(m); selection = m.id; modifie();
@@ -1380,11 +1400,12 @@ addEventListener("keydown", e => {
 
 // =================================================================== enregistrement
 let base = null, baseConnue = false, minuterie = null, ecriture = false, enAttente = false;
-const cleLocale = () => "amenagement-" + variante;
+const PREFIXE = Z ? "zone-" + Z.cle + "-" : "";   // chaque zone garde ses propres aménagements
+const cleLocale = () => PREFIXE + "amenagement-" + variante;
 function annoncer(t) { $("sauvegarde").textContent = t; }
 function lireLocal() { try { return assainir(JSON.parse(localStorage.getItem(cleLocale()) || "[]")); } catch (e) { return []; } }
 function assainirRetenus(v) { return Array.isArray(v) ? PIECES_ORDRE.filter(k => v.includes(k)) : (D.mobilier ? PIECES_ORDRE.slice() : []); }   // absent : tout est posé
-function lireRetenusLocal() { try { const t = localStorage.getItem("retenus-" + variante); return assainirRetenus(t === null ? null : JSON.parse(t)); } catch (e) { return assainirRetenus(null); } }
+function lireRetenusLocal() { try { const t = localStorage.getItem(PREFIXE + "retenus-" + variante); return assainirRetenus(t === null ? null : JSON.parse(t)); } catch (e) { return assainirRetenus(null); } }
 function etatAg() { return Object.fromEntries(AG.map(u => [u.cle, { v: u.visible, p: u.p, c: u.choisi }]).concat(Object.entries(CHOIX).map(([cle, t]) => [cle, { t }]))); }
 function poserAg(e) {   // absent : tout est affiché, aux profondeurs proposées
   for (const u of AG) {
@@ -1400,17 +1421,17 @@ function poserAg(e) {   // absent : tout est affiché, aux profondeurs proposée
   for (const c of D.portes_choix || []) { const d = e && e[c.cle]; CHOIX[c.cle] = d && c.types.includes(d.t) ? d.t : c.retenue; }
   majPanneauAg(); construireAgencement(); appliquerChoixPortes();
 }
-function lireAgLocal() { try { return JSON.parse(localStorage.getItem("rangements-" + variante) || "null"); } catch (e) { return null; } }
+function lireAgLocal() { try { return JSON.parse(localStorage.getItem(PREFIXE + "rangements-" + variante) || "null"); } catch (e) { return null; } }
 function sauver() {
-  try { localStorage.setItem(cleLocale(), JSON.stringify(meubles)); localStorage.setItem("retenus-" + variante, JSON.stringify(retenus));
-    if (AG.length) localStorage.setItem("rangements-" + variante, JSON.stringify(etatAg())); } catch (e) {}
+  try { localStorage.setItem(cleLocale(), JSON.stringify(meubles)); localStorage.setItem(PREFIXE + "retenus-" + variante, JSON.stringify(retenus));
+    if (AG.length) localStorage.setItem(PREFIXE + "rangements-" + variante, JSON.stringify(etatAg())); } catch (e) {}
   if (!base) { annoncer("Enregistré sur cet appareil seulement."); return; }
   annoncer("Enregistrement…"); clearTimeout(minuterie); minuterie = setTimeout(ecrire, 700);
 }
 async function ecrire() {
   if (ecriture) { enAttente = true; return; }
   ecriture = true; const cible = variante;
-  try { await base.doc("amenagements/" + cible).set(Object.assign({ meubles: JSON.parse(JSON.stringify(meubles)), retenus: retenus.slice(), maj: Date.now() }, AG.length ? { agencement: etatAg() } : {})); annoncer("Enregistré."); }
+  try { await base.doc("amenagements/" + PREFIXE + cible).set(Object.assign({ meubles: JSON.parse(JSON.stringify(meubles)), retenus: retenus.slice(), maj: Date.now() }, AG.length ? { agencement: etatAg() } : {})); annoncer("Enregistré."); }
   catch (e) { annoncer("Enregistré sur cet appareil seulement (l'enregistrement partagé a été refusé)."); }
   ecriture = false; if (enAttente) { enAttente = false; ecrire(); }
 }
@@ -1419,7 +1440,7 @@ async function charger() {
   if (!base) { annoncer("Enregistré sur cet appareil seulement."); if (baseConnue) migrerLitMural(); return; }
   const cible = variante; annoncer("Chargement…");
   try {
-    const doc = await base.doc("amenagements/" + cible).get();
+    const doc = await base.doc("amenagements/" + PREFIXE + cible).get();
     if (cible !== variante) return;
     const d = doc.exists ? doc.data() : null;
     if (d && Array.isArray(d.meubles)) { meubles = assainir(d.meubles); }
@@ -1604,8 +1625,8 @@ function cadrer() {
 }
 // Plafond : visible seulement en vue intérieure
 const gPlafond = new THREE.Group(); gPlafond.visible = false; scene.add(gPlafond);
-for (const p of D.pieces) { const m = new THREE.Mesh(prisme(p.poly, D.H, D.H + 1), new THREE.MeshBasicMaterial({ color: 0xf1eee7 })); m.userData.nom = "Plafond"; gPlafond.add(m); }
-let interieur = false, coupeAvant = 140;
+for (const q of Z ? Z.plafond : D.pieces.map(p => p.poly)) { const m = new THREE.Mesh(prisme(q, D.H, D.H + 1), new THREE.MeshBasicMaterial({ color: 0xf1eee7 })); m.userData.nom = "Plafond"; gPlafond.add(m); }
+let interieur = false, coupeAvant = Z ? D.H : 140;
 // Visite à pied : on marche au clavier, on regarde à la souris, les murs et les meubles arrêtent le marcheur
 const visite = { x: 0, y: 0, cap: Math.PI, tete: 0, touches: {}, verrou: false, glisse: null };
 const CORPS = 17, OEIL = 160;
@@ -1644,7 +1665,7 @@ function pasVisite(dt) {
 const CUITS = {};   // dossier → { etat: "charge" | "pret" | "echec", scene, mob: [], ag: [] }
 function montrerCuit() {
   const dossier = dossierCuit();
-  if (interieur && !CUITS[dossier]) chargerVisite(dossier);
+  if (interieur && !CUITS[dossier] && !Z) chargerVisite(dossier);   // une zone n'a pas d'éclairage calculé
   const jeu = CUITS[dossier], actif = interieur && !!jeu && jeu.etat === "pret";
   for (const [k, j] of Object.entries(CUITS)) if (j.scene) j.scene.visible = actif && k === dossier;
   gFixe.visible = !actif; gPlafond.visible = interieur && !actif;
@@ -1695,7 +1716,7 @@ function vueInterieure() {
   gNoms.visible = false; montrerCuit();
   if (selection) selectionner(null);
   const entree = D.pieces.find(p => p.nom === "Entrée");   // on arrive par l'entrée, face à la porte de la pièce principale
-  regarderDepuis(entree.label[0] + 45, entree.label[1] + 5, entree.label[0] - 200, entree.label[1] + 5);
+  if (Z) regarderDepuis(...Z.visite); else regarderDepuis(entree.label[0] + 45, entree.label[1] + 5, entree.label[0] - 200, entree.label[1] + 5);
   $("viseur").hidden = $("manette").hidden = false;
   $("selection").textContent = "Visite à pied : clique dans l'image pour tourner la tête à la souris. ZQSD ou flèches pour marcher, E pour ouvrir une porte" + (PLIANTES.length ? " (ou double-clic sur une porte pliante)" : "") + ", Échap pour libérer la souris.";
 }
@@ -1724,7 +1745,14 @@ function vue3d() {
   controle.mouseButtons.LEFT = THREE.MOUSE.ROTATE; controle.touches.ONE = THREE.TOUCH.ROTATE;
   const recul = toile.clientWidth < 600 ? 13 : 8.5;
   camera.position.set(centre.x - recul * 0.12, recul * 0.92, centre.z + recul * 0.5);
-  controle.target.copy(centre); controle.update();
+  controle.target.copy(centre);
+  if (Z) {   // face au côté ouvert de la zone, assez loin pour la voir en entier
+    const c = new THREE.Vector3(centre.x, D.H / 200, centre.z), dir = V(...Z.camera[0]).sub(V(...Z.camera[1])).normalize();
+    const r = Math.hypot(ex1 - ex0, ey1 - ey0, D.H / 100) / 2, aspect = toile.clientWidth / Math.max(1, toile.clientHeight);
+    const demi = Math.atan(Math.tan(20 * Math.PI / 180) * Math.min(1, aspect));   // demi-angle utile : le plus étroit des deux
+    camera.position.copy(c).addScaledVector(dir, r * 0.92 / Math.sin(demi)); controle.target.copy(c);
+  }
+  controle.update();
 }
 function vueDessus() {
   quitterInterieur();
@@ -1735,7 +1763,7 @@ function vueDessus() {
   controle.target.set(centre.x, 0, centre.z); camera.updateProjectionMatrix(); controle.update();
 }
 basculer(["vue-3d", "vue-dessus", "vue-interieure"], i => [vue3d, vueDessus, vueInterieure][i]());
-function couleurFond() { scene.background = new THREE.Color(getComputedStyle(document.documentElement).getPropertyValue("--scene").trim()); }
+function couleurFond() { scene.background = new THREE.Color(Z ? "#000000" : getComputedStyle(document.documentElement).getPropertyValue("--scene").trim()); }
 $("coupe").oninput = e => { $("coupe-val").textContent = e.target.value + " cm"; construireFixe(); };
 $("equipements").onchange = construireFixe;
 function majCoupeMob() { coupeMob.constant = (interieur ? D.H + 50 : +$("coupe").value) / 100; }

@@ -1,0 +1,18 @@
+Salle de bain, côté lavabo, isolé
+=================================
+
+Toute la partie de la salle de bain à droite du muret qui sépare la douche du lavabo (le muret compris, prolongé par une ligne droite jusqu'au mur de l'entrée) : lavabo et son meuble, miroir, réglette, placards hauts, mur de droite, radiateur, et le mur de l'entrée avec la porte entière.
+
+Contenu de l'archive
+  index.html     la maquette de la zone. Double-clic : elle s'ouvre dans le navigateur, sans connexion.
+                 Vue 3D, vue de dessus, visite à pied, outil de mesure, hauteur de coupe des murs, ajout de volumes
+                 (meubles) qu'on déplace et redimensionne. Les aménagements sont gardés dans le navigateur.
+  lavabo.blend    la scène Blender (4.2 ou plus récent), matières et lumières comprises.
+  lavabo.glb      le même modèle en glTF, pour une autre visionneuse ou un autre logiciel 3D.
+  rendus/        images calculées par Blender.
+  cotes.md       toutes les cotes de la zone et leur origine : mesuré, déduit ou proxy (valeur supposée, à vérifier).
+  fiches/        fiches de détail cotées, quand il y en a pour la zone.
+  scene.json     la description de la zone dont tout le reste est tiré.
+
+Repère : celui de l'appartement entier, en cm. x part du mur de la fenêtre, y du mur du radiateur, z du sol.
+La zone est découpée dans la maquette complète : murs, sol et dalle sont coupés net à son bord, le reste est vide.

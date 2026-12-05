@@ -131,6 +131,36 @@ python3 modele/rendu_blender.py --variante v2 --option entree_long_court --porte
 python3 modele/rendu_blender.py --variante v2 --option entree_long_court --portes pliante --portes-ouvertes porte_piece_entree porte_piece_salon porte_sdb_entree
 ```
 
+## Zones isolées
+
+Trois morceaux de l'appartement restent à aménager. Chacun est découpé dans la maquette `v2` et posé seul dans un espace
+vide (fond noir), pour travailler dessus sans le reste : murs, sol et dalle sont coupés net au bord de la zone, les
+équipements sont gardés entiers ou pas du tout. Les coordonnées restent celles de l'appartement.
+
+| Zone | Ce qu'elle contient |
+|---|---|
+| `kitchenette` | La niche avec ses trois murs sur toute la hauteur (fond, bout du mur long, cloison du placard), le tronçon de mur du placard qui la prolonge, 90 cm de sol devant. |
+| `lavabo` | La salle de bain à droite du muret qui sépare la douche du lavabo, muret compris : lavabo, miroir, placards hauts, mur de droite, radiateur, mur de l'entrée avec la porte entière. |
+| `douche` | La douche, ses murs, son receveur, et le recul devant elle jusqu'au mur de l'entrée, WC compris. |
+
+```bash
+python3 modele/generer.py --variante v2                          # la maquette complète, d'abord
+python3 modele/zones.py --variante v2                            # les trois zones (ou : … kitchenette)
+python3 modele/rendu_blender.py --variante v2 --zone kitchenette # scène Blender, glTF et images de la zone
+python3 modele/zones.py --variante v2 --zip                      # les archives
+```
+
+Dans `sorties/v2/zones/CLE/` : `index.html` (la page de la zone, autonome : elle s'ouvre d'un double-clic, sans
+connexion), `page.html` (la même, pour une publication en ligne), `CLE.blend`, `CLE.glb`, `rendus/`, `cotes.md` (les cotes
+de la zone et leur origine : mesuré, déduit ou proxy), `fiches/`, `scene.json`. L'archive `sorties/v2/zones/CLE.zip`
+réunit le tout.
+
+- `modele/zones.py` : la découpe de chaque zone (fonction `zones`), calculée d'après les murs de la scène ; la vue de départ,
+  les lampes et les vues Blender de la zone y sont aussi.
+- La page d'une zone est la page de la maquette en « mode zone » (`D.zone` dans `modele/vue3d_modele.html`) : mêmes outils
+  (mesure, coupe des murs, visite à pied, ajout de volumes), aménagements enregistrés à part pour chaque zone.
+- `modele/lib/` : les bibliothèques three.js incluses dans les pages autonomes.
+
 ## Modifier le modèle
 
 1. Changer une valeur dans `modele/parametres.yaml`.
