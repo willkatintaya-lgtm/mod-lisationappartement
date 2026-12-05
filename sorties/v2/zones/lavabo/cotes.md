@@ -21,7 +21,9 @@ Unité : cm. Origine : **mesure** = relevé sur place ; **deduit** = calculé d'
 | salle_de_bain | mur_lavabo | 98 | mesure | Du muret jusqu'au mur de droite |
 | salle_de_bain | mur_droit | 153 | mesure | Le modèle donne 157 (80 + 7 + 70) : 4 cm d'écart non résolu |
 | salle_de_bain | radiateur_largeur | 50 | mesure |  |
-| salle_de_bain | radiateur_hauteur | 120 | proxy | Type sèche-serviettes |
+| salle_de_bain | radiateur_hauteur | 45 | proxy | Radiateur horizontal bas (vu sur la vidéo, non mesuré) : taille moyenne supposée |
+| salle_de_bain | radiateur_bas | 12 | proxy | Sol → bas du radiateur, supposé |
+| salle_de_bain | radiateur_epaisseur | 8 | proxy | Saillie depuis le mur, supposée |
 | salle_de_bain | meuble_profondeur | 55 | mesure | Approximatif |
 | salle_de_bain | meuble_dessous | 56 | mesure | Sol → dessous du plateau |
 | salle_de_bain | meuble_dessus | 79.5 | mesure | Sol → dessus du plateau |
@@ -72,4 +74,4 @@ Emprise en plan et hauteurs, dans le repère de l'appartement.
 | Robinet lavabo (levier) | mobilier | 595.213 → 605.213 | 268.5 → 278.5 | 86.9 → 96.9 |
 | Robinet lavabo (tête) | mobilier | 597.913 → 602.513 | 273.8 → 278.4 | 87.4 → 92 |
 | Siphon lavabo (20 cm) | mobilier | 596.213 → 604.213 | 252.5 → 260.5 | 44.3 → 64.3 |
-| Radiateur SDB | mobilier | 607.213 → 657.213 | 127 → 133 | 50 → 170 |
+| Radiateur SDB | mobilier | 607.213 → 657.213 | 127 → 135 | 12 → 57 |
