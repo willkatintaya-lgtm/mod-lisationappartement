@@ -1,6 +1,6 @@
 # Douche, isolée : cotes du modèle
 
-La douche avec ses murs sur toute la hauteur (cloison du fond côté kitchenette, mur long, muret du lavabo, pan coupé, muret bas), son receveur, et le recul devant elle jusqu'au mur de l'entrée, avec les WC qui s'y trouvent.
+La douche avec ses murs sur toute la hauteur (cloison du fond côté kitchenette, mur long, muret du lavabo, pan coupé, muret bas), sans receveur (le sol de la salle de bain y continue), et le recul devant elle jusqu'au mur de l'entrée, avec les WC qui s'y trouvent.
 
 Unité : cm. Origine : **mesure** = relevé sur place ; **deduit** = calculé d'après des mesures ; **proxy** = valeur vraisemblable faute de mesure, à vérifier avant de s'en servir.
 
@@ -46,10 +46,9 @@ Emprise en plan et hauteurs, dans le repère de l'appartement.
 | Muret douche (bas) | mur | 442 → 478 | 197 → 204 | 0 → 260 |
 | Muret douche (côté) | mur | 552.213 → 559.213 | 244 → 284 | 0 → 260 |
 | Pan coupé douche | mur | 531 → 552.213 | 262.787 → 284 | 0 → 260 |
-| Receveur de douche | mobilier | 442 → 531 | 204 → 284 | 0 → 2 |
-| Douche (paroi du fond) | mobilier | 442 → 531 | 283 → 284 | 2 → 260 |
-| Douche (paroi côté kitchenette) | mobilier | 442 → 443 | 204 → 284 | 2 → 260 |
-| Douche (paroi côté WC) | mobilier | 442 → 478 | 204 → 205 | 2 → 260 |
-| Douche (paroi côté lavabo) | mobilier | 551.213 → 552.213 | 244 → 262.787 | 2 → 260 |
+| Douche (paroi du fond) | mobilier | 442 → 531 | 283 → 284 | 0 → 260 |
+| Douche (paroi côté kitchenette) | mobilier | 442 → 443 | 204 → 284 | 0 → 260 |
+| Douche (paroi côté WC) | mobilier | 442 → 478 | 204 → 205 | 0 → 260 |
+| Douche (paroi côté lavabo) | mobilier | 551.213 → 552.213 | 244 → 262.787 | 0 → 260 |
 | WC (cuvette) | mobilier | 458 → 505 | 143.5 → 180.5 | 0 → 40 |
 | WC (réservoir) | mobilier | 442 → 458 | 142 → 182 | 0 → 78 |

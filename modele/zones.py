@@ -100,7 +100,10 @@ def zones(D):
         "douche": {
             "titre": "Douche, isolée",
             "resume": "La douche avec ses murs sur toute la hauteur (cloison du fond côté kitchenette, mur long, muret du lavabo, pan coupé, "
-                      "muret bas), son receveur, et le recul devant elle jusqu'au mur de l'entrée, avec les WC qui s'y trouvent.",
+                      "muret bas), sans receveur (le sol de la salle de bain y continue), et le recul devant elle jusqu'au mur de l'entrée, "
+                      "avec les WC qui s'y trouvent.",
+            "sans": ["Receveur de douche"],          # il n'y en a pas en réalité (propriétaire) : les parois descendent au sol
+            "au_sol": "Douche (paroi",
             "garde": [(fond[0], cse[3], muret[2], long_[3])],
             "sol": [],
             "sections": ["general", "salle_de_bain"],
@@ -156,7 +159,11 @@ def decouper(D, cle, z):
             continue
         if not dedans(centre(o), z["garde"]):
             continue
+        if o["nom"] in z.get("sans", ()):
+            continue
         o = dict(o)
+        if z.get("au_sol") and o["nom"].startswith(z["au_sol"]):
+            o["z0"] = 0
         if o.get("choix"):   # porte au choix : dans une zone, c'est la porte retenue, sans menu
             if next((c["retenue"] for c in D.get("portes_choix") or [] if c["cle"] == o["choix"]), "battante") != "battante":
                 continue
