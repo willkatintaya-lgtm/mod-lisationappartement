@@ -91,6 +91,8 @@ def zones(D):
             "camera": ((420, 195, 215), (612, 236, 100)),
             "visite": (585, 190, 606, 270),
             "pose": (600, 175),
+            # Repère optionnel de la page : trait vertical rouge sur le mur de droite, du sol à 182 cm, à faire glisser le long du mur
+            "ligne": {"x": droit[0], "y": 200, "y0": cse[3], "y1": long_[1], "h": 182},
             "lampes": [((605, 195, 240), 14), ((572, 172, 150), 10)],
             "vues": {"face": ((596, 150, 150), (606, 284, 105)), "biais": ((560, 142, 165), (640, 270, 95)),
                      "mur_droit": ((566, 205, 160), (657, 215, 110))},
@@ -189,7 +191,7 @@ def decouper(D, cle, z):
         "zone": {
             "cle": cle, "titre": z["titre"], "resume": z["resume"], "garde": z["garde"], "sol": z["sol"],
             "plafond": polys(garde), "fiches": z["fiches"], "camera": z["camera"], "visite": z["visite"], "pose": z["pose"],
-            "lampes": z["lampes"], "vues": z["vues"], "catalogue": z["catalogue"],
+            "lampes": z["lampes"], "vues": z["vues"], "catalogue": z["catalogue"], "ligne": z.get("ligne"),
             "chiffres": [f"{x1 - x0:g} × {y1 - y0:g} cm au sol, murs compris", f"{D['H']:g} cm sous plafond",
                          f"{len(murs)} pans de mur, {len(equip)} éléments d'équipement"],
         },

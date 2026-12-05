@@ -125,6 +125,8 @@
         <label class="ligne" for="coupe">Coupe des murs <input type="range" id="coupe" min="20" max="260" step="5" value="140"> <output id="coupe-val">140 cm</output></label>
         <label class="ligne" for="equipements"><input type="checkbox" id="equipements" checked> Équipements</label>
         <label class="ligne" for="etiquettes"><input type="checkbox" id="etiquettes" checked> Noms</label>
+        <label class="ligne" for="ligne-mur" id="ligne-mur-bloc" hidden><input type="checkbox" id="ligne-mur"> <span id="ligne-mur-texte"></span>
+          <input type="range" id="ligne-mur-pos" step="1" aria-label="Position du trait le long du mur" disabled> <output id="ligne-mur-val"></output></label>
       </div>
       <div class="vue">
         <canvas id="scene"></canvas>
@@ -1766,6 +1768,18 @@ basculer(["vue-3d", "vue-dessus", "vue-interieure"], i => [vue3d, vueDessus, vue
 function couleurFond() { scene.background = new THREE.Color(Z ? "#000000" : getComputedStyle(document.documentElement).getPropertyValue("--scene").trim()); }
 $("coupe").oninput = e => { $("coupe-val").textContent = e.target.value + " cm"; construireFixe(); };
 $("equipements").onchange = construireFixe;
+// Repère optionnel d'une zone (Z.ligne) : trait vertical rouge sur un mur, du sol à une hauteur donnée, glissé le long du mur
+if (Z && Z.ligne) {
+  const L = Z.ligne, ep = 0.006, trait = new THREE.Mesh(new THREE.BoxGeometry(0.002, L.h / 100, ep), new THREE.MeshBasicMaterial({ color: 0xe0201b }));
+  trait.visible = false; scene.add(trait);
+  const pos = $("ligne-mur-pos"); pos.min = Math.ceil(L.y0 + 1); pos.max = Math.floor(L.y1 - 1); pos.value = L.y;
+  $("ligne-mur-texte").textContent = "Trait rouge 0 → " + fr(L.h) + " cm";
+  const maj = () => { const y = +pos.value, actif = $("ligne-mur").checked;
+    trait.position.copy(V(L.x - 0.15, y, L.h / 2)); trait.visible = actif; pos.disabled = !actif;
+    $("ligne-mur-val").textContent = actif ? "à " + fr(L.y1 - y) + " cm du mur du lavabo" : ""; };
+  $("ligne-mur").onchange = maj; pos.oninput = maj; maj();
+  $("ligne-mur-bloc").hidden = false;
+}
 function majCoupeMob() { coupeMob.constant = (interieur ? D.H + 50 : +$("coupe").value) / 100; }
 $("coupe").addEventListener("input", majCoupeMob);
 $("etiquettes").onchange = e => { gNoms.visible = e.target.checked && !gCotes.visible && !interieur; };
