@@ -29,3 +29,9 @@ des 67, pas la profondeur du placard. Encastré : la niche prend les 62,5 → 3 
 sur les 53 du placard, sur 51 cm de haut.
 
 À relever : largeur réelle du mur entre l'angle de la kitchenette et le chambranle de la porte ; position de la prise ; intérieur du placard (largeur, profondeur, hauteur, étagères, ce qui passe sur le mur commun) ; sens des portes ; épaisseur et type de la cloison.
+
+### Fiche cotée
+
+`fiches/four_encastre.png` (écrite par `modele/fiche_four_encastre.py`, appelé par `zone_kitchenette.py`) : version « encastré au-dessus
+de la table » en trois vues (mur vu de la pièce, coupe en plan, coupe de côté), chaque cote colorée selon son origine (mesuré, déduit,
+estimé, fiche produit, choix du projet). Lien dans le bloc « Mini-four » de la page.

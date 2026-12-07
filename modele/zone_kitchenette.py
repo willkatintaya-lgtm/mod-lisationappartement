@@ -198,6 +198,11 @@ def main():
         f"d'air de chaque côté du four, au lieu des 5 supposés : <span class=\"etroit\">trop juste si la notice demande plus</span>. "
         f"Le caisson va jusqu'à {fr(X_MUR + 0.5 + FOUR['p'] + DEGAGE['arriere'] + EP - PL_X0)} cm dans le placard, sur {fr(PL_X1 - PL_X0)} cm.",
     ]
+    import fiche_four_encastre
+    fiche_four_encastre.dessiner(DOSSIER / "fiches" / "four_encastre.png", dict(
+        four=FOUR, z=zc1, ep=EP, ep_cl=EP_CL, y_niche=Y_NICHE, pl_y0=PL_Y0, pl_y1=PL_Y1, y_porte=Y_PORTE, x_mur=X_MUR, pl_x1=PL_X1,
+        niche_h=NICHE_H, arriere=DEGAGE["arriere"], dessus=DEGAGE["dessus"], table=dict(x0=361, y0=90, y1=154, z0=87, z1=142)))
+    Z["zone"]["ag_notes"].append('<a href="fiches/four_encastre.png" target="_blank" rel="noopener">Fiche cotée de l\'encastrement (vue du mur, coupe en plan, coupe de côté)</a>')
     f.write_text(json.dumps(Z, ensure_ascii=False))
     (DOSSIER / "index.html").write_text(zones.page(Z, True))
     (DOSSIER / "page.html").write_text(zones.page(Z, False))
