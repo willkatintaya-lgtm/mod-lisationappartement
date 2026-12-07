@@ -1,7 +1,6 @@
 # Kitchenette : simulations
 
-Ajoutées par `modele/zone_kitchenette.py` après `zones.py` (`python3 modele/zones.py --variante v2 kitchenette`, puis
-`python3 modele/zone_kitchenette.py`). Dans la page : bloc « Mini-four Moulinex OX484100 : où le mettre ».
+Ajoutées par `python3 modele/zone_kitchenette.py` (il relance d'abord `zones.py --variante v2 kitchenette`). Dans la page : bloc « Mini-four Moulinex OX484100 : où le mettre ».
 
 ## 1. Colonne du mini-four (Moulinex OX484100) — à l'étude, rien de décidé
 
@@ -19,4 +18,14 @@ Mur du placard, à droite de la kitchenette (face x = 375, de y = 78 à 165,5).
 - **Four à hauteur du plan** (montré par défaut) : colonne du sol au plafond, four posé à 89,5. Plus de place pour la table rabattable.
 - **Four au-dessus de la table** : table rabattable prévue gardée ; caisson suspendu de 53 cm de profondeur dès 145 cm : à hauteur de tête.
 
-À relever : largeur réelle du mur entre l'angle de la kitchenette et le chambranle de la porte ; position de la prise.
+- **Encastré, au-dessus de la table** : niche découpée dans la cloison (non porteuse, dit le propriétaire), caisson dans le placard, four à 145 ; table gardée ; rien ne dépasse.
+- **Encastré, à hauteur du plan** : même chose, four à 89,5 ; plus de table.
+
+### Placard derrière (ajouté à la zone)
+
+Repris de la maquette complète, **rien n'y est mesuré à part la longueur 67 hors tout** : intérieur 53 (x, déduit de 67) × 62,5 (y, déduit des
+cotes voisines), portes côté entrée (supposé), cloisons de 7 (proxy). Les profondeurs de faïence 61 / 59,5 mesurent la niche dans le sens
+des 67, pas la profondeur du placard. Encastré : la niche prend les 62,5 → 3 cm d'air de chaque côté du four ; le caisson occupe 47,7 cm
+sur les 53 du placard, sur 51 cm de haut.
+
+À relever : largeur réelle du mur entre l'angle de la kitchenette et le chambranle de la porte ; position de la prise ; intérieur du placard (largeur, profondeur, hauteur, étagères, ce qui passe sur le mur commun) ; sens des portes ; épaisseur et type de la cloison.

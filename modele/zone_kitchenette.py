@@ -4,11 +4,11 @@
 Ajoute à sorties/v2/zones/kitchenette/scene.json des « rangements du projet » (cat agencement) qu'on affiche ou masque
 dans la page, puis réécrit index.html et page.html. Les cotes de chaque simulation sont en tête, avec leur origine.
 
-Ordre :
-  python3 modele/zones.py --variante v2 kitchenette
-  python3 modele/zone_kitchenette.py
+Usage : python3 modele/zone_kitchenette.py   (relance d'abord zones.py --variante v2 kitchenette, pour repartir de la zone brute)
 """
 import json
+import subprocess
+import sys
 from pathlib import Path
 
 import zones
@@ -20,6 +20,7 @@ DOSSIER = zones.RACINE / "sorties" / "v2" / "zones" / "kitchenette"
 FOUR = dict(l=56.4, h=36.4, p=40.4)                          # fiche revendeur
 DEGAGE = dict(dessus=11, arriere=12, cote=5)                 # proxy : ancienne notice Optimo (11 / 12), côtés supposés ; notice du modèle à lire
 PORTE_FOUR_SAILLIE = 30                                     # proxy : porte abattante ouverte, devant l'appareil
+EP_CL = 7.0                                                 # proxy : épaisseur de la cloison
 EP = 1.8                                                    # proxy : panneau de caisson standard
 # Mur du placard vu de la pièce : x = 375 (face), de y = 78 (bord de la porte de la pièce) à y = 165.5 (bord de la niche).
 X_MUR = 375.0
@@ -88,10 +89,71 @@ def unite(cle, nom, option, info, boites, retenu, z_bas):
                 retenu=retenu), boites
 
 
+# ------------------------------------------------------------------ placard derrière le mur (repris de la maquette complète)
+# Intérieur x 382 → 435 (53, déduit de la longueur 67 mesurée hors tout), y 96 → 158,5 (62,5, déduit : profondeur jamais mesurée).
+# Portes côté entrée (supposé). Cloisons de 7 (proxy).
+PL_X0, PL_X1, PL_Y0, PL_Y1 = 382.0, 435.0, 96.0, 158.5
+MUR_C = "#f3f0e9"
+
+
+def placard():
+    s = []
+    mur = lambda nom, poly, z0, z1: s.append(dict(nom=nom, poly=poly, z0=z0, z1=z1, couleur=MUR_C, cat="mur"))
+    mur("Cloison fond kitchenette (côté placard)", rect(435, 89, 442, 158.5), 0, H)
+    mur("Façade placard", rect(382, 89, 384, 96), 0, H)
+    mur("Façade placard", rect(384, 89, 433, 96), 215, H)
+    mur("Façade placard", rect(433, 89, 435, 96), 0, H)
+    s.append(dict(nom="Portes du placard (côté entrée, supposé)", poly=rect(384, 90.5, 433, 94.5), z0=0, z1=215, couleur="#efe6d2", cat="porte",
+                  tex=None, trous=[], cuve=None, forme=None))
+    s.append(dict(nom="Placard (intérieur 53 × 62,5, non mesuré)", poly=rect(PL_X0, PL_Y0, PL_X1, PL_Y1), z0=0, z1=0.5, couleur="#b3a78f",
+                  cat="sol", tex="lino"))
+    return s
+
+
+def encastre(z):
+    """Four encastré dans la cloison : niche découpée de y 96 à 158,5 (toute la profondeur du placard), caisson dans le placard."""
+    b = []
+    add = lambda nom, poly, z0, z1, c=BLANC: b.append(dict(nom=nom, poly=poly, z0=round(z0, 2), z1=round(z1, 2), couleur=c))
+    y0, y1 = PL_Y0, PL_Y1
+    zn1 = z + NICHE_H
+    fx0 = X_MUR + 0.5                                                        # façade du four presque à fleur du mur
+    fx1 = fx0 + FOUR["p"] + DEGAGE["arriere"]                                # fond du caisson, dans le placard
+    add("Tablette du four", rect(X_MUR, y0, fx1, y1), z, z + EP)
+    add("Tablette au-dessus du four", rect(X_MUR, y0, fx1, y1), zn1 - EP, zn1)
+    add("Fond du caisson (dans le placard)", rect(fx1, y0, fx1 + EP, y1), z, zn1)
+    yc = (y0 + y1) / 2
+    fz0 = z + EP
+    add("Mini-four OX484100 (56,4 × 36,4 × 40,4)", rect(fx0, yc - FOUR["l"] / 2, fx0 + FOUR["p"], yc + FOUR["l"] / 2), fz0, fz0 + FOUR["h"], FOUR_C)
+    add("Mini-four : vitre", rect(fx0 - 0.3, yc - FOUR["l"] / 2 + 4, fx0, yc + FOUR["l"] / 2 - 14), fz0 + 6, fz0 + FOUR["h"] - 6, NOIR)
+    add("Mini-four : poignée", rect(fx0 - 3, yc - FOUR["l"] / 2 + 6, fx0 - 0.3, yc + FOUR["l"] / 2 - 16), fz0 + FOUR["h"] - 5, fz0 + FOUR["h"] - 3.5, POIGNEE)
+    for nom, poly, z0, z1 in (("Encadrement (haut)", rect(X_MUR - 1, y0 - 3, X_MUR, y1 + 3), zn1, zn1 + 3),
+                              ("Encadrement (bas)", rect(X_MUR - 1, y0 - 3, X_MUR, y1 + 3), z - 3, z),
+                              ("Encadrement (côté porte)", rect(X_MUR - 1, y0 - 3, X_MUR, y0), z, zn1),
+                              ("Encadrement (côté kitchenette)", rect(X_MUR - 1, y1, X_MUR, y1 + 3), z, zn1)):
+        add(nom, poly, z0, z1)
+    return b
+
+
+def couper_cloison(Z, trous):
+    """Découpe la cloison pièce / placard en bandes ; chaque bande d'un trou ne s'affiche que si l'option qui la découpe est masquée."""
+    i = next(k for k, o in enumerate(Z["solides"]) if o["cat"] == "mur" and o["nom"] == "Cloison pièce / entrée" and o["z0"] == 0 and o["z1"] == H)
+    base = Z["solides"].pop(i)
+    ya, yb = min(p[1] for p in base["poly"]), max(p[1] for p in base["poly"])
+    morceau = lambda y0, y1, z0, z1, masque=None: Z["solides"].append(dict(base, poly=rect(X_MUR, y0, X_MUR + EP_CL, y1), z0=z0, z1=z1,
+                                                                           **({"masque_si": masque} if masque else {})))
+    morceau(ya, PL_Y0, 0, H)
+    morceau(PL_Y1, yb, 0, H)
+    cuts = sorted({0, H, *[z for _, z0, z1 in trous for z in (z0, z1)]})
+    for z0, z1 in zip(cuts, cuts[1:]):
+        masque = [cle for cle, a, b in trous if a <= z0 and z1 <= b]
+        morceau(PL_Y0, PL_Y1, z0, z1, masque)
+
+
 def main():
+    subprocess.run([sys.executable, str(zones.ICI / "zones.py"), "--variante", "v2", "kitchenette"], check=True, stdout=subprocess.DEVNULL)
     f = DOSSIER / "scene.json"
     Z = json.loads(f.read_text())
-    Z["solides"] = [o for o in Z["solides"] if o["cat"] != "agencement"]
+    Z["solides"] += placard()
 
     # B (proposée) : colonne du sol au plafond, four posé à hauteur du plan de travail
     zb = PLAN
@@ -105,10 +167,23 @@ def main():
                    f"Table rabattable prévue gardée dessous. Caisson suspendu de {PROF:g} cm de profondeur à partir de {za:g} cm du sol : "
                    f"le four est à hauteur d'épaules et le caisson est à hauteur de tête.",
                    colonne(za, z_bas=za) + table_rabattable(), False, 87)
-    for u, boites in ((ub, bb), (ua, ba)):
+    # C : encastré dans la cloison (pas porteuse), façade à fleur du mur
+    zc1, zc2 = 145, PLAN
+    uc1, bc1 = unite("encastre_haut", "Colonne du mini-four", "Encastré, au-dessus de la table",
+                     f"Niche découpée dans la cloison, caisson dans le placard : rien ne dépasse dans la pièce. Four posé à {zc1:g} cm, "
+                     f"table rabattable prévue gardée dessous. Prend une bande de {NICHE_H:g} cm de haut dans le placard.",
+                     encastre(zc1) + table_rabattable(), False, 87)
+    uc2, bc2 = unite("encastre_bas", "Colonne du mini-four", "Encastré, à hauteur du plan",
+                     f"Niche découpée dans la cloison, caisson dans le placard : rien ne dépasse dans la pièce. Four posé à {fr(zc2)} cm, "
+                     f"comme le plan de travail. La table rabattable ne tient plus sur ce mur.",
+                     encastre(zc2), False, zc2)
+    for u in (uc1, uc2):
+        u["o"], u["lg"], u["prof"] = [X_MUR, PL_Y0], PL_Y1 - PL_Y0, 1
+    couper_cloison(Z, [("encastre_haut", zc1, zc1 + NICHE_H), ("encastre_bas", zc2, zc2 + NICHE_H)])
+    for u, boites in ((ub, bb), (ua, ba), (uc1, bc1), (uc2, bc2)):
         for b in boites:
             Z["solides"].append(dict(b, cat="agencement", groupe=u["cle"], tex=None, trous=[], cuve=None, forme=None))
-    Z["agencement"] = [ub, ua]
+    Z["agencement"] = [ub, ua, uc1, uc2]
 
     passage = round(Y0 - Y_PORTE, 1)
     Z["zone"]["ag_titre"] = "Mini-four Moulinex OX484100 : où le mettre"
@@ -119,6 +194,9 @@ def main():
         f"Reste entre la colonne et la porte de la pièce : <b>{passage:g} cm</b> (le mur fait 87,5 cm dans le modèle, d'après deux cotes non mesurées : largeur de la porte et distance à l'angle).",
         "Four à hauteur du plan : la porte s'ouvre à 91 cm, comme un four de cuisine.",
         "Four au-dessus de la table : on sort les plats à 147 cm, et le dessous du caisson est à 145 cm, à hauteur de tête.",
+        f"Encastré : la niche prend toute la profondeur du placard, {fr(PL_Y1 - PL_Y0)} cm (non mesurée). Il reste <b>{fr((PL_Y1 - PL_Y0 - FOUR['l']) / 2)} cm</b> "
+        f"d'air de chaque côté du four, au lieu des 5 supposés : <span class=\"etroit\">trop juste si la notice demande plus</span>. "
+        f"Le caisson va jusqu'à {fr(X_MUR + 0.5 + FOUR['p'] + DEGAGE['arriere'] + EP - PL_X0)} cm dans le placard, sur {fr(PL_X1 - PL_X0)} cm.",
     ]
     f.write_text(json.dumps(Z, ensure_ascii=False))
     (DOSSIER / "index.html").write_text(zones.page(Z, True))

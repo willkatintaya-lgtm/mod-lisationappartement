@@ -585,6 +585,7 @@ function construireFixe() {
     if (o.cat === "porte" && o.charniere) continue;   // porte battante : voir construirePortes
     if (o.cat === "agencement") continue;             // rangements du projet : voir construireAgencement
     if (porteMasquee(o)) continue;                    // débattement d'une porte au choix non retenue
+    if (o.masque_si && AG.some(u => montre(u) && o.masque_si.includes(u.cle))) continue;   // mur découpé par un rangement affiché
     if (!sol && o.z0 >= coupe) continue;
     if (o.cat === "mobilier" && !avecEquip) continue;
     const z1 = sol ? o.z1 : Math.min(o.z1, coupe);
@@ -1491,7 +1492,7 @@ if (AG.length) {
     <span class="sous"><span id="ag-d-${c.id}"></span>. <span id="ag-i-${c.id}"></span></span>
     ${u.reglable ? `<label class="ligne" for="ag-p-${c.id}">Profondeur <input type="range" id="ag-p-${c.id}" min="${u.pmin}" max="${u.pmax}" step="1" style="flex:1"> <output id="ag-pv-${c.id}"></output></label>` : ""}
   </div>`; }).join("");
-  const appliquer = fin => { majPanneauAg(); construireAgencement(); majPanneauPli(); if (fin) { majMobilier(); sauver(); } };
+  const appliquer = fin => { majPanneauAg(); construireAgencement(); if (D.solides.some(o => o.masque_si)) construireFixe(); majPanneauPli(); if (fin) { majMobilier(); sauver(); } };
   for (const c of AG_CARTES) {
     $("ag-v-" + c.id).onchange = e => { c.unites.forEach(u => { u.visible = e.target.checked; }); appliquer(true); };
     if (c.unites[0].reglable) { $("ag-p-" + c.id).oninput = e => { c.unites.forEach(u => { u.p = +e.target.value; }); appliquer(false); }; $("ag-p-" + c.id).onchange = () => appliquer(true); }
