@@ -43,12 +43,18 @@ CUISSON = "--cuisson" in sys.argv       # calcule l'éclairage une fois pour tou
 OPTION = sys.argv[sys.argv.index("--option") + 1] if "--option" in sys.argv else None
 PORTES_OUVERTES = "--portes-ouvertes" in sys.argv   # portes au choix ouvertes, pour les images (les fichiers 3D gardent les portes fermées)
 PORTES = sys.argv[sys.argv.index("--portes") + 1] if "--portes" in sys.argv else None   # battante, pliante ou sans : remplace le type retenu, pour les images
-CHOIX = [a for i, a in enumerate(sys.argv[1:], 1) if not a.startswith("--") and sys.argv[i - 1] not in ("--variante", "--option", "--portes", "--zone")]
+CHOIX = [a for i, a in enumerate(sys.argv[1:], 1) if not a.startswith("--") and sys.argv[i - 1] not in ("--variante", "--option", "--portes", "--zone", "--choix")]
 _UNITES = D.get("agencement") or []
 _OPT = next((u for u in _UNITES if u["cle"] == OPTION), None)
 if OPTION and not _OPT:
     sys.exit(f"Option inconnue : {OPTION}")
 SUF = "_" + _OPT["suffixe"] if _OPT else ""
+# Zone à options (D["zone"]["options"], par exemple la robinetterie de la douche) : --choix CLE pose cette option-là, et les fichiers
+# écrits portent son suffixe ; sans --choix, c'est l'option par défaut, sans suffixe.
+_OPTS_ZONE = (D.get("zone") or {}).get("options")
+CHOIX_ZONE = sys.argv[sys.argv.index("--choix") + 1] if "--choix" in sys.argv else (_OPTS_ZONE or {}).get("defaut")
+if "--choix" in sys.argv:
+    SUF = "_" + CHOIX_ZONE
 NOM_3D = ZONE or "appartement"   # nom des fichiers .blend et .glb
 # rangements construits : ceux proposés par défaut, sauf dans la famille de l'option demandée
 RANGEMENTS = {u["cle"] for u in _UNITES if (u["cle"] == OPTION if _OPT and u.get("famille") == _OPT.get("famille") else u.get("defaut") is not False)}
@@ -177,6 +183,9 @@ def materiau(o):
     n, cat, tex = o["nom"], o["cat"], o.get("tex")
     if cat == "vitre":
         return verre()
+    if n.startswith("Robinetterie"):
+        c = o["couleur"]
+        return principe("chrome", "#e3e5e6", 0.07, 1.0) if c == "#dfe2e4" else principe("robinetterie " + c, c, 0.32, 1.0 if c == "#c9cdd0" else 0.0)
     if n.startswith("Porte de douche (") and "cale" not in n:
         return principe("aluminium", "#c4c6c8", 0.35, 1.0)
     if tex == "granite":
@@ -506,6 +515,8 @@ def construire():
         portes = [porte_battante_ouverte(o) if o.get("choix") else o for o in portes]
     for o in [o for o in D["solides"] if o["cat"] != "porte"] + portes:
         if o["cat"] == "debattement" or (o["cat"] == "agencement" and o["groupe"] not in RANGEMENTS):
+            continue
+        if o.get("option") and o["option"] != CHOIX_ZONE:   # zone à options : seule l'option choisie est posée
             continue
         mat = materiau(o)
         if o["cat"] == "cuve":

@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Barre haute ou colonne</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+/* VOICE  : fiche de comparaison d'installateur, chiffres d'abord, nuances franches.
+   IDEA   : deux maquettes de la même douche posées côte à côte sur l'établi, une par option.
+   PICTURE: les deux scènes 3D synchronisées, avec le cône d'eau bleu, la silhouette et les cotes rouges.
+   COLOUR : blanc cassé des cloisons, taupe de la douche, bleu eau pour les jets, rouge cote, vert / ambre / rouge pour les verdicts.
+   TYPE   : IBM Plex Sans, comme la maquette de la porte, chiffres tabulaires. */
+:root{color-scheme:light dark;--bg:light-dark(#f4f2ee,#16181a);--paper:light-dark(#fff,#1f2225);--ink:light-dark(#1d2226,#e9ecee);--ink2:light-dark(#5c656d,#9ea7ae);--line:light-dark(#dcd8d0,#33383c);--cote:light-dark(#a8402c,#ec8b74);--eau:light-dark(#1f6fa3,#7cc0ea);--ok:light-dark(#2f7a55,#7fcca5);--mid:light-dark(#9a6a12,#e2b45e);--bad:light-dark(#b1342a,#f07b70)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip;font-variant-numeric:tabular-nums}
+.band{padding:clamp(18px,3vw,36px) max(4vw,14px)}.wrap{max-width:1280px;margin:0 auto}
+h1{font-size:clamp(28px,4vw,42px);line-height:1.08;margin:0 0 10px;font-weight:600;text-wrap:balance}
+h2{font-size:22px;line-height:1.2;margin:0 0 10px;font-weight:600}
+p{margin:0 0 10px;max-width:78ch}.muted{color:var(--ink2)}
+button,select{font:inherit;color:inherit}:focus-visible{outline:2px solid var(--cote);outline-offset:2px}
+.scroll{overflow-x:auto}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>.lede{font-size:17px;color:var(--ink2);max-width:86ch}.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}.chip{border:1px solid var(--line);background:var(--paper);border-radius:999px;padding:4px 12px;font-size:14px}</style>
+<header class="band" style="padding-bottom:6px"><div class="wrap">
+  <h1>Barre haute ou colonne&nbsp;: la vraie différence, c'est l'angle de l'eau</h1>
+  <p class="lede">Les deux options sur ta douche, à la même échelle, branchées sur les mêmes arrivées d'eau (entraxe 150&nbsp;mm, cloison kitchenette). À gauche le set barre haute + grosse douchette, à droite la colonne. Les deux vues bougent ensemble ; tous les réglages sont dans <b>params.js</b> et dans le panneau en bas.</p>
+  <div class="chips"><span class="chip">Mitigeur à <b id="cMit"></b></span><span class="chip">Utilisateur <b id="cUser"></b></span><span class="chip">Plafond <b id="cH"></b></span><span class="chip">Position du mitigeur supposée</span></div>
+</div></header>
+
+<style>
+.duo{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px}
+@media(max-width:820px){.duo{grid-template-columns:minmax(0,1fr)}}
+.pane h2{font-size:18px;margin:0 0 6px}.pane h2 span{color:var(--ink2);font-weight:500}
+.view{position:relative;height:clamp(360px,58vh,600px);border-radius:14px;overflow:hidden;background:linear-gradient(180deg,light-dark(#e9e6e0,#202427),light-dark(#d9d5cd,#121416));touch-action:none}
+.view canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.loading{position:absolute;inset:0;display:grid;place-items:center;color:var(--ink2)}
+.lbl{position:absolute;transform:translate(-50%,-50%);font-size:12.5px;font-weight:600;padding:2px 7px;border-radius:6px;background:light-dark(rgba(255,255,255,.9),rgba(20,22,24,.86));color:var(--cote);white-space:nowrap;pointer-events:none;border:1px solid light-dark(rgba(168,64,44,.25),rgba(236,139,116,.3))}
+.lbl.left{transform:translate(0,-50%)}.lbl.ok{color:var(--ok);border-color:currentColor}.lbl.non{color:var(--bad);border-color:currentColor}.lbl.gris{color:var(--ink2);font-weight:500}
+.tools{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:8px 10px;margin-top:12px}
+.seg{display:flex;border:1px solid var(--line);border-radius:9px;overflow:hidden}.seg button{border:0;background:transparent;padding:0 14px;min-height:40px;cursor:pointer;font-size:14px}.seg button[aria-pressed=true]{background:var(--ink);color:var(--paper)}
+.tog{display:flex;align-items:center;gap:6px;font-size:14px;cursor:pointer;min-height:40px}.tog input{width:18px;height:18px;accent-color:var(--cote)}
+.tools select{min-height:40px;border:1px solid var(--line);border-radius:8px;background:var(--paper);padding:0 8px;font-size:14px}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;color:var(--ink2);margin-top:8px}.legend i{display:inline-block;width:14px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+</style>
+<section class="band" style="padding-top:6px"><div class="wrap">
+  <div class="duo">
+    <div class="pane"><h2>A · Barre haute + grosse douchette <span>(sans inverseur)</span></h2><div class="view" id="vA"><div class="loading">Chargement…</div><div class="labels"></div></div></div>
+    <div class="pane"><h2>B · Colonne de douche <span>(inverseur 2 sorties)</span></h2><div class="view" id="vB"><div class="loading">Chargement…</div><div class="labels"></div></div></div>
+  </div>
+  <div class="tools">
+    <div class="seg" role="group" aria-label="Point de vue"><button data-mode="3d" aria-pressed="true">3D</button><button data-mode="profil" aria-pressed="false">Profil (coupe)</button><button data-mode="top" aria-pressed="false">Dessus</button></div>
+    <label class="tog">Option A : <select id="usageTop"><option value="haut">douchette en haut</option><option value="main">douchette à la main</option></select></label>
+    <label class="tog"><input type="checkbox" id="tCone" checked> Jets d'eau</label>
+    <label class="tog"><input type="checkbox" id="tUser" checked> Silhouette</label>
+    <label class="tog"><input type="checkbox" id="tCut" checked> Murs coupés à 1,10 m</label>
+  </div>
+  <div class="legend"><span><i style="background:#4f9fd1;opacity:.5"></i>jet (cône d'arrosage, ordre de grandeur)</span><span><i style="background:#1f6fa3"></i>contour du jet à ta position (A) ou aux épaules (B) ; pointillés : au sol</span><span><i style="background:#ffffff;border:1px solid var(--line)"></i>plafond</span><span><i style="background:#8e99a3"></i>utilisateur</span></div>
+</div></section>
+
+<style>.card{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:14px 16px}.kv{display:grid;grid-template-columns:auto minmax(0,1fr);gap:5px 14px;margin:0;font-size:15px}.kv dt{color:var(--ink2)}.kv dd{margin:0;font-weight:500}.c-ok{color:var(--ok)}.c-mid{color:var(--mid)}.c-bad{color:var(--bad)}</style>
+<section class="band" style="padding-top:0"><div class="wrap duo">
+  <div class="card"><h2 style="font-size:18px">A · ce que ça donne</h2><div id="mA"></div></div>
+  <div class="card"><h2 style="font-size:18px">B · ce que ça donne</h2><div id="mB"></div></div>
+</div></section>
+
+<style>table{border-collapse:collapse;width:100%;background:var(--paper);border-radius:12px;overflow:hidden;font-size:15px}th,td{padding:10px 12px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}th{font-size:14px;color:var(--ink2);font-weight:600;background:light-dark(#f7f5f1,#24282b)}td:first-child{font-weight:600}td:last-child{background:light-dark(#fbf8f2,#23272a)}
+@media(max-width:700px){table{font-size:13.5px}.stack thead{display:none}.stack tr{display:grid;padding-block:8px}.stack td{display:flow-root;border:0;padding:3px 10px;padding-inline-start:7.5em}.stack td::before{content:attr(data-l);float:inline-start;width:7em;margin-inline-start:-7.5em;color:var(--ink2);font-weight:500}}</style>
+<section class="band" style="padding-top:0"><div class="wrap">
+  <h2>Tes critères, un par un</h2>
+  <p class="muted">Les chiffres de ce tableau suivent les paramètres. La dernière colonne corrige ou confirme ce que tu pressentais.</p>
+  <div class="scroll"><table class="stack" id="cmp"><thead><tr><th>Critère</th><th>A · barre haute</th><th>B · colonne</th><th>À retenir</th></tr></thead><tbody></tbody></table></div>
+</div></section>
+
+<style>#params{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px}fieldset{border:1px solid var(--line);border-radius:12px;background:var(--paper);padding:10px 14px;margin:0}legend{font-weight:600;padding:0 6px}.pr{display:grid;grid-template-columns:minmax(0,1fr) 56px;gap:0 10px;align-items:center;font-size:14px;margin:6px 0}.pr span{grid-column:1 / 3;color:var(--ink2)}.pr input{accent-color:var(--cote);width:100%;min-height:32px}.pr b{text-align:right;font-weight:600}.pr select{grid-column:1 / 3;min-height:38px;border:1px solid var(--line);border-radius:8px;background:var(--paper);font-size:14px}.pbtn{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}.pbtn button{border:1px solid var(--line);background:var(--paper);border-radius:9px;min-height:44px;padding:0 14px;cursor:pointer}pre{background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:12px;overflow:auto;font-size:13px;max-height:340px}</style>
+<section class="band" style="padding-top:0"><div class="wrap">
+  <h2>Paramètres</h2>
+  <p class="muted">Mêmes noms que dans <b>params.js</b>. Change en direct ici, puis copie le bloc pour le coller en tête de params.js.</p>
+  <div id="params"></div>
+  <div class="pbtn"><button id="copy">Copier le bloc de paramètres</button><button id="reset">Revenir aux valeurs du fichier</button></div>
+  <pre id="bloc" hidden></pre>
+</div></section>
+
+<style>.src li{margin-bottom:5px}.src a{color:var(--cote);overflow-wrap:anywhere}</style>
+<section class="band" style="padding-top:0"><div class="wrap card src">
+  <h2>Hypothèses et sources</h2>
+  <ul>
+    <li>Cônes d'arrosage : ordre de grandeur (demi-angle 15° pour la douchette, 5° pour une pomme pluie), le corps ne fait pas écran sauf pour le dos en option A.</li>
+    <li>Eau chaude : 90 % du ballon utilisable, mélange à la température de douche ; le volume du ballon (75 L) est une hypothèse à vérifier.</li>
+    <li>Position du mitigeur sur la cloison kitchenette : supposée (39 cm du mur du fond), à mesurer.</li>
+    <li><a href="https://www.castorama.fr/barre-de-douche-reglable-chromee-edouard-rousseau-oletta/8414194401130_CAFR.prd" target="_blank" rel="noopener">Barre 85 cm Oletta, douchette Ø 120, « position douchette à main ou tête de douche » (Castorama)</a></li>
+    <li><a href="https://www.hansgrohe.com/articledetail--27667000" target="_blank" rel="noopener">Set Raindance Select S 120, barre 90 cm, flexible 1,60 m, 12 L/min (hansgrohe)</a></li>
+    <li><a href="https://pro.hansgrohe.co.uk/articledetail-raindance-select-s-shower-set-120-3jet-ecosmart-9-l-min-with-unica-e-shower-rail-90-cm-and-soap-dish-27649400.html" target="_blank" rel="noopener">Version EcoSmart : 8,5 L/min, curseur orientable 90° (hansgrohe)</a></li>
+    <li><a href="https://www.bricomarche.com/p/grohe-vitalio-start-110-set-de-douche-avec-barre-90-cm-douchette-1-jet-chrome-g26953001-/4005176767890" target="_blank" rel="noopener">Set Grohe Vitalio Start 110 + barre 90 cm, prix conseillé 56,90 € (Bricomarché)</a></li>
+    <li><a href="https://www.bricomarche.com/p/combidouche-meranti-chr/3047404001926" target="_blank" rel="noopener">Colonne Meranti : hauteur 1 094 mm, saillie du bras 368 mm, tête 250 mm (Bricomarché)</a></li>
+    <li><a href="https://www.castorama.fr/colonne-de-douche-thermostatique-noir-hansgrohe-waterforms/4059625810125_CAFR.prd" target="_blank" rel="noopener">Colonne Waterforms : tête Ø 240 sur bras de 350 mm (Castorama)</a></li>
+    <li><a href="https://www.legallais.com/product-page-pdf//79784.pdf" target="_blank" rel="noopener">Colonne Croma 220 : bras 400 mm, 15 L/min sous 3 bar (Legallais)</a></li>
+    <li><a href="https://www.leroymerlin.fr/produits/ensemble-de-douche-colonne-de-douche-thermostatique-carree-chrome-ensemble-reglable-en-hauteur-ocean-91545239.html" target="_blank" rel="noopener">Colonne thermostatique réglable 80–120 cm, 77,88 € (Leroy Merlin)</a></li>
+    <li><a href="https://media.castorama.fr/is/content/Castorama/3364549261733_int_FR_CFpdf" target="_blank" rel="noopener">Conditions d'installation des colonnes : pomme à 2 m, plafond 2,20 m mini (Castorama, PDF)</a></li>
+    <li><a href="https://www.leroymerlin.fr/comment-choisir/comment-choisir-sa-colonne-de-douche.html" target="_blank" rel="noopener">Pomme au moins 20 cm au-dessus de la tête (Leroy Merlin)</a></li>
+    <li><a href="https://www.castorama.fr/mitigeur-de-douche-thermostatique-hansgrohe-versostat-/4011097729756_CAFR.prd" target="_blank" rel="noopener">Thermostatique Versostat², entraxe 150 ± 12 mm, 169,90 € (Castorama)</a></li>
+  </ul>
+</div></section>
+
+<script src="params.js"></script>
+<script src="scene.js"></script>
+<script src="lib/three.min.js"></script>
+<script src="lib/OrbitControls.js"></script>
+<script src="app.js"></script>
+<script>{const P=window.PARAMS,f=x=>(x/100).toLocaleString('fr-FR',{minimumFractionDigits:2})+' m';document.getElementById('cMit').textContent=f(P.hauteurMitigeur);document.getElementById('cUser').textContent=f(P.tailleUtilisateur);document.getElementById('cH').textContent=f(P.hauteurSousPlafond);document.getElementById('usageTop').value=P.usageA;
+const lab=()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i++;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}};lab();new MutationObserver(lab).observe(document.body,{childList:true,subtree:true});}</script>
+</body>
+</html>

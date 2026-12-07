@@ -101,11 +101,11 @@ def zones(D):
         "douche": {
             "titre": "Douche, isolée",
             "resume": "La douche avec ses murs sur toute la hauteur (cloison du fond côté kitchenette, mur long, muret du lavabo, pan coupé, "
-                      "muret bas), sans receveur (le sol de la salle de bain y continue), la porte de douche pliante retenue, et le recul devant elle jusqu'au mur de l'entrée, "
+                      "muret bas), sans receveur (le sol de la salle de bain y continue), la porte de douche pliante retenue, deux options de robinetterie au choix (barre haute ou colonne), et le recul devant elle jusqu'au mur de l'entrée, "
                       "avec les WC qui s'y trouvent.",
             "sans": ["Receveur de douche"],          # il n'y en a pas en réalité (propriétaire) : les parois descendent au sol
             "au_sol": "Douche (paroi",
-            "ajouts": "zone_douche.porte",           # la porte de douche retenue : modele/zone_douche.py
+            "ajouts": "zone_douche.ajouts",          # porte de douche retenue et robinetterie au choix : modele/zone_douche.py
             "pointages": {"Receveur de douche": {
                 "bouton": "Où était le receveur",
                 "texte": "Receveur : le bac posé au sol d'une douche, qui recueille l'eau et la mène à la bonde. Dans la maquette, c'était une dalle de "
@@ -120,6 +120,7 @@ def zones(D):
             "pose": (520, 170),
             "lampes": [((492, 244, 238), 14), ((510, 165, 238), 14), ((528, 160, 140), 10)],
             "vues": {"entree": ((528, 150, 160), (488, 262, 110)), "interieur": ((505, 222, 160), (452, 280, 120)),
+                     "robinetterie": ((556, 210, 135), (447, 249, 168)),
                      "haut": ((545, 150, 240), (492, 246, 60))},
             "catalogue": [["Paroi de douche fixe 80", 80, 1, 200, "#bcd9ea"], ["Porte de douche coulissante 90", 90, 3, 200, "#bcd9ea"],
                           ["Receveur 90 × 80", 90, 80, 4, "#f1f1ee"], ["Colonne de douche", 12, 8, 110, "#c4c6c8"]],
@@ -205,7 +206,7 @@ def decouper(D, cle, z):
         solides += ajouts.get("solides", [])
     x0, y0, x1, y1 = plancher.bounds
     murs = [o for o in solides if o["cat"] == "mur"]
-    equip = [o["nom"] for o in solides if o["cat"] not in ("mur", "dalle", "sol", "debattement")]
+    equip = [o["nom"] for o in solides if o["cat"] not in ("mur", "dalle", "sol", "debattement") and not o.get("option")]
     lim = z["garde"] + z["sol"]
     mots = [m.lower() for m in z["controles"]]
     return {
@@ -219,7 +220,7 @@ def decouper(D, cle, z):
             "cle": cle, "titre": z["titre"], "resume": z["resume"], "garde": z["garde"], "sol": z["sol"],
             "plafond": polys(garde), "fiches": z["fiches"], "camera": z["camera"], "visite": z["visite"], "pose": z["pose"],
             "lampes": z["lampes"], "vues": z["vues"], "catalogue": z["catalogue"],
-            "pointages": pointages(D, z), "porte": ajouts.get("porte"),
+            "pointages": pointages(D, z), "porte": ajouts.get("porte"), "options": ajouts.get("options"),
             "chiffres": [f"{x1 - x0:g} × {y1 - y0:g} cm au sol, murs compris", f"{D['H']:g} cm sous plafond",
                          f"{len(murs)} pans de mur, {len(equip)} éléments d'équipement"],
         },
@@ -289,7 +290,12 @@ def ecrire(cle, Z):
     (dossier / "index.html").write_text(page(Z, True))
     (dossier / "page.html").write_text(page(Z, False))
     (dossier / "cotes.md").write_text(cotes_md(Z))
-    (dossier / "LISEZ-MOI.txt").write_text(LISEZ_MOI.format(titre=Z["titre"], trait="=" * len(Z["titre"]), resume=Z["zone"]["resume"], cle=cle))
+    lisez = LISEZ_MOI.format(titre=Z["titre"], trait="=" * len(Z["titre"]), resume=Z["zone"]["resume"], cle=cle)
+    if Z["zone"].get("options"):   # zone à options : la page les montre toutes, Blender en pose une par fichier
+        op = Z["zone"]["options"]
+        lisez += f"\n{op['titre']} : {len(op['choix'])} options au choix. Dans index.html, un sélecteur passe de l'une à l'autre.\n" + "".join(
+            f"  {c['nom']} : {cle}{'' if c['cle'] == op['defaut'] else '_' + c['cle']}.blend et .glb, rendus/…{'' if c['cle'] == op['defaut'] else '_' + c['cle']}.png\n" for c in op["choix"])
+    (dossier / "LISEZ-MOI.txt").write_text(lisez)
     for f in Z["zone"]["fiches"]:
         src = RACINE / "sorties" / "fiches" / f"{f}.png"
         if src.exists():

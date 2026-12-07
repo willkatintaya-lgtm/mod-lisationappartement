@@ -1,7 +1,7 @@
 Douche, isolée
 ==============
 
-La douche avec ses murs sur toute la hauteur (cloison du fond côté kitchenette, mur long, muret du lavabo, pan coupé, muret bas), sans receveur (le sol de la salle de bain y continue), la porte de douche pliante retenue, et le recul devant elle jusqu'au mur de l'entrée, avec les WC qui s'y trouvent.
+La douche avec ses murs sur toute la hauteur (cloison du fond côté kitchenette, mur long, muret du lavabo, pan coupé, muret bas), sans receveur (le sol de la salle de bain y continue), la porte de douche pliante retenue, deux options de robinetterie au choix (barre haute ou colonne), et le recul devant elle jusqu'au mur de l'entrée, avec les WC qui s'y trouvent.
 
 Contenu de l'archive
   index.html     la maquette de la zone. Double-clic : elle s'ouvre dans le navigateur, sans connexion.
@@ -16,3 +16,7 @@ Contenu de l'archive
 
 Repère : celui de l'appartement entier, en cm. x part du mur de la fenêtre, y du mur du radiateur, z du sol.
 La zone est découpée dans la maquette complète : murs, sol et dalle sont coupés net à son bord, le reste est vide.
+
+Robinetterie : 2 options au choix. Dans index.html, un sélecteur passe de l'une à l'autre.
+  A · Barre haute + douchette : douche.blend et .glb, rendus/….png
+  B · Colonne : douche_B.blend et .glb, rendus/…_B.png
