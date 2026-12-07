@@ -52,9 +52,11 @@ SUF = "_" + _OPT["suffixe"] if _OPT else ""
 # Zone à options (D["zone"]["options"], par exemple la robinetterie de la douche) : --choix CLE pose cette option-là, et les fichiers
 # écrits portent son suffixe ; sans --choix, c'est l'option par défaut, sans suffixe.
 _OPTS_ZONE = (D.get("zone") or {}).get("options")
-CHOIX_ZONE = sys.argv[sys.argv.index("--choix") + 1] if "--choix" in sys.argv else (_OPTS_ZONE or {}).get("defaut")
-if "--choix" in sys.argv:
-    SUF = "_" + CHOIX_ZONE
+# Plusieurs groupes d'options : --choix B,M (une clé par groupe à changer, séparées par des virgules) ; les autres groupes gardent leur défaut.
+_DEMANDE = sys.argv[sys.argv.index("--choix") + 1].split(",") if "--choix" in sys.argv else []
+CHOIX_ZONE = {next((c for c in _DEMANDE if any(x["cle"] == c for x in g["choix"])), g["defaut"]) for g in _OPTS_ZONE or []}
+if _DEMANDE:
+    SUF = "_" + "_".join(_DEMANDE)
 NOM_3D = ZONE or "appartement"   # nom des fichiers .blend et .glb
 # rangements construits : ceux proposés par défaut, sauf dans la famille de l'option demandée
 RANGEMENTS = {u["cle"] for u in _UNITES if (u["cle"] == OPTION if _OPT and u.get("famille") == _OPT.get("famille") else u.get("defaut") is not False)}
@@ -516,7 +518,7 @@ def construire():
     for o in [o for o in D["solides"] if o["cat"] != "porte"] + portes:
         if o["cat"] == "debattement" or (o["cat"] == "agencement" and o["groupe"] not in RANGEMENTS):
             continue
-        if o.get("option") and o["option"] != CHOIX_ZONE:   # zone à options : seule l'option choisie est posée
+        if o.get("option") and o["option"] not in CHOIX_ZONE:   # zone à options : seule l'option choisie est posée
             continue
         mat = materiau(o)
         if o["cat"] == "cuve":

@@ -195,38 +195,66 @@ TAB = dict(largeur=26.0, profondeur=16.0, rebord=3.0, hauteurs=(120.0, 150.0))
 
 
 def tablettes(D):
+    """Deux emplacements au choix : P = pan coupé (retenu au départ), M = face intérieure du muret bas, à gauche de la robinetterie."""
+    solides = []
+
+    def poser(option, origine, t, n, demi):
+        """Deux tablettes centrées sur « origine », le long de t, qui avancent selon n."""
+        pt = lambda s_, d: [round(origine[0] + t[0] * s_ + n[0] * d, 3), round(origine[1] + t[1] * s_ + n[1] * d, 3)]
+        rect = lambda s0, s1, d0, d1: [pt(s0, d0), pt(s1, d0), pt(s1, d1), pt(s0, d1)]
+        w, pr, rb = demi, TAB["profondeur"], TAB["rebord"]
+        for i, z in enumerate(TAB["hauteurs"]):
+            nom = f"Tablette à coller {'basse' if i == 0 else 'haute'}"
+            for suffixe, poly, z0, z1 in ((" (plateau)", rect(-w, w, 0, pr), z - 0.8, z), (" (rebord avant)", rect(-w, w, pr - 0.5, pr), z, z + rb),
+                                          (" (rebord)", rect(-w, -w + 0.5, 0, pr), z, z + rb), (" (rebord)", rect(w - 0.5, w, 0, pr), z, z + rb),
+                                          (" (platine collée)", rect(-w + 4, w - 4, 0, 0.6), z - 4, z + rb)):
+                solides.append({"nom": nom + suffixe, "poly": poly, "z0": z0, "z1": z1, "couleur": ALU, "cat": "mobilier", "tex": None, "trous": [], "cuve": None,
+                                "forme": None, "option": option})
+        return rect(-w, w, 0, pr)
+
+    # P : sur le pan coupé
     pan = next(o for o in D["solides"] if o["nom"] == "Pan coupé douche")["poly"]
     coin = max(pan, key=lambda q: q[0] + q[1])                      # l'angle plein, derrière le pan
     a, b = [q for q in pan if q is not coin]                          # la face visible du pan coupé
     L = math.dist(a, b)
-    t = ((b[0] - a[0]) / L, (b[1] - a[1]) / L)
     m = ((a[0] + b[0]) / 2, (a[1] + b[1]) / 2)
     n = (m[0] - coin[0], m[1] - coin[1])
     ln = math.hypot(*n)
-    n = (n[0] / ln, n[1] / ln)                                        # vers l'intérieur de la douche
-    pt = lambda s_, d: [round(m[0] + t[0] * s_ + n[0] * d, 3), round(m[1] + t[1] * s_ + n[1] * d, 3)]
-    rect = lambda s0, s1, d0, d1: [pt(s0, d0), pt(s1, d0), pt(s1, d1), pt(s0, d1)]
-    w, pr, rb = TAB["largeur"] / 2, TAB["profondeur"], TAB["rebord"]
-    solides = []
-    for i, z in enumerate(TAB["hauteurs"]):
-        nom = f"Tablette à coller {'basse' if i == 0 else 'haute'}"
-        for suffixe, poly, z0, z1 in ((" (plateau)", rect(-w, w, 0, pr), z - 0.8, z), (" (rebord avant)", rect(-w, w, pr - 0.5, pr), z, z + rb),
-                                      (" (rebord)", rect(-w, -w + 0.5, 0, pr), z, z + rb), (" (rebord)", rect(w - 0.5, w, 0, pr), z, z + rb),
-                                      (" (platine collée)", rect(-w + 4, w - 4, 0, 0.6), z - 4, z + rb)):
-            solides.append({"nom": nom + suffixe, "poly": poly, "z0": z0, "z1": z1, "couleur": ALU, "cat": "mobilier", "tex": None, "trous": [], "cuve": None, "forme": None})
+    poser("P", m, ((b[0] - a[0]) / L, (b[1] - a[1]) / L), (n[0] / ln, n[1] / ln), TAB["largeur"] / 2)
+
+    # M : sur la face intérieure du muret bas (habillage côté WC), calées à 1 cm de la paroi côté kitchenette
+    face, cote_k = _boite(D, "Douche (paroi côté WC)"), _boite(D, "Douche (paroi côté kitchenette)")
+    x0 = cote_k[2] + 1
+    plateau = poser("M", (x0 + TAB["largeur"] / 2, face[3]), (1, 0), (0, 1), TAB["largeur"] / 2)
+    # jeu avec la porte repliée : distance du plateau au premier volet plié à fond (axe du verre), moins la demi-épaisseur du verre
+    pd = porte(D)["porte"]
+    H, ang = pd["charniere"], math.radians(pd["max"])
+    d1 = (pd["u"][0] * math.cos(ang) + pd["n"][0] * pd["sens"] * math.sin(ang), pd["u"][1] * math.cos(ang) + pd["n"][1] * pd["sens"] * math.sin(ang))
+    jeu = min(abs((q[0] - H[0]) * d1[1] - (q[1] - H[1]) * d1[0]) for q in plateau) - pd["ep"] / 2
+    libre = face[2] - x0                                              # longueur de muret disponible
+
+    f = lambda v: f"{v:.1f}".rstrip("0").rstrip(".").replace(".", ",")
+    options = {"titre": "Tablettes", "defaut": "P", "sans": "Sans tablettes", "choix": [
+        {"cle": "P", "nom": "Tablettes · pan coupé",
+         "texte": f"Tablettes sur le pan coupé ({f(L)} cm de large), à l'opposé de la robinetterie : loin de la porte repliée, mais du côté où arrive le jet de l'option A."},
+        {"cle": "M", "nom": "Tablettes · muret bas",
+         "texte": f"Tablettes sur le muret bas, à gauche de la robinetterie, derrière la porte repliée : il reste environ {f(jeu)} cm entre le plateau et le verre "
+                  f"porte ouverte (sans compter une poignée), d'après des cotes non confirmées. À l'abri du jet."}]}
     c = lambda nom, v, origine, note: {"section": "rangement", "nom": nom, "valeur": round(v, 1), "origine": origine, "note": note}
     parametres = [
-        c("pan_coupe_largeur_visible", L, "mesure", "Face du pan coupé qui reçoit les tablettes"),
         c("tablette_largeur", TAB["largeur"], "proxy", "D'après le titre d'une fiche tesa Aluxx (17 × 16 × 26 cm), à vérifier sur le modèle acheté"),
         c("tablette_profondeur", TAB["profondeur"], "proxy", "Même source, à vérifier"),
         c("tablette_basse_hauteur", TAB["hauteurs"][0], "projet", "Dessus du plateau, depuis le sol"),
         c("tablette_haute_hauteur", TAB["hauteurs"][1], "projet", "Hauteur d'épaule pour une personne de 1,80 m"),
+        c("P_pan_coupe_largeur_visible", L, "mesure", "Emplacement P : face du pan coupé"),
+        c("M_muret_bas_longueur_libre", libre, "deduit", "Emplacement M : face intérieure du muret bas, entre la paroi côté kitchenette et le bout du muret"),
+        c("M_jeu_avec_la_porte_repliee", jeu, "deduit", "Entre le coin du plateau et le verre du volet plié à 88°. Dépend de l'ouverture (non confirmée) et de la tablette (proxy)"),
     ]
-    return {"solides": solides, "parametres": parametres}
+    return {"solides": solides, "parametres": parametres, "options": options}
 
 
 def ajouts(D):
     """Tout ce que la zone douche ajoute à la découpe : la porte, la robinetterie au choix, les tablettes à coller."""
     p, r, t = porte(D), robinetterie(D), tablettes(D)
     return {"solides": p["solides"] + r["solides"] + t["solides"], "parametres": p["parametres"] + r["parametres"] + t["parametres"],
-            "porte": p["porte"], "options": r["options"]}
+            "porte": p["porte"], "options": [r["options"], t["options"]]}

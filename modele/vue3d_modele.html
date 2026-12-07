@@ -561,9 +561,9 @@ function chargerPliantes() {
 }
 // Porte de douche pliante d'une zone (Z.porte, modele/zone_douche.py) : 2 volets égaux. Le premier tourne autour du profilé mural,
 // le second suit, son bout guidé le long de la ligne de pose ; le paquet se range du côté « sens » de la ligne.
-// Zone à options (Z.options, par exemple les deux robinetteries de la douche) : les solides marqués « option » ne sont montrés que pour l'option choisie.
-let OPTZ = Z && Z.options ? Z.options.defaut : null;
-try { const v = Z && Z.options && localStorage.getItem("zone-" + Z.cle + "-option"); if (v != null && (v === "" || Z.options.choix.some(c => c.cle === v))) OPTZ = v || null; } catch (e) {}
+// Zone à options (Z.options : une liste de groupes, par exemple la robinetterie et l'emplacement des tablettes de la douche) : les solides marqués « option » ne sont montrés que si leur option est celle choisie dans son groupe.
+const GRZ = Z && Z.options ? Z.options : [], OPTZ = GRZ.map(g => g.defaut);
+GRZ.forEach((g, i) => { try { const v = localStorage.getItem("zone-" + Z.cle + "-option" + (i || "")); if (v != null && (v === "" || g.choix.some(c => c.cle === v))) OPTZ[i] = v || null; } catch (e) {} });
 const PZ = Z && Z.porte ? { t: 0, cible: 0, g: new THREE.Group() } : null;
 if (PZ) scene.add(PZ.g);
 function dessinerPorteZone() {
@@ -613,7 +613,7 @@ function construireFixe() {
     if (o.cat === "agencement") continue;             // rangements du projet : voir construireAgencement
     if (porteMasquee(o)) continue;                    // débattement d'une porte au choix non retenue
     if (o.volet && PZ) continue;                      // volets de la porte de douche : voir dessinerPorteZone
-    if (o.option && o.option !== OPTZ) continue;      // zone à options : seule l'option choisie est montrée
+    if (o.option && !OPTZ.includes(o.option)) continue;   // zone à options : seule l'option choisie de chaque groupe est montrée
     if (!sol && o.z0 >= coupe) continue;
     if (o.cat === "mobilier" && !avecEquip) continue;
     const z1 = sol ? o.z1 : Math.min(o.z1, coupe);
@@ -724,19 +724,21 @@ for (const pt of (Z && Z.pointages) || []) {
     $("selection").textContent = g.visible ? pt.texte : "Clique sur un élément pour l'identifier, ou attrape un meuble pour le déplacer.";
   };
 }
-if (Z && Z.options) {   // sélecteur d'option : un bouton par option, plus « Sans »
-  const gr = Object.assign(document.createElement("div"), { className: "groupe" }); gr.setAttribute("role", "group"); gr.setAttribute("aria-label", Z.options.titre);
-  const liste = Z.options.choix.concat([{ cle: null, nom: "Sans", texte: Z.options.titre + " masquée." }]);
-  for (const c of liste) {
-    const b = Object.assign(document.createElement("button"), { textContent: c.nom }); b.setAttribute("aria-pressed", String(c.cle === OPTZ));
-    b.onclick = () => {
-      OPTZ = c.cle; [...gr.children].forEach(x => x.setAttribute("aria-pressed", String(x === b)));
-      try { localStorage.setItem("zone-" + Z.cle + "-option", c.cle || ""); } catch (e) {}
-      construireFixe(); $("selection").textContent = c.texte;
-    };
-    gr.append(b);
-  }
-  $("cotes").after(gr);
+{   // sélecteurs d'option : par groupe, un bouton par option, plus « Sans »
+  let ancre = $("cotes");
+  GRZ.forEach((g, i) => {
+    const gr = Object.assign(document.createElement("div"), { className: "groupe" }); gr.setAttribute("role", "group"); gr.setAttribute("aria-label", g.titre);
+    for (const c of g.choix.concat([{ cle: null, nom: g.sans || "Sans", texte: g.titre + " : rien d'affiché." }])) {
+      const b = Object.assign(document.createElement("button"), { textContent: c.nom }); b.setAttribute("aria-pressed", String(c.cle === OPTZ[i]));
+      b.onclick = () => {
+        OPTZ[i] = c.cle; [...gr.children].forEach(x => x.setAttribute("aria-pressed", String(x === b)));
+        try { localStorage.setItem("zone-" + Z.cle + "-option" + (i || ""), c.cle || ""); } catch (e) {}
+        construireFixe(); $("selection").textContent = c.texte;
+      };
+      gr.append(b);
+    }
+    ancre.after(gr); ancre = gr;
+  });
 }
 if (PZ) {   // bouton d'ouverture de la porte de douche
   const b = Object.assign(document.createElement("button"), { textContent: "Ouvrir la porte de douche" }); b.setAttribute("aria-pressed", "false");

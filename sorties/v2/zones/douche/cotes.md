@@ -1,6 +1,6 @@
 # Douche, isolée : cotes du modèle
 
-La douche avec ses murs sur toute la hauteur (cloison du fond côté kitchenette, mur long, muret du lavabo, pan coupé, muret bas), sans receveur (le sol de la salle de bain y continue), la porte de douche pliante retenue, deux options de robinetterie au choix (barre haute ou colonne), deux tablettes à coller sur le pan coupé, et le recul devant elle jusqu'au mur de l'entrée, avec les WC qui s'y trouvent.
+La douche avec ses murs sur toute la hauteur (cloison du fond côté kitchenette, mur long, muret du lavabo, pan coupé, muret bas), sans receveur (le sol de la salle de bain y continue), la porte de douche pliante retenue, deux options de robinetterie au choix (barre haute ou colonne), deux tablettes à coller (sur le pan coupé, ou en variante sur le muret bas), et le recul devant elle jusqu'au mur de l'entrée, avec les WC qui s'y trouvent.
 
 Unité : cm. Origine : **mesure** = relevé sur place ; **deduit** = calculé d'après des mesures ; **proxy** = valeur vraisemblable faute de mesure, à vérifier avant de s'en servir.
 
@@ -54,11 +54,13 @@ Unité : cm. Origine : **mesure** = relevé sur place ; **deduit** = calculé d'
 | robinetterie | B_point_d_eau | 211.5 | deduit | Hauteur de la pomme de tête |
 | robinetterie | B_haut_de_la_colonne | 217 | deduit |  |
 | robinetterie | B_avancee | 56 | deduit | Depuis la paroi côté kitchenette, à hauteur de la pomme |
-| rangement | pan_coupe_largeur_visible | 30 | mesure | Face du pan coupé qui reçoit les tablettes |
 | rangement | tablette_largeur | 26 | proxy | D'après le titre d'une fiche tesa Aluxx (17 × 16 × 26 cm), à vérifier sur le modèle acheté |
 | rangement | tablette_profondeur | 16 | proxy | Même source, à vérifier |
 | rangement | tablette_basse_hauteur | 120 | projet | Dessus du plateau, depuis le sol |
 | rangement | tablette_haute_hauteur | 150 | projet | Hauteur d'épaule pour une personne de 1,80 m |
+| rangement | P_pan_coupe_largeur_visible | 30 | mesure | Emplacement P : face du pan coupé |
+| rangement | M_muret_bas_longueur_libre | 34 | deduit | Emplacement M : face intérieure du muret bas, entre la paroi côté kitchenette et le bout du muret |
+| rangement | M_jeu_avec_la_porte_repliee | 1.7 | deduit | Entre le coin du plateau et le verre du volet plié à 88°. Dépend de l'ouverture (non confirmée) et de la tablette (proxy) |
 
 ## Éléments de la zone
 
@@ -171,3 +173,13 @@ Emprise en plan et hauteurs, dans le repère de l'appartement.
 | Tablette à coller haute (rebord) | mobilier | 521.101 → 532.768 | 270.919 → 282.586 | 150 → 153 |
 | Tablette à coller haute (rebord) | mobilier | 539.132 → 550.799 | 252.887 → 264.555 | 150 → 153 |
 | Tablette à coller haute (platine collée) | mobilier | 534.818 → 547.971 | 266.605 → 279.757 | 146 → 153 |
+| Tablette à coller basse (plateau) | mobilier | 444 → 470 | 205 → 221 | 119.2 → 120 |
+| Tablette à coller basse (rebord avant) | mobilier | 444 → 470 | 220.5 → 221 | 120 → 123 |
+| Tablette à coller basse (rebord) | mobilier | 444 → 444.5 | 205 → 221 | 120 → 123 |
+| Tablette à coller basse (rebord) | mobilier | 469.5 → 470 | 205 → 221 | 120 → 123 |
+| Tablette à coller basse (platine collée) | mobilier | 448 → 466 | 205 → 205.6 | 116 → 123 |
+| Tablette à coller haute (plateau) | mobilier | 444 → 470 | 205 → 221 | 149.2 → 150 |
+| Tablette à coller haute (rebord avant) | mobilier | 444 → 470 | 220.5 → 221 | 150 → 153 |
+| Tablette à coller haute (rebord) | mobilier | 444 → 444.5 | 205 → 221 | 150 → 153 |
+| Tablette à coller haute (rebord) | mobilier | 469.5 → 470 | 205 → 221 | 150 → 153 |
+| Tablette à coller haute (platine collée) | mobilier | 448 → 466 | 205 → 205.6 | 146 → 153 |
