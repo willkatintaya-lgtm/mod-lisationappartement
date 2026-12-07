@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Ajouts propres à la zone douche : la porte de douche retenue par le propriétaire, et les deux options de robinetterie.
+"""Ajouts propres à la zone douche : la porte de douche retenue par le propriétaire, les deux options de robinetterie et les tablettes à coller.
 
 Porte pliante à 2 volets, repliée dans la douche, posée en biais d'un bout de muret à l'autre. Elle vient de sa fiche
 « porte-douche-pliante » (copie des sources dans portes/porte-douche-pliante/, variante « p2i »). Les hypothèses de cette fiche
@@ -188,7 +188,45 @@ def robinetterie(D):
     return {"solides": solides, "options": options, "parametres": parametres}
 
 
+# ---------------------------------------------------------------- rangement : tablettes à coller sur le pan coupé
+# Choix du propriétaire : 1 ou 2 tablettes à coller (type tesa Aluxx), à hauteur d'épaule, dans le « petit angle » à droite en entrant,
+# c'est-à-dire sur le pan coupé, à l'opposé de la robinetterie. Rien n'est percé.
+TAB = dict(largeur=26.0, profondeur=16.0, rebord=3.0, hauteurs=(120.0, 150.0))
+
+
+def tablettes(D):
+    pan = next(o for o in D["solides"] if o["nom"] == "Pan coupé douche")["poly"]
+    coin = max(pan, key=lambda q: q[0] + q[1])                      # l'angle plein, derrière le pan
+    a, b = [q for q in pan if q is not coin]                          # la face visible du pan coupé
+    L = math.dist(a, b)
+    t = ((b[0] - a[0]) / L, (b[1] - a[1]) / L)
+    m = ((a[0] + b[0]) / 2, (a[1] + b[1]) / 2)
+    n = (m[0] - coin[0], m[1] - coin[1])
+    ln = math.hypot(*n)
+    n = (n[0] / ln, n[1] / ln)                                        # vers l'intérieur de la douche
+    pt = lambda s_, d: [round(m[0] + t[0] * s_ + n[0] * d, 3), round(m[1] + t[1] * s_ + n[1] * d, 3)]
+    rect = lambda s0, s1, d0, d1: [pt(s0, d0), pt(s1, d0), pt(s1, d1), pt(s0, d1)]
+    w, pr, rb = TAB["largeur"] / 2, TAB["profondeur"], TAB["rebord"]
+    solides = []
+    for i, z in enumerate(TAB["hauteurs"]):
+        nom = f"Tablette à coller {'basse' if i == 0 else 'haute'}"
+        for suffixe, poly, z0, z1 in ((" (plateau)", rect(-w, w, 0, pr), z - 0.8, z), (" (rebord avant)", rect(-w, w, pr - 0.5, pr), z, z + rb),
+                                      (" (rebord)", rect(-w, -w + 0.5, 0, pr), z, z + rb), (" (rebord)", rect(w - 0.5, w, 0, pr), z, z + rb),
+                                      (" (platine collée)", rect(-w + 4, w - 4, 0, 0.6), z - 4, z + rb)):
+            solides.append({"nom": nom + suffixe, "poly": poly, "z0": z0, "z1": z1, "couleur": ALU, "cat": "mobilier", "tex": None, "trous": [], "cuve": None, "forme": None})
+    c = lambda nom, v, origine, note: {"section": "rangement", "nom": nom, "valeur": round(v, 1), "origine": origine, "note": note}
+    parametres = [
+        c("pan_coupe_largeur_visible", L, "mesure", "Face du pan coupé qui reçoit les tablettes"),
+        c("tablette_largeur", TAB["largeur"], "proxy", "D'après le titre d'une fiche tesa Aluxx (17 × 16 × 26 cm), à vérifier sur le modèle acheté"),
+        c("tablette_profondeur", TAB["profondeur"], "proxy", "Même source, à vérifier"),
+        c("tablette_basse_hauteur", TAB["hauteurs"][0], "projet", "Dessus du plateau, depuis le sol"),
+        c("tablette_haute_hauteur", TAB["hauteurs"][1], "projet", "Hauteur d'épaule pour une personne de 1,80 m"),
+    ]
+    return {"solides": solides, "parametres": parametres}
+
+
 def ajouts(D):
-    """Tout ce que la zone douche ajoute à la découpe : la porte, puis la robinetterie au choix."""
-    p, r = porte(D), robinetterie(D)
-    return {"solides": p["solides"] + r["solides"], "parametres": p["parametres"] + r["parametres"], "porte": p["porte"], "options": r["options"]}
+    """Tout ce que la zone douche ajoute à la découpe : la porte, la robinetterie au choix, les tablettes à coller."""
+    p, r, t = porte(D), robinetterie(D), tablettes(D)
+    return {"solides": p["solides"] + r["solides"] + t["solides"], "parametres": p["parametres"] + r["parametres"] + t["parametres"],
+            "porte": p["porte"], "options": r["options"]}

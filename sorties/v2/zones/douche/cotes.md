@@ -1,6 +1,6 @@
 # Douche, isolée : cotes du modèle
 
-La douche avec ses murs sur toute la hauteur (cloison du fond côté kitchenette, mur long, muret du lavabo, pan coupé, muret bas), sans receveur (le sol de la salle de bain y continue), la porte de douche pliante retenue, deux options de robinetterie au choix (barre haute ou colonne), et le recul devant elle jusqu'au mur de l'entrée, avec les WC qui s'y trouvent.
+La douche avec ses murs sur toute la hauteur (cloison du fond côté kitchenette, mur long, muret du lavabo, pan coupé, muret bas), sans receveur (le sol de la salle de bain y continue), la porte de douche pliante retenue, deux options de robinetterie au choix (barre haute ou colonne), deux tablettes à coller sur le pan coupé, et le recul devant elle jusqu'au mur de l'entrée, avec les WC qui s'y trouvent.
 
 Unité : cm. Origine : **mesure** = relevé sur place ; **deduit** = calculé d'après des mesures ; **proxy** = valeur vraisemblable faute de mesure, à vérifier avant de s'en servir.
 
@@ -54,6 +54,11 @@ Unité : cm. Origine : **mesure** = relevé sur place ; **deduit** = calculé d'
 | robinetterie | B_point_d_eau | 211.5 | deduit | Hauteur de la pomme de tête |
 | robinetterie | B_haut_de_la_colonne | 217 | deduit |  |
 | robinetterie | B_avancee | 56 | deduit | Depuis la paroi côté kitchenette, à hauteur de la pomme |
+| rangement | pan_coupe_largeur_visible | 30 | mesure | Face du pan coupé qui reçoit les tablettes |
+| rangement | tablette_largeur | 26 | proxy | D'après le titre d'une fiche tesa Aluxx (17 × 16 × 26 cm), à vérifier sur le modèle acheté |
+| rangement | tablette_profondeur | 16 | proxy | Même source, à vérifier |
+| rangement | tablette_basse_hauteur | 120 | projet | Dessus du plateau, depuis le sol |
+| rangement | tablette_haute_hauteur | 150 | projet | Hauteur d'épaule pour une personne de 1,80 m |
 
 ## Éléments de la zone
 
@@ -156,3 +161,13 @@ Emprise en plan et hauteurs, dans le repère de l'appartement.
 | Robinetterie B · flexible | mobilier | 450.777 → 459.911 | 240.832 → 249.966 | 111.068 → 120.203 |
 | Robinetterie B · flexible | mobilier | 451.074 → 458.786 | 240.867 → 248.579 | 119.181 → 126.894 |
 | Robinetterie B · flexible | mobilier | 451.826 → 457.401 | 241.409 → 246.984 | 126.035 → 131.609 |
+| Tablette à coller basse (plateau) | mobilier | 521.101 → 550.799 | 252.887 → 282.586 | 119.2 → 120 |
+| Tablette à coller basse (rebord avant) | mobilier | 521.101 → 539.839 | 252.887 → 271.626 | 120 → 123 |
+| Tablette à coller basse (rebord) | mobilier | 521.101 → 532.768 | 270.919 → 282.586 | 120 → 123 |
+| Tablette à coller basse (rebord) | mobilier | 539.132 → 550.799 | 252.887 → 264.555 | 120 → 123 |
+| Tablette à coller basse (platine collée) | mobilier | 534.818 → 547.971 | 266.605 → 279.757 | 116 → 123 |
+| Tablette à coller haute (plateau) | mobilier | 521.101 → 550.799 | 252.887 → 282.586 | 149.2 → 150 |
+| Tablette à coller haute (rebord avant) | mobilier | 521.101 → 539.839 | 252.887 → 271.626 | 150 → 153 |
+| Tablette à coller haute (rebord) | mobilier | 521.101 → 532.768 | 270.919 → 282.586 | 150 → 153 |
+| Tablette à coller haute (rebord) | mobilier | 539.132 → 550.799 | 252.887 → 264.555 | 150 → 153 |
+| Tablette à coller haute (platine collée) | mobilier | 534.818 → 547.971 | 266.605 → 279.757 | 146 → 153 |

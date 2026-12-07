@@ -302,7 +302,7 @@ $("controles").tBodies[0].innerHTML = D.controles.map(c => {
   const e = c.mesure == null ? "" : (c.modele > c.mesure ? "+" : "") + fr(c.modele - c.mesure);
   return `<tr><td>${c.quoi}</td><td class="val">${fr(c.modele)}</td><td class="val">${c.mesure == null ? "non mesuré" : fr(c.mesure)}</td><td class="val ecart">${e}</td></tr>`;
 }).join("");
-const nomsSections = { general: "Général", piece_principale: "Pièce principale", kitchenette: "Kitchenette", placard: "Placard", entree: "Entrée", salle_de_bain: "Salle de bain", porte_douche: "Porte de douche (projet)", robinetterie: "Robinetterie (2 options)" };
+const nomsSections = { general: "Général", piece_principale: "Pièce principale", kitchenette: "Kitchenette", placard: "Placard", entree: "Entrée", salle_de_bain: "Salle de bain", porte_douche: "Porte de douche (projet)", robinetterie: "Robinetterie (2 options)", rangement: "Rangement (tablettes à coller)" };
 const libelle = { mesure: "mesuré", deduit: "déduit", proxy: "proxy", projet: "projet" };
 function tableParametres(proxySeul) {
   let html = "", section = "";

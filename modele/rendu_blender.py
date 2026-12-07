@@ -186,7 +186,7 @@ def materiau(o):
     if n.startswith("Robinetterie"):
         c = o["couleur"]
         return principe("chrome", "#e3e5e6", 0.07, 1.0) if c == "#dfe2e4" else principe("robinetterie " + c, c, 0.32, 1.0 if c == "#c9cdd0" else 0.0)
-    if n.startswith("Porte de douche (") and "cale" not in n:
+    if (n.startswith("Porte de douche (") and "cale" not in n) or n.startswith("Tablette à coller"):
         return principe("aluminium", "#c4c6c8", 0.35, 1.0)
     if tex == "granite":
         return texture("sol gris moucheté", "granite.png", 0.5, 0.42)

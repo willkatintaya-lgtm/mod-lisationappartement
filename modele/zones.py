@@ -101,7 +101,7 @@ def zones(D):
         "douche": {
             "titre": "Douche, isolée",
             "resume": "La douche avec ses murs sur toute la hauteur (cloison du fond côté kitchenette, mur long, muret du lavabo, pan coupé, "
-                      "muret bas), sans receveur (le sol de la salle de bain y continue), la porte de douche pliante retenue, deux options de robinetterie au choix (barre haute ou colonne), et le recul devant elle jusqu'au mur de l'entrée, "
+                      "muret bas), sans receveur (le sol de la salle de bain y continue), la porte de douche pliante retenue, deux options de robinetterie au choix (barre haute ou colonne), deux tablettes à coller sur le pan coupé, et le recul devant elle jusqu'au mur de l'entrée, "
                       "avec les WC qui s'y trouvent.",
             "sans": ["Receveur de douche"],          # il n'y en a pas en réalité (propriétaire) : les parois descendent au sol
             "au_sol": "Douche (paroi",
@@ -120,7 +120,7 @@ def zones(D):
             "pose": (520, 170),
             "lampes": [((492, 244, 238), 14), ((510, 165, 238), 14), ((528, 160, 140), 10)],
             "vues": {"entree": ((528, 150, 160), (488, 262, 110)), "interieur": ((505, 222, 160), (452, 280, 120)),
-                     "robinetterie": ((556, 210, 135), (447, 249, 168)),
+                     "robinetterie": ((556, 210, 135), (447, 249, 168)), "tablettes": ((462, 222, 158), (545, 271, 132)),
                      "haut": ((545, 150, 240), (492, 246, 60))},
             "catalogue": [["Paroi de douche fixe 80", 80, 1, 200, "#bcd9ea"], ["Porte de douche coulissante 90", 90, 3, 200, "#bcd9ea"],
                           ["Receveur 90 × 80", 90, 80, 4, "#f1f1ee"], ["Colonne de douche", 12, 8, 110, "#c4c6c8"]],

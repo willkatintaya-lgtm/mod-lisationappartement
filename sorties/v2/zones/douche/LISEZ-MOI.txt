@@ -1,7 +1,7 @@
 Douche, isolée
 ==============
 
-La douche avec ses murs sur toute la hauteur (cloison du fond côté kitchenette, mur long, muret du lavabo, pan coupé, muret bas), sans receveur (le sol de la salle de bain y continue), la porte de douche pliante retenue, deux options de robinetterie au choix (barre haute ou colonne), et le recul devant elle jusqu'au mur de l'entrée, avec les WC qui s'y trouvent.
+La douche avec ses murs sur toute la hauteur (cloison du fond côté kitchenette, mur long, muret du lavabo, pan coupé, muret bas), sans receveur (le sol de la salle de bain y continue), la porte de douche pliante retenue, deux options de robinetterie au choix (barre haute ou colonne), deux tablettes à coller sur le pan coupé, et le recul devant elle jusqu'au mur de l'entrée, avec les WC qui s'y trouvent.
 
 Contenu de l'archive
   index.html     la maquette de la zone. Double-clic : elle s'ouvre dans le navigateur, sans connexion.
