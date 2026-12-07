@@ -134,6 +134,31 @@ def encastre(z):
     return b
 
 
+# ------------------------------------------------------------------ rangement au-dessus du meuble haut (zone orange)
+# Mur du fond x = 435 ; niche y 165,5 (cloison du placard, à droite face à la kitchenette) → 284 (mur long, à gauche).
+BOUCHE_Y0 = 240.25                                          # proxy : bord droit de la bouche d'aération, position estimée sur photo
+RECUL_BOUCHE = 15                                           # choix : air laissé entre le rangement et la bouche (pas de norme trouvée)
+HAUT_Z0 = HAUT_MEUBLE                                       # dessus du meuble haut (mesuré)
+HAUT_Z1 = H - 0.5
+RH_Y1 = min(BOUCHE_Y0 - RECUL_BOUCHE, 225.05)               # aligné sur la jonction des deux portes du meuble haut (224,75)
+RH_PROF = 35                                                # comme le meuble haut actuel (proxy : jamais mesuré)
+
+
+def rangement_haut():
+    x1, x0 = 435.0, 435.0 - RH_PROF
+    y0, y1 = Y_NICHE, RH_Y1
+    b = []
+    add = lambda nom, poly, z0, z1, c=BLANC: b.append(dict(nom=nom, poly=poly, z0=round(z0, 2), z1=round(z1, 2), couleur=c))
+    add("Fond", rect(x1 - 0.8, y0, x1, y1), HAUT_Z0, HAUT_Z1)
+    add("Dessous", rect(x0 + 1.9, y0, x1 - 0.8, y1), HAUT_Z0, HAUT_Z0 + EP)
+    add("Dessus", rect(x0 + 1.9, y0, x1 - 0.8, y1), HAUT_Z1 - EP, HAUT_Z1)
+    add("Joue côté bouche", rect(x0 + 1.9, y1 - EP, x1 - 0.8, y1), HAUT_Z0, HAUT_Z1)
+    add("Joue côté placard", rect(x0 + 1.9, y0, x1 - 0.8, y0 + EP), HAUT_Z0, HAUT_Z1)
+    add("Porte (relevable)", rect(x0, y0, x0 + 1.9, y1), HAUT_Z0, HAUT_Z1)
+    add("Porte (poignée)", rect(x0 - 1.6, y0 + 10, x0, y1 - 10), HAUT_Z0 + 2, HAUT_Z0 + 3.5, POIGNEE)
+    return b
+
+
 def couper_cloison(Z, trous):
     """Découpe la cloison pièce / placard en bandes ; chaque bande d'un trou ne s'affiche que si l'option qui la découpe est masquée."""
     i = next(k for k, o in enumerate(Z["solides"]) if o["cat"] == "mur" and o["nom"] == "Cloison pièce / entrée" and o["z0"] == 0 and o["z1"] == H)
@@ -183,13 +208,24 @@ def main():
     for u, boites in ((ub, bb), (ua, ba), (uc1, bc1), (uc2, bc2)):
         for b in boites:
             Z["solides"].append(dict(b, cat="agencement", groupe=u["cle"], tex=None, trous=[], cuve=None, forme=None))
-    Z["agencement"] = [ub, ua, uc1, uc2]
+    rh = rangement_haut()
+    urh = dict(cle="rangement_haut", nom="Rangement au-dessus du meuble haut, côté droit",
+               info=f"Du dessus du meuble haut ({fr(HAUT_Z0)}) au plafond, de la cloison du placard jusqu'à {fr(round(RH_Y1 - Y_NICHE, 1))} cm, "
+                    f"soit {fr(round(BOUCHE_Y0 - RH_Y1, 1))} cm avant la bouche d'aération. Porte relevable. Profondeur réglable : 35 = comme le meuble haut.",
+               o=[435.0, Y_NICHE], u=[0, 1], n=[-1, 0], lg=round(RH_Y1 - Y_NICHE, 2), prof=RH_PROF, h=round(HAUT_Z1 - HAUT_Z0, 1),
+               boites=[dict(poly=b["poly"], z0=b["z0"], z1=b["z1"]) for b in rh], reglable=True, pmin=20, pmax=59)
+    for b in rh:
+        Z["solides"].append(dict(b, cat="agencement", groupe="rangement_haut", tex=None, trous=[], cuve=None, forme=None))
+    Z["agencement"] = [ub, ua, uc1, uc2, urh]
 
     passage = round(Y0 - Y_PORTE, 1)
-    Z["zone"]["ag_titre"] = "Mini-four Moulinex OX484100 : où le mettre"
-    Z["zone"]["ag_texte"] = ("Sur le mur du placard, à droite de la kitchenette. Four : 56,4 × 36,4 × 40,4 cm (fiche revendeur). "
-                             "Air laissé autour : 11 au-dessus, 12 derrière, 5 sur les côtés (à confirmer dans la notice).")
+    Z["zone"]["ag_titre"] = "Projets de la kitchenette"
+    Z["zone"]["ag_texte"] = ("Mini-four Moulinex OX484100 (56,4 × 36,4 × 40,4 cm, fiche revendeur), sur le mur du placard ou encastré, air autour à confirmer dans la notice. "
+                             "Rangement au-dessus du meuble haut, côté droit. Chaque élément s'affiche ou se masque.")
     Z["zone"]["ag_notes"] = [
+        f"Rangement du haut : {fr(round(RH_Y1 - Y_NICHE, 1))} × {fr(round(HAUT_Z1 - HAUT_Z0, 1))} cm de façade. La hauteur suit le modèle (48,5 sous plafond) ; ta dictée disait « 56 » : "
+        f"<span class=\"etroit\">7 cm d'écart à relever</span>. Position de la bouche estimée sur photo.",
+        f"Côté bouche (gauche) : il resterait {fr(round(284 - (BOUCHE_Y0 + 13) - RECUL_BOUCHE, 1))} cm entre la bouche (+{RECUL_BOUCHE} d'air) et le mur : trop étroit pour un placard, au mieux une étagère.",
         f"Colonne : <b>{LARG:g} cm</b> de large, <b>{PROF:g} cm</b> de profondeur (du mur à la façade). Porte du four ouverte : environ {PORTE_FOUR_SAILLIE} cm de plus devant.",
         f"Reste entre la colonne et la porte de la pièce : <b>{passage:g} cm</b> (le mur fait 87,5 cm dans le modèle, d'après deux cotes non mesurées : largeur de la porte et distance à l'angle).",
         "Four à hauteur du plan : la porte s'ouvre à 91 cm, comme un four de cuisine.",

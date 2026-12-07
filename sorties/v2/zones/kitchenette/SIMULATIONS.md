@@ -35,3 +35,10 @@ sur les 53 du placard, sur 51 cm de haut.
 `fiches/four_encastre.png` (écrite par `modele/fiche_four_encastre.py`, appelé par `zone_kitchenette.py`) : version « encastré au-dessus
 de la table » en trois vues (mur vu de la pièce, coupe en plan, coupe de côté), chaque cote colorée selon son origine (mesuré, déduit,
 estimé, fiche produit, choix du projet). Lien dans le bloc « Mini-four » de la page.
+
+## 2. Rangement au-dessus du meuble haut, côté droit — à l'étude
+
+Dans la zone orange, du dessus du meuble haut (211,5, mesuré) au plafond, de la cloison du placard jusqu'à y = 225,05 (aligné sur la
+jonction des portes du meuble haut), soit 15 cm (choix) avant la bouche d'aération (position estimée sur photo). 59,55 × 48 cm de
+façade, porte relevable, profondeur réglable dans la page (35 par défaut = meuble haut, proxy ; 20 à 59). Côté gauche : ~15 cm entre
+la bouche (+15 d'air) et le mur long, trop étroit pour un placard. Hauteur : 48,5 dans le modèle contre « 56 » dicté, à relever.
