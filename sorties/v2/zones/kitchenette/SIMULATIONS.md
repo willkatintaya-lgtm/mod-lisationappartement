@@ -4,6 +4,11 @@ Ajoutées par `python3 modele/zone_kitchenette.py` (il relance d'abord `zones.py
 
 ## 1. Colonne du mini-four (Moulinex OX484100) — à l'étude, rien de décidé
 
+> **Erreur corrigée (07/12)** : l'OX484100 est un four **posable**, non prévu pour l'encastrement (air libre tout autour exigé par les
+> notices de la gamme). Les versions « encastré » et la fiche `four_encastre.png` sont marquées non conformes et gardées pour mémoire ;
+> les niches ouvertes restent limites. Pistes : four encastrable compact, ou four posable à l'air libre. Avant toute découpe : type de
+> cloison, câbles et tuyaux, ligne électrique dédiée (NF C 15-100, électricien), contenu du placard.
+
 Mur du placard, à droite de la kitchenette (face x = 375, de y = 78 à 165,5).
 
 | Cote | cm | Origine |

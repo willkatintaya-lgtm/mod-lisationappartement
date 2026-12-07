@@ -195,11 +195,11 @@ def main():
     # C : encastré dans la cloison (pas porteuse), façade à fleur du mur
     zc1, zc2 = 145, PLAN
     uc1, bc1 = unite("encastre_haut", "Colonne du mini-four", "Encastré, au-dessus de la table",
-                     f"Niche découpée dans la cloison, caisson dans le placard : rien ne dépasse dans la pièce. Four posé à {zc1:g} cm, "
+                     f"NON CONFORME avec ce four : l'OX484100 est un four posable, pas encastrable (air libre tout autour exigé). Gardé pour mémoire. Niche découpée dans la cloison, caisson dans le placard : rien ne dépasse dans la pièce. Four posé à {zc1:g} cm, "
                      f"table rabattable prévue gardée dessous. Prend une bande de {NICHE_H:g} cm de haut dans le placard.",
                      encastre(zc1) + table_rabattable(), False, 87)
     uc2, bc2 = unite("encastre_bas", "Colonne du mini-four", "Encastré, à hauteur du plan",
-                     f"Niche découpée dans la cloison, caisson dans le placard : rien ne dépasse dans la pièce. Four posé à {fr(zc2)} cm, "
+                     f"NON CONFORME avec ce four : l'OX484100 est un four posable, pas encastrable. Gardé pour mémoire. Niche découpée dans la cloison, caisson dans le placard : rien ne dépasse dans la pièce. Four posé à {fr(zc2)} cm, "
                      f"comme le plan de travail. La table rabattable ne tient plus sur ce mur.",
                      encastre(zc2), False, zc2)
     for u in (uc1, uc2):
@@ -223,6 +223,8 @@ def main():
     Z["zone"]["ag_texte"] = ("Mini-four Moulinex OX484100 (56,4 × 36,4 × 40,4 cm, fiche revendeur), sur le mur du placard ou encastré, air autour à confirmer dans la notice. "
                              "Rangement au-dessus du meuble haut, côté droit. Chaque élément s'affiche ou se masque.")
     Z["zone"]["ag_notes"] = [
+        '<span class="etroit">Les versions « encastré » ne valent pas pour l\'OX484100 : c\'est un four posable, qui doit avoir de l\'air libre tout autour. '
+        'Les colonnes à niche ouverte restent limites pour la même raison. À refaire avec un four encastrable, après vérification de la cloison, des câbles et de l\'électricité.</span>',
         f"Rangement du haut : {fr(round(RH_Y1 - Y_NICHE, 1))} × {fr(round(HAUT_Z1 - HAUT_Z0, 1))} cm de façade. La hauteur suit le modèle (48,5 sous plafond) ; ta dictée disait « 56 » : "
         f"<span class=\"etroit\">7 cm d'écart à relever</span>. Position de la bouche estimée sur photo.",
         f"Côté bouche (gauche) : il resterait {fr(round(284 - (BOUCHE_Y0 + 13) - RECUL_BOUCHE, 1))} cm entre la bouche (+{RECUL_BOUCHE} d'air) et le mur : trop étroit pour un placard, au mieux une étagère.",

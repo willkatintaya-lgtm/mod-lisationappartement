@@ -38,6 +38,8 @@ def dessiner(chemin, K):
     fig = plt.figure(figsize=(20, 11.5), dpi=120)
     fig.suptitle("Mini-four Moulinex OX484100 encastré dans la cloison du placard : version « au-dessus de la table »",
                  x=0.01, ha="left", fontsize=13, color=TRAIT)
+    fig.text(0.40, 0.955, "NON CONFORME : l'OX484100 est un four posable, pas encastrable. Fiche gardée pour mémoire, à refaire avec un four encastrable.",
+             fontsize=11.5, color="#c0392b", weight="bold")
 
     # ---------------- 1. le mur vu de la pièce ; abscisse : distance depuis le bord de la niche (0) vers la porte
     ax = fig.add_axes([0.01, 0.06, 0.36, 0.86])
