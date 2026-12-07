@@ -210,6 +210,9 @@ def page(Z, autonome):
             modele, n = re.subn(r'<script src="https://[^"]*/' + re.escape(lib) + r'"></script>', lambda m: "<script>" + code + "</script>", modele)
             if n != 1:
                 sys.exit(f"Page autonome : balise de {lib} introuvable dans le modèle de page")
+    if Z["zone"]["cle"] == "lavabo":   # panneau des options du lavabo : modele/zone_lavabo.py
+        import zone_lavabo
+        modele = zone_lavabo.injecter(modele)
     return modele.replace("/*__DONNEES__*/null", json.dumps(Z, ensure_ascii=False).replace("</", "<\\/"))
 
 
@@ -257,6 +260,9 @@ La zone est découpée dans la maquette complète : murs, sol et dalle sont coup
 def ecrire(cle, Z):
     dossier = BASE / "zones" / cle
     dossier.mkdir(parents=True, exist_ok=True)
+    if cle == "lavabo":   # constats propres à la zone (étagère, cloison au ras du plan…) : modele/zone_lavabo.py
+        import zone_lavabo
+        Z = zone_lavabo.ajuster(Z)
     (dossier / "scene.json").write_text(json.dumps(Z, ensure_ascii=False))
     (dossier / "index.html").write_text(page(Z, True))
     (dossier / "page.html").write_text(page(Z, False))
@@ -267,6 +273,8 @@ def ecrire(cle, Z):
         if src.exists():
             (dossier / "fiches").mkdir(exist_ok=True)
             shutil.copy(src, dossier / "fiches" / src.name)
+    if cle == "lavabo":   # fiche annotée pour la zone (98 entre murs, étagère à 180,5, bonde décalée)
+        shutil.copy(ICI / "zone_lavabo" / "fiche_lavabo.png", dossier / "fiches" / "lavabo.png")
     return dossier
 
 

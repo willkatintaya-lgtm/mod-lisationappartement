@@ -1,0 +1,13 @@
+  .lav-info { display: flex; flex-direction: column; gap: 4px; font-size: 13px; }
+  .lav-info b { font-family: var(--mono); font-weight: 500; }
+  .lav-info a { color: var(--cote); }
+  .lav-info .jet { color: var(--cote); }
+  .lav-info .dessous { color: var(--mesure); }
+  .lav-info .alerte { color: var(--alerte); font-weight: 500; }
+  #lav-recul { width: 120px; }
+  .lav-resume { font-size: 14px; }
+  .lav-choix { width: 100%; }
+  .lav-choix button { flex: 1; padding: 8px 6px; display: flex; flex-direction: column; align-items: center; gap: 2px; font-weight: 600; }
+  .lav-choix small { font-weight: 400; font-size: 11.5px; opacity: .85; }
+  .lav-options summary { cursor: pointer; font-size: 13px; color: var(--encre-2); }
+  .lav-options-corps, .lav-pile { display: flex; flex-direction: column; gap: 8px; margin-top: 8px; }

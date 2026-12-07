@@ -1,7 +1,7 @@
 Salle de bain, côté lavabo, isolé
 =================================
 
-Toute la partie de la salle de bain à droite du muret qui sépare la douche du lavabo (le muret compris, prolongé par une ligne droite jusqu'au mur de l'entrée) : lavabo et son meuble, miroir, réglette, placards hauts, mur de droite, radiateur, et le mur de l'entrée avec la porte entière.
+Toute la partie de la salle de bain à droite du muret qui sépare la douche du lavabo (le muret compris, prolongé par une ligne droite jusqu'au mur de l'entrée) : lavabo et son meuble, miroir, réglette, grande étagère, mur de droite, radiateur, et le mur de l'entrée avec la porte entière.
 
 Contenu de l'archive
   index.html     la maquette de la zone. Double-clic : elle s'ouvre dans le navigateur, sans connexion.
