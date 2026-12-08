@@ -16,6 +16,7 @@ import zones as Zs
 STRUCTURE = ("mur", "dalle", "sol", "debattement", "porte")   # jamais remplacés par une zone, sauf MURS_CORRIGES
 # Murs que la zone a corrigés : nom dans la maquette de départ → début du nom dans la zone
 ETIQUETTES = {"capot_ferme": "Capot du mini-four, table dessous", "rangement_haut": "Rangement haut"}   # noms courts, pour le plan
+MECANISMES = {"colonne_four": "capot"}   # familles d'options qui sont les états d'un même meuble : un bouton de mécanisme dans la page
 MURS_CORRIGES = {"lavabo": {"Muret douche (côté)": "Cloison douche (côté lavabo)"}}
 
 
@@ -63,7 +64,15 @@ def integrer(D, declarees):
             S = [o for o in S if not (o["cat"] == "mur" and o["nom"] == ancien)] + [dict(m, zone=cle)]
             murs[ancien] = m["poly"]
         # 3. Options encore ouvertes : groupes de la zone, clés préfixées pour rester uniques dans la scène complète
+        tranche = decl.get("tranche") or {}   # choix arrêtés depuis : {titre du groupe: clé de l'option retenue}
         for g in Z["zone"].get("options") or []:
+            if g["titre"] in tranche:   # plus une option : seuls les solides de l'option retenue restent, sans marquage
+                cles = {prefixe(c["cle"]) for c in g["choix"]}
+                retenue = prefixe(tranche[g["titre"]])
+                if retenue not in cles:
+                    raise SystemExit(f"Zone {cle} : option inconnue pour « {g['titre']} » : {tranche[g['titre']]}")
+                S = [({k: v for k, v in o.items() if k != "option"} if o.get("option") == retenue else o) for o in S if o.get("option") not in cles - {retenue}]
+                continue
             options.append(dict(g, zone=cle, defaut=prefixe(g["defaut"]), choix=[dict(c, cle=prefixe(c["cle"])) for c in g["choix"]]))
         ch = Z["zone"].get("chauffage")
         if ch:   # zone lavabo : l'option A est dans la scène de la zone, l'option B dans sa description
@@ -77,7 +86,8 @@ def integrer(D, declarees):
             porte = Z["zone"]["porte"]
         # 4. Rangements et meubles de projet de la zone (kitchenette) : mêmes cartes que les rangements de la maquette
         for u in Z.get("agencement") or []:
-            agencement.append(dict(u, zone=cle, **({"etiquette": ETIQUETTES[u["cle"]]} if u["cle"] in ETIQUETTES else {})))
+            agencement.append(dict(u, zone=cle, **({"etiquette": ETIQUETTES[u["cle"]]} if u["cle"] in ETIQUETTES else {}),
+                                   **({"mecanisme": MECANISMES[u["famille"]]} if u.get("famille") in MECANISMES else {})))
         # 5. Cotes du modèle : la zone ajoute, annote ou retire des cotes de ses sections
         dans_zone = {(p["section"], p["nom"]): p for p in Z["parametres"]}
         retirees = {k for k in depart if k[0] in z["sections"] and k[0] != "general" and k not in dans_zone}

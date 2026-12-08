@@ -6,6 +6,9 @@
 titre: "Maquette, entrée ouverte"
 sans_vantail: ["Porte pièce principale", "Porte SDB"]   # l'ouverture reste, le vantail est déposé
 mobilier_sans: ["rangement", "bureau2"]                 # meubles de la page « Lit-canapé hybride » retirés (bureau2 : la table de cuisine rabattable, remplacée par la table de la kitchenette)
+page:   # la page de la variante, une fois les choix validés (8 décembre 2026)
+  fige: [rangements, portes]   # validé : posé tel quel, plus de réglage dans la page (rangements à leur profondeur et dans l'option retenues, portes battantes)
+  sans: [lit_plafond, variantes, fiches, ecarts, cotes, zones_liste]   # blocs retirés de la page (les fiches et les cotes restent dans le dépôt)
 zones:   # zones isolées travaillées à part (modele/zones.py) : leurs choix sont reportés dans la maquette (modele/integrer_zones.py).
   # page : la page publiée de la zone ; ouvert : ce qui n'est pas encore tranché ou reste à mesurer. L'ordre compte : là où deux
   # zones se touchent (la cloison entre la douche et le lavabo), c'est la dernière qui a le dernier mot.
@@ -16,9 +19,8 @@ zones:   # zones isolées travaillées à part (modele/zones.py) : leurs choix s
       - "Avant fabrication : 8,4 cm d'air de chaque côté du four au lieu de 12, trajet du cordon"
   douche:
     page: "https://claude.ai/artifact/Ho7CWtSGKeuKcrjbZY86sK"
+    tranche: {Robinetterie: A, Tablettes: P}   # validé le 8 décembre 2026 : barre haute + douchette, tablettes sur le pan coupé
     ouvert:
-      - "Robinetterie : barre haute (A) ou colonne (B), pas encore choisi"
-      - "Tablettes : sur le pan coupé ou sur le muret bas, pas encore choisi"
       - "À mesurer : ouverture de la douche coin à coin (84,3 dans la maquette, « 50 » dicté), position des arrivées d'eau"
   lavabo:
     page: "https://claude.ai/artifact/6HQk9SoFJ4sxP4NPGsoNYS"

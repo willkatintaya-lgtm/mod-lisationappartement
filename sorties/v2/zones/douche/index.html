@@ -173,9 +173,13 @@
         <p class="sous">Pour chaque passage : une porte battante ordinaire, la porte pliante-pivotante, ou rien. Les passages et les butées se recalculent.</p>
         <div id="pli-liste"></div>
       </div>
+      <div class="bloc" id="bloc-meca" hidden>
+        <h3>Mécanismes</h3>
+        <div id="meca-boutons" style="display:flex;flex-direction:column;gap:6px"></div>
+      </div>
       <div class="bloc" id="bloc-zones" hidden>
-        <h3>Kitchenette, douche, lavabo</h3>
-        <p class="sous">Ces trois zones ont été travaillées à part ; ce qui y a été retenu est reporté ici. Là où le choix reste ouvert, la maquette montre une option : change-la ci-dessous.</p>
+        <h3 id="zones-titre">Kitchenette, douche, lavabo</h3>
+        <p class="sous" id="zones-texte">Ces trois zones ont été travaillées à part ; ce qui y a été retenu est reporté ici. Là où le choix reste ouvert, la maquette montre une option : change-la ci-dessous.</p>
         <div id="zones-options" style="display:flex;flex-direction:column;gap:6px"></div>
         <div id="zones-liste" style="display:flex;flex-direction:column;gap:8px"></div>
       </div>
@@ -186,8 +190,8 @@
         <span class="sous" id="lp-resultat"></span>
       </div>
       <div class="bloc">
-        <h3>Aménagement</h3>
-        <div class="groupe" role="group" aria-label="Variante d'aménagement">
+        <h3 id="amenagement-titre">Aménagement</h3>
+        <div class="groupe" role="group" aria-label="Variante d'aménagement" id="variantes">
           <button id="var-a" aria-pressed="true">Variante A</button>
           <button id="var-b" aria-pressed="false">Variante B</button>
           <button id="var-c" aria-pressed="false">Variante C</button>
@@ -195,7 +199,7 @@
         <span class="sous" id="sauvegarde">Chargement…</span>
         <div class="rang" style="flex-wrap:wrap"><button id="valider" class="principal">Valider ces choix</button><button id="revenir-valide" disabled>Revenir aux choix validés</button></div>
         <span class="sous" id="valide-etat">Aucun choix validé pour l'instant.</span>
-        <span class="sous">Valider garde ce qui est affiché comme référence : rangements (affichés ou non, profondeur, option), portes, options encore ouvertes, meubles posés.</span>
+        <span class="sous">Valider garde ce qui est affiché comme référence.</span>
       </div>
       <div class="bloc">
         <h3>Ajouter un meuble</h3>
@@ -273,12 +277,12 @@
     <div class="cadre defile"><a id="fiche-lien" href="fiches/lavabo.png" target="_blank" rel="noopener"><img id="fiche-image" src="fiches/lavabo.png" alt="Fiche cotée du lavabo"></a></div>
   </section>
 
-  <details>
+  <details id="details-ecarts">
     <summary>Là où le modèle s'écarte de tes mesures</summary>
     <div class="defile"><table id="controles"><thead><tr><th>Élément</th><th class="val">Modèle</th><th class="val">Mesuré</th><th class="val">Écart</th></tr></thead><tbody></tbody></table></div>
   </details>
 
-  <details>
+  <details id="details-cotes">
     <summary>Cotes utilisées par le modèle</summary>
     <div class="entete-table">
       <p class="sous" id="compte"></p>
@@ -4985,6 +4989,8 @@ function basculer(ids, fn) {
 // =================================================================== textes et tableaux
 // Zone isolée (modele/zones.py) : un morceau de l'appartement seul sur fond noir. Mêmes outils, sans ce qui tient à l'appartement entier.
 const Z = D.zone || null;
+// Page épurée (D.page, clé « page » de la variante) : fige = ce qui est validé et n'a plus de réglage ; sans = blocs retirés de la page.
+const FIGE = new Set((D.page || {}).fige || []), SANS = new Set((D.page || {}).sans || []);
 const total = D.pieces.reduce((s, p) => s + p.aire, 0);
 if (Z) { for (const t of Z.chiffres) $("chiffres").append(Object.assign(document.createElement("span"), { textContent: t })); }
 else $("chiffres").innerHTML = `<span><b>${fr(total)} m²</b> au sol</span><span><b>${fr(D.H)} cm</b> sous plafond</span>` +
@@ -5418,6 +5424,7 @@ for (const pt of (Z && Z.pointages) || []) {
   };
 }
 const BOUTONS_OPT = [];   // par groupe : [clé de l'option, bouton]
+const MAJ_MECA = [];      // boutons de mécanisme à remettre à jour quand un état enregistré est relu
 function poserOptions(liste) {   // remet les options d'une liste (une clé par groupe ; null : rien d'affiché ; absente : option par défaut)
   GRZ.forEach((g, i) => {
     const k = Array.isArray(liste) ? liste[i] : undefined;
@@ -5445,7 +5452,15 @@ function poserOptions(liste) {   // remet les options d'une liste (une clé par 
     if (!hote) { ancre.after(gr); ancre = gr; }
   });
 }
-if (!Z && D.zones) {   // maquette complète : les zones reportées, leur page et ce qui reste ouvert
+if (!Z && D.zones && SANS.has("zones_liste")) {   // page épurée : seulement ce qui reste à choisir, et un lien vers chaque zone
+  $("bloc-zones").hidden = false; $("zones-titre").textContent = GRZ.length ? "Encore à choisir" : "Pages des zones"; $("zones-texte").hidden = true;
+  const l = Object.assign(document.createElement("span"), { className: "sous", textContent: "Détail de chaque zone : " });
+  D.zones.filter(z => z.page && z.page.startsWith("https://")).forEach((z, i) => {
+    if (i) l.append(" · ");
+    l.append(Object.assign(document.createElement("a"), { textContent: z.titre.toLowerCase(), href: z.page, target: "_blank", rel: "noopener" }));
+  });
+  $("zones-liste").append(l);
+} else if (!Z && D.zones) {   // maquette complète : les zones reportées, leur page et ce qui reste ouvert
   $("bloc-zones").hidden = false;
   for (const z of D.zones) {
     const d = document.createElement("div"); d.style.cssText = "display:flex;flex-direction:column;gap:2px";
@@ -5456,9 +5471,22 @@ if (!Z && D.zones) {   // maquette complète : les zones reportées, leur page e
     $("zones-liste").append(d);
   }
 }
+{   // capot pliant du mini-four : deux états du même meuble
+  const capot = AG.filter(u => u.mecanisme === "capot"), ferme = capot.find(u => u.retenu !== false), ouvert = capot.find(u => u !== ferme);
+  if (!Z && ferme && ouvert) {
+    const b = Object.assign(document.createElement("button"), { id: "meca-capot" });
+    const maj = () => { b.textContent = ouvert.choisi ? "Refermer le capot du four" : "Ouvrir le capot du four (cuisson)"; b.setAttribute("aria-pressed", String(!!ouvert.choisi)); };
+    b.onclick = () => {
+      const o = !ouvert.choisi; ouvert.choisi = o; ferme.choisi = !o;
+      majPanneauAg(); construireAgencement(); majMobilier(); sauver(); maj();
+      $("selection").textContent = o ? "Cuisson : le capot est relevé contre le mur, rien au-dessus du four ; la table est ouverte à 89,5 cm." : "Capot fermé : il cache le mini-four ; la table est repliée contre le mur.";
+    };
+    $("meca-boutons").append(b); $("bloc-meca").hidden = false; MAJ_MECA.push(maj); maj();
+  }
+}
 if (PZ) {   // bouton d'ouverture de la porte de douche
   const b = Object.assign(document.createElement("button"), { textContent: "Ouvrir la porte de douche" }); b.setAttribute("aria-pressed", "false");
-  if (Z) $("cotes").after(b); else $("zones-options").append(b);
+  if (Z) $("cotes").after(b); else { $("meca-boutons").append(b); $("bloc-meca").hidden = false; }
   b.onclick = () => {
     PZ.cible = PZ.cible ? 0 : 1; b.setAttribute("aria-pressed", String(!!PZ.cible)); b.textContent = PZ.cible ? "Fermer la porte de douche" : "Ouvrir la porte de douche";
     $("selection").textContent = PZ.cible ? `Porte ouverte : les 2 volets de ${fr(PORTEZ.w)} cm se rangent dans la douche, contre le muret bas. Passage libre d'environ ${fr(PORTEZ.passage)} cm sur une ouverture de ${fr(PORTEZ.ouverture)} cm (cote de la maquette, à re-mesurer).`
@@ -5931,7 +5959,7 @@ function volumesLitMural(m) {
 }
 // Ancien lit fixe : on le remet une fois dans l'aménagement, là où il était, sous forme de meuble
 function migrerLitMural() {
-  if (Z) return;   // rien n'est posé d'office dans une zone
+  if (Z || D.page) return;   // rien n'est posé d'office dans une zone ni dans une page aux choix validés
   const cle = "lit-mural-migre-" + variante;
   try { if (localStorage.getItem(cle)) return; localStorage.setItem(cle, "1"); } catch (e) { return; }
   if (meubles.some(m => m.modele === "litmural")) return;
@@ -6200,17 +6228,17 @@ function lireRetenusLocal() { try { const t = localStorage.getItem(PREFIXE + "re
 function etatAg() { return Object.fromEntries(AG.map(u => [u.cle, { v: u.visible, p: u.p, c: u.choisi }]).concat(Object.entries(CHOIX).map(([cle, t]) => [cle, { t }]))); }
 function poserAg(e) {   // absent : tout est affiché, aux profondeurs proposées
   for (const u of AG) {
-    const d = e && e[u.cle];
-    u.visible = d ? d.v !== false : true;
-    u.p = d && u.reglable && isFinite(+d.p) ? Math.min(u.pmax, Math.max(u.pmin, Math.round(+d.p))) : u.prof;
-    u.choisi = u.famille ? !!(d && d.c === true) : true;
+    const d = e && e[u.cle], fige = FIGE.has("rangements") && !u.mecanisme;   // validé : posé tel quel, à sa profondeur et dans l'option retenues
+    u.visible = fige ? true : d ? d.v !== false : true;
+    u.p = !fige && d && u.reglable && isFinite(+d.p) ? Math.min(u.pmax, Math.max(u.pmin, Math.round(+d.p))) : u.prof;
+    u.choisi = u.famille ? (fige ? u.retenu !== false : !!(d && d.c === true)) : true;
   }
   for (const c of AG_CARTES) {   // une option et une seule par famille ; à défaut, celle proposée
     const ch = c.unites.filter(u => u.choisi);
     if (ch.length !== 1) c.unites.forEach(u => { u.choisi = u.retenu !== false; });
   }
-  for (const c of D.portes_choix || []) { const d = e && e[c.cle]; CHOIX[c.cle] = d && c.types.includes(d.t) ? d.t : c.retenue; }
-  majPanneauAg(); construireAgencement(); appliquerChoixPortes();
+  for (const c of D.portes_choix || []) { const d = e && e[c.cle]; CHOIX[c.cle] = !FIGE.has("portes") && d && c.types.includes(d.t) ? d.t : c.retenue; }
+  majPanneauAg(); construireAgencement(); appliquerChoixPortes(); MAJ_MECA.forEach(f => f());
 }
 function lireAgLocal() { try { return JSON.parse(localStorage.getItem(PREFIXE + "rangements-" + variante) || "null"); } catch (e) { return null; } }
 function sauver() {
@@ -6372,6 +6400,10 @@ if ((D.portes_choix || []).length) {
 if ((D.mobilier_sans || []).includes("rangement")) {
   $("mob-texte").textContent = "Armoire-lit et canapé, bureau et table de cuisine rabattables, table Levante. Repris de ta page « Lit-canapé hybride », à leurs cotes exactes. Le rangement mural est retiré : il reste le meuble télé, ci-dessous.";
   $("mob-ouvert-texte").textContent = "Bureaux ouverts";
+  if ((D.mobilier_sans || []).includes("bureau2")) {   // la table de cuisine rabattable est remplacée par celle de la kitchenette
+    $("mob-texte").textContent = "Armoire-lit et canapé, bureau rabattable côté fenêtre, table Levante : repris de ta page « Lit-canapé hybride », à leurs cotes exactes.";
+    $("mob-ouvert-texte").textContent = "Bureau ouvert";
+  }
 }
 
 // =================================================================== mobilier retenu
@@ -6723,7 +6755,13 @@ toile.addEventListener("dblclick", e => {   // double-clic sur une porte pliante
 });
 
 // =================================================================== démarrage
-couleurFond(); construireFixe(); nommerPieces(); cadrer(); vue3d(); charger(); majCoupeMob(); majMobilier(); chargerPliantes();
+couleurFond(); construireFixe(); nommerPieces(); cadrer(); vue3d(); charger(); majCoupeMob(); majMobilier(); if (!FIGE.has("portes")) chargerPliantes();
+{   // page épurée : ce qui est validé n'a plus de réglage, ce qui ne sert plus n'est plus affiché
+  const cacher = (cle, ...ids) => { if (SANS.has(cle) || FIGE.has(cle)) for (const id of ids) { const e = id.startsWith(".") ? document.querySelector(id) : $(id); if (e) e.hidden = true; } };
+  cacher("rangements", "bloc-agencement"); cacher("portes", "bloc-pliantes"); cacher("lit_plafond", "bloc-lit-plafond");
+  cacher("variantes", "variantes"); cacher("fiches", ".fiches"); cacher("ecarts", "details-ecarts"); cacher("cotes", "details-cotes");
+  if (SANS.has("variantes")) $("amenagement-titre").textContent = "Composition";
+}
 new ResizeObserver(cadrer).observe(toile);
 matchMedia("(prefers-color-scheme: dark)").addEventListener("change", couleurFond);
 new MutationObserver(couleurFond).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });

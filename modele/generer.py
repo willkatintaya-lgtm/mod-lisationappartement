@@ -969,7 +969,7 @@ def scene_3d(geo, table):
             "pieces": [{"nom": pc["nom"], "aire": pc["aire"], "label": pc["label"], "poly": pc["poly"]} for pc in geo["pieces"]],
             "mobilier": geo.get("mobilier")}
     if VARIANTE:
-        data.update(variante=VARIANTE, titre=geo["variante"].get("titre"), mobilier_sans=geo["variante"].get("mobilier_sans", []),
+        data.update(variante=VARIANTE, titre=geo["variante"].get("titre"), mobilier_sans=geo["variante"].get("mobilier_sans", []), page=geo["variante"].get("page"),
                     reperes=geo.get("reperes"), portes_pliantes=geo.get("pliantes", []), portes_choix=geo.get("portes_choix", []),
                     passages=[quad(m, o["pos"], o["pos"] + o["larg"]) for m in geo["murs"] for o in m["ouv"] if o["type"] == "passage"], agencement=[{k: v for k, v in u.items() if k != "solides"} for u in geo.get("agencement", [])])
     return data
