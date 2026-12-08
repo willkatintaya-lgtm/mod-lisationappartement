@@ -40,7 +40,7 @@ Emprise en plan et hauteurs, dans le repère de l'appartement.
 |---|---|---|---|---|
 | Mur long (kitchenette, SDB) | mur | 375 → 442 | 284 → 304 | 0 → 260 |
 | Cloison pièce / entrée | mur | 375 → 382 | 78 → 158.5 | 0 → 260 |
-| Cloison kitchenette / placard | mur | 375 → 442 | 158.5 → 165.5 | 0 → 260 |
+| Cloison kitchenette / placard | mur | 375 → 435 | 158.5 → 165.5 | 0 → 260 |
 | Cloison fond kitchenette | mur | 435 → 442 | 158.5 → 284 | 0 → 260 |
 | Réfrigérateur (sous la plaque) | mobilier | 378 → 435 | 165.5 → 224.45 | 0 → 86.6 |
 | Meuble sous évier | mobilier | 378 → 435 | 225.05 → 284 | 0 → 75 |

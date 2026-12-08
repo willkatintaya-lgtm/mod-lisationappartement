@@ -71,7 +71,6 @@ Emprise en plan et hauteurs, dans le repère de l'appartement.
 | Élément | Nature | x | y | z |
 |---|---|---|---|---|
 | Mur long (kitchenette, SDB) | mur | 435 → 559.213 | 284 → 304 | 0 → 260 |
-| Cloison kitchenette / placard | mur | 435 → 442 | 158.5 → 165.5 | 0 → 260 |
 | Cloison fond kitchenette | mur | 435 → 442 | 127 → 284 | 0 → 260 |
 | Muret douche (bas) | mur | 442 → 478 | 197 → 204 | 0 → 260 |
 | Muret douche (côté) | mur | 552.213 → 559.213 | 244 → 284 | 0 → 260 |
@@ -80,8 +79,17 @@ Emprise en plan et hauteurs, dans le repère de l'appartement.
 | Douche (paroi côté kitchenette) | mobilier | 442 → 443 | 204 → 284 | 0 → 260 |
 | Douche (paroi côté WC) | mobilier | 442 → 478 | 204 → 205 | 0 → 260 |
 | Douche (paroi côté lavabo) | mobilier | 551.213 → 552.213 | 244 → 262.787 | 0 → 260 |
-| WC (cuvette) | mobilier | 458 → 505 | 143.5 → 180.5 | 0 → 40 |
-| WC (réservoir) | mobilier | 442 → 458 | 142 → 182 | 0 → 78 |
+| WC (pied) | mobilier | 452 → 491 | 150.5 → 173.5 | 0 → 22 |
+| WC (pied, évasement) | mobilier | 449 → 498 | 147 → 177 | 22 → 33 |
+| WC (cuvette) | mobilier | 446 → 505 | 143.5 → 180.5 | 33 → 39.5 |
+| WC (intérieur de la cuvette) | cuve | 461.93 → 500.87 | 147.7 → 176.3 | 22 → 39.5 |
+| WC (eau) | mobilier | 470.4 → 484.4 | 157 → 167 | 24.5 → 24.8 |
+| WC (abattant) | mobilier | 455 → 505.6 | 143.1 → 180.9 | 39.5 → 41.6 |
+| WC (charnières de l'abattant) | mobilier | 453 → 456 | 153 → 171 | 39.5 → 42.2 |
+| WC (réservoir) | mobilier | 443.5 → 460.5 | 143 → 181 | 36 → 75 |
+| WC (couvercle du réservoir) | mobilier | 443.1 → 461.1 | 142.6 → 181.4 | 75 → 77 |
+| WC (bouton de chasse) | mobilier | 449.4 → 454.6 | 159.4 → 164.6 | 74.65 → 79.85 |
+| WC (arrivée d'eau) | mobilier | 444.5 → 447.5 | 181 → 183 | 40 → 48 |
 | Porte de douche (profilé côté muret bas) | mobilier | 477.288 → 480.912 | 202.68 → 206.507 | 0.8 → 200 |
 | Porte de douche (profilé côté lavabo) | mobilier | 549.301 → 552.925 | 241.493 → 245.32 | 0.8 → 200 |
 | Porte de douche (rail haut) | mobilier | 477.051 → 553.162 | 202.239 → 245.761 | 200 → 203 |
