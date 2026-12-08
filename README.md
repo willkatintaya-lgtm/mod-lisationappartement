@@ -223,18 +223,26 @@ ajout de meubles).
 - **Une étiquette sobre sur l'objet survolé ou visé** : son nom, puis « Manipuler » (double-clic ou touche `O`) et
   « Plus d'informations » (touche `I`). Les portes et la porte de douche n'ont pas de panneau : le double-clic ou `O` les ouvre
   et les ferme directement ; le chauffage de la salle de bain propose « Changer ».
-- **Manipuler** ouvre un panneau d'actions en toutes lettres, avec leurs chiffres (`1` à `9`) : pour l'armoire-lit, « Ranger le
-  canapé », « Déplier le canapé », « Déplier le lit », et « Déplacer le lit sur le rail » qui ouvre un second panneau (10 cm à
-  gauche, 10 cm à droite) ; pour la table basse, hauteurs et rallonges ; le meuble du four et la table de la kitchenette sont
+- **Manipuler** ouvre un panneau d'actions en toutes lettres et **fige la navigation** (on ne marche plus, la vue ne tourne
+  plus ; les mécanismes, eux, bougent). Flèches haut et bas pour déplacer le curseur, `Entrée` pour faire, ou le chiffre de la
+  ligne ; un point marque l'état en place. Pour l'armoire-lit : « Ranger le canapé », « Déplier le canapé », « Déplier le lit »,
+  « Déplacer le lit » (second panneau : 10 cm à gauche, 10 cm à droite). Le meuble du four et la table de la kitchenette sont
   deux objets distincts.
-- **Plus d'informations** ouvre une fenêtre en portrait qui bloque la maquette jusqu'à « Fermer ». Elle est vide pour l'instant.
+- **Plus d'informations** ouvre une fenêtre en portrait qui arrête la maquette. Elle est vide pour l'instant.
+- **Toutes les fenêtres se ferment par une petite croix encadrée** (ou `Échap`), qui remonte d'un niveau.
+- **`Échap` met en pause**, comme dans un jeu, aux couleurs de la barre d'outils : « Reprendre », « Informations ».
+  « Informations » ouvre une liste qui défile (flèches ou souris), chaque ligne ouvre son texte. La liste vient de
+  `page.informations` dans la variante (`[{titre, texte}]`) ; tant qu'elle n'y est pas, des lignes « X » sans texte.
+  Au doigt, le petit bouton pause à droite de la barre remplace `Échap`.
+- **La barre d'outils** ne porte plus que les vues, la mesure et la coupe des murs : la case « Noms » et le tiroir
+  « Composition » (ajout de meubles, meubles posés, validation) ont été retirés de cette page.
 - **Dans la visite à pied**, seuls les murs arrêtent le marcheur : on traverse les meubles et les portes fermées. La mesure
   n'y est pas proposée ; les flèches sont petites, en bas à gauche. Aucun message d'explication ne s'affiche en bas d'écran.
 - **La coupe des murs ne coupe que les murs** : le mobilier reste entier.
 - **L'éclairage calculé par Blender n'est pas chargé** (`lumiere_calculee` dans `page.sans`) tant qu'il date d'avant les
   couleurs du projet ; retirer ce mot de la liste après un nouveau calcul.
 - Le code est dans `modele/vue3d_modele.html`, section « interface logiciel » (`cibleSous`, `ficheDe`, `etiquetteDe`,
-  `ouvrirManip`, `ouvrirInfo`, `majHud`).
+  `ouvrirManip`, `ouvrirInfo`, `ouvrirPause`, `majHud`).
 
 ### Couleurs du projet
 
