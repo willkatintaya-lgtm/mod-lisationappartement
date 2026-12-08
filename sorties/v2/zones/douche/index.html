@@ -193,6 +193,9 @@
           <button id="var-c" aria-pressed="false">Variante C</button>
         </div>
         <span class="sous" id="sauvegarde">Chargement…</span>
+        <div class="rang" style="flex-wrap:wrap"><button id="valider" class="principal">Valider ces choix</button><button id="revenir-valide" disabled>Revenir aux choix validés</button></div>
+        <span class="sous" id="valide-etat">Aucun choix validé pour l'instant.</span>
+        <span class="sous">Valider garde ce qui est affiché comme référence : rangements (affichés ou non, profondeur, option), portes, options encore ouvertes, meubles posés.</span>
       </div>
       <div class="bloc">
         <h3>Ajouter un meuble</h3>
@@ -5414,6 +5417,16 @@ for (const pt of (Z && Z.pointages) || []) {
     $("selection").textContent = g.visible ? pt.texte : "Clique sur un élément pour l'identifier, ou attrape un meuble pour le déplacer.";
   };
 }
+const BOUTONS_OPT = [];   // par groupe : [clé de l'option, bouton]
+function poserOptions(liste) {   // remet les options d'une liste (une clé par groupe ; null : rien d'affiché ; absente : option par défaut)
+  GRZ.forEach((g, i) => {
+    const k = Array.isArray(liste) ? liste[i] : undefined;
+    OPTZ[i] = k === null || g.choix.some(c => c.cle === k) ? k : g.defaut;
+    (BOUTONS_OPT[i] || []).forEach(([cle, b]) => b.setAttribute("aria-pressed", String(cle === OPTZ[i])));
+    try { localStorage.setItem(CLE_OPT + (i || ""), OPTZ[i] || ""); } catch (e) {}
+  });
+  if (GRZ.length) { construireFixe(); if (!Z) montrerCuit(); }
+}
 {   // sélecteurs d'option : par groupe, un bouton par option, plus « Sans ». Zone : dans la barre ; maquette complète : dans le panneau
   let ancre = $("cotes");
   const hote = Z ? null : $("zones-options");
@@ -5427,7 +5440,7 @@ for (const pt of (Z && Z.pointages) || []) {
         try { localStorage.setItem(CLE_OPT + (i || ""), c.cle || ""); } catch (e) {}
         construireFixe(); if (!Z) montrerCuit(); $("selection").textContent = c.texte;
       };
-      gr.append(b);
+      gr.append(b); (BOUTONS_OPT[i] = BOUTONS_OPT[i] || []).push([c.cle, b]);
     }
     if (!hote) { ancre.after(gr); ancre = gr; }
   });
@@ -6223,11 +6236,44 @@ async function charger() {
     const d = doc.exists ? doc.data() : null;
     if (d && Array.isArray(d.meubles)) { meubles = assainir(d.meubles); }
     retenus = assainirRetenus(d ? d.retenus : null); if (d && d.agencement) poserAg(d.agencement); majMobilier();
+    let neuf = false; try { neuf = localStorage.getItem(cleLocale()) === null; } catch (e) {}
+    if (!d && neuf && valide) appliquerValide(valide);   // rien d'enregistré pour cette variante : on part des choix validés
     annoncer("Enregistré.");
   } catch (e) { annoncer("Enregistré sur cet appareil seulement."); }
   if (cible === variante) migrerLitMural();
 }
 basculer(["var-a", "var-b", "var-c"], i => { variante = "abc"[i]; charger(); });
+
+// =================================================================== choix validés
+// « Valider ces choix » garde ce qui est affiché comme référence : rangements (affichés, profondeur, option), type des portes,
+// options encore ouvertes des zones, meubles posés et mobilier sur mesure gardé. C'est le point de départ d'une variante où rien
+// n'est encore enregistré, et ce que « Revenir aux choix validés » remet en place. Écrit dans la base partagée de la page
+// (validations/…) quand elle existe : c'est là qu'on le relit pour le reporter dans la maquette (plan, IFC, Blender).
+let valide = null;
+const cleValide = PREFIXE + "choix-valides";
+function assainirValide(v) { return v && typeof v === "object" && Array.isArray(v.meubles) && isFinite(+v.date) ? v : null; }
+function majValide(suite) {
+  $("revenir-valide").disabled = !valide;
+  const d = valide ? new Date(+valide.date) : null;
+  $("valide-etat").textContent = (valide ? `Choix validés le ${d.toLocaleDateString("fr-FR", { day: "numeric", month: "long" })} à ${d.toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })}, depuis la variante ${String(valide.variante || "a").toUpperCase()}.`
+    : "Aucun choix validé pour l'instant.") + (suite ? " " + suite : "");
+}
+function appliquerValide(v) {
+  selection = null; selRetenu = null; meubles = assainir(v.meubles); retenus = assainirRetenus(v.retenus);
+  poserAg(v.agencement || null); poserOptions(v.options); majMobilier(); sauver();
+}
+async function validerChoix() {
+  valide = { meubles: JSON.parse(JSON.stringify(meubles)), retenus: retenus.slice(), agencement: etatAg(), options: OPTZ.slice(), variante, date: Date.now() };
+  try { localStorage.setItem(cleValide, JSON.stringify(valide)); } catch (e) {}
+  if (!base) { majValide("Gardés sur cet appareil seulement."); return; }
+  majValide("Enregistrement…");
+  try { await base.doc("validations/" + cleValide).set(valide); majValide("Enregistrés."); }
+  catch (e) { majValide("Gardés sur cet appareil seulement (l'enregistrement partagé a été refusé)."); }
+}
+$("valider").onclick = validerChoix;
+$("revenir-valide").onclick = () => { if (valide) { appliquerValide(valide); $("selection").textContent = "Choix validés remis en place."; } };
+try { valide = assainirValide(JSON.parse(localStorage.getItem(cleValide) || "null")); } catch (e) { valide = null; }
+majValide();
 
 // =================================================================== rangements du projet : panneau
 function majPanneauAg() {
@@ -6693,7 +6739,10 @@ let dernier = performance.now();
 (async () => {
   try { base = window.claude && window.claude.use ? await window.claude.use("db") : null; } catch (e) { base = null; }
   baseConnue = true;
-  if (base) charger(); else migrerLitMural();
+  if (base) {   // les choix validés partagés priment sur ceux gardés par cet appareil
+    try { const v = await base.doc("validations/" + cleValide).get(); if (v.exists && assainirValide(v.data())) { valide = v.data(); majValide(); } } catch (e) {}
+    charger();
+  } else migrerLitMural();
 })();
 </script>
 

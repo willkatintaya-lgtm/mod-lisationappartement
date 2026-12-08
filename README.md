@@ -195,6 +195,16 @@ Une incohérence reste ouverte à la frontière de deux zones : la porte de douc
 (ouverture de 84,3 cm, non confirmée), la zone lavabo dit que cette cloison fait 55 cm. La maquette garde les deux tels
 quels ; il faut mesurer la cloison et l'ouverture de la douche avant toute commande.
 
+## Valider des choix dans la page
+
+Dans le bloc « Aménagement », **Valider ces choix** garde ce qui est affiché comme référence : rangements (affichés ou non,
+profondeur, option), type des portes, options encore ouvertes des zones, meubles posés et mobilier sur mesure gardé.
+**Revenir aux choix validés** remet cet état en place, et une variante A, B ou C où rien n'est encore enregistré en part.
+
+L'état validé est écrit dans la base de la page publiée (document `validations/choix-valides` ; pour une zone,
+`validations/zone-CLE-choix-valides`) et, à défaut, dans le navigateur. C'est ce document qu'on relit pour reporter les
+choix dans la maquette elle-même (`modele/variantes/v2.yaml`, puis plan, IFC et Blender) : la page ne modifie pas les fichiers.
+
 ## Modifier le modèle
 
 1. Changer une valeur dans `modele/parametres.yaml`.
