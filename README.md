@@ -236,10 +236,11 @@ ajout de meubles).
   Au doigt, le petit bouton pause à droite de la barre remplace `Échap`.
 - **Lit déplié, l'armoire ne roule pas** (ni en la glissant, ni autrement). « Déplacer l'armoire » la referme d'abord
   (canapé rangé) et ne la redéplie pas.
-- **« Enregistrer les modes » (bouton temporaire)** pose trois boutons dans la vue : Salle à manger, Salon, Chambre. On en
-  choisit un, on règle la maquette, « ENREGISTRER » relève tout (mobilier, rangements, options, portes, coupe des murs, point
-  de vue) dans la base de la page, `configurations/salle-a-manger`, `salon`, `chambre` (`etatConfig`, `poserConfig`). Ces
-  relevés serviront à un bouton « Configuration » qui remettra chacune des trois en place.
+- **« Configuration »** (à droite de la barre) propose trois dispositions du mobilier : Salle à manger, Salon, Chambre
+  (`page.configurations` dans la variante, relevées dans la page le 8 décembre 2026). Le mobilier s'y rend par ses mécanismes :
+  si l'armoire doit rouler, elle se referme, roule, puis prend le mode demandé ; les portes se ferment, les murs reviennent
+  entiers. Un point marque la configuration en place. « Salon » est l'état de départ d'une page où rien n'est enregistré
+  (`configuration_defaut`). Le plan, l'IFC et Blender gardent les positions de base de `modele/mobilier_place.json`.
 - Les noms des pièces ne sont plus posés sur la maquette.
 - **La barre d'outils** ne porte plus que les vues, la mesure et la coupe des murs : la case « Noms » et le tiroir
   « Composition » (ajout de meubles, meubles posés, validation) ont été retirés de cette page.

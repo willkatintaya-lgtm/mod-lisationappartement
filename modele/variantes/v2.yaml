@@ -31,6 +31,16 @@ page:   # la page de la variante, une fois les choix validés (8 décembre 2026)
   interface: pro   # interface « logiciel » : maquette en plein écran, actions sur l'objet cliqué, touches dans la visite à pied
   reference: 2
   recalage: {tele: -2, bureau: -18, table: [-46, 6]}
+  # Les trois configurations relevées dans la page le 8 décembre 2026 (bouton temporaire « Enregistrer les modes », base de la
+  # page : configurations/salle-a-manger, salon, chambre). Le bouton « Configuration » les remet en place ; « salon » est l'état
+  # de départ d'une page où rien n'est encore enregistré. mobilier : même forme que l'état gardé par la page (etatMob) —
+  # slide : armoire, en cm depuis sa butée côté cuisine ; decBureau et table : écarts en cm depuis les positions de base (reference 2).
+  # Dans les trois : portes fermées, capot du four et table de la kitchenette fermés, murs entiers (coupe 260).
+  configuration_defaut: salon
+  configurations:
+    - {cle: salle-a-manger, nom: "Salle à manger", coupe: 260, mobilier: {mode: repas, slide: 133, libre: {dx: 0, dy: 0, rot: 0}, bureau: false, decBureau: 5, table: [-30, 37], tableH: 75, tableLen: 145, tableYaw: 180, meca: {capot: 0, table: 0}, ref: 2}}
+    - {cle: salon, nom: "Salon", coupe: 260, mobilier: {mode: salon, slide: 81, libre: {dx: -1, dy: 0, rot: 0}, bureau: false, decBureau: 5, table: [-3, 10], tableH: 36, tableLen: 95, tableYaw: 180, meca: {capot: 0, table: 0}, ref: 2}}
+    - {cle: chambre, nom: "Chambre", coupe: 260, mobilier: {mode: nuit, slide: 46, libre: {dx: 0, dy: 0, rot: 0}, bureau: false, decBureau: 5, table: [-142, 134], tableH: 36, tableLen: 95, tableYaw: 270, meca: {capot: 0, table: 0}, ref: 2}}
   avec: [mobilier_anime, capot_anime]   # capot du four et sa table rejoués d'après la page de la kitchenette (modele/mecanisme_capot.js) ; armoire-lit, canapé et bureau animés par le calcul de la page « Lit-canapé hybride » (modele/moteur_mobilier.js)
   # lumiere_calculee : l'éclairage Blender de la visite date d'avant les couleurs du projet ; à retirer de cette liste quand il sera recalculé
   sans: [lit_plafond, variantes, fiches, ecarts, cotes, zones_liste, lumiere_calculee]   # blocs retirés de la page (les fiches et les cotes restent dans le dépôt)

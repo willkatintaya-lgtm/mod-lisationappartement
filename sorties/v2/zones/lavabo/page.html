@@ -170,13 +170,6 @@
   #manip .croix, #info .croix, #pause .croix, .barre .croix { flex: 0 0 auto; width: 22px; height: 22px; padding: 0; display: inline-flex; align-items: center; justify-content: center; background: transparent; color: #e7ebee; border: 1px solid #56626e; border-radius: 4px; cursor: pointer; }
   #manip .croix:hover, #info .croix:hover, #pause .croix:hover, .barre .croix:hover { background: rgba(255, 255, 255, .16); }
   body.pro .barre #pro-pause { width: 26px; height: 26px; }
-  /* « Enregistrer les modes » (temporaire) : trois boutons discrets posés dans la vue */
-  #modes { position: absolute; left: 10px; top: 10px; z-index: 22; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; max-width: calc(100% - 20px); }
-  #modes button { background: rgba(26, 31, 36, .82); color: #e7ebee; border: 1px solid #36404a; border-radius: 4px; padding: 5px 10px; font: 500 12px var(--sans); cursor: pointer; }
-  #modes button[aria-pressed="true"] { background: #e7ebee; color: #14181c; border-color: #e7ebee; }
-  #modes button.fait::after { content: ""; display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: currentColor; margin-left: 7px; vertical-align: 1px; }
-  #modes .enr { letter-spacing: .08em; font-weight: 600; border-color: #e7ebee; }
-  #modes .note { font: 400 11px var(--sans); color: #ffffff; background: rgba(26, 31, 36, .82); padding: 4px 8px; border-radius: 4px; }
   /* menu pause (Échap) : comme un jeu, aux couleurs de la barre d'outils */
   #pause { position: fixed; inset: 0; z-index: 100; background: rgba(10, 12, 14, .74); display: flex; align-items: center; justify-content: center; animation: voile .18s ease; }
   #pause .pause-carte { width: min(340px, 88%); max-height: 86%; background: #1a1f24; color: #e7ebee; border: 1px solid #36404a; border-radius: 8px; box-shadow: 0 24px 60px rgba(0, 0, 0, .55); padding: 18px; display: flex; flex-direction: column; gap: 10px; animation: panneau .22s cubic-bezier(.2, .8, .2, 1); }
@@ -1744,7 +1737,9 @@ async function ecrire() {
 }
 async function charger() {
   selection = null; selRetenu = null; meubles = lireLocal(); retenus = lireRetenusLocal(); poserAg(lireAgLocal());
-  { let e = null; try { e = JSON.parse(localStorage.getItem(PREFIXE + "mobilier-" + variante) || "null"); } catch (err) {} poserMob(e); }
+  { let e = null; try { e = JSON.parse(localStorage.getItem(PREFIXE + "mobilier-" + variante) || "null"); } catch (err) {}
+    if (!e && D.page && D.page.configurations) { const c = D.page.configurations.find(k => k.cle === D.page.configuration_defaut); if (c) e = c.mobilier; }   // rien d'enregistré : la configuration de départ
+    poserMob(e); }
   majMobilier();
   if (!base) { annoncer("Enregistré sur cet appareil seulement."); if (baseConnue) migrerLitMural(); return; }
   const cible = variante; annoncer("Chargement…");
@@ -2125,11 +2120,12 @@ function majRail() {
   ["salon", "repas", "nuit"].forEach(m => $("mob-" + m).setAttribute("aria-pressed", String(m === MOB.mode)));
 }
 function modeAnim(m) {   // comme setMode() de la page d'origine : le mode fixe la cible, l'enchaînement fait le reste
-  MOB.mode = m; MOT.freeT = { dx: 0, dy: 0, rot: 0 };
+  MOB.mode = m; MOT.freeT = { dx: 0, dy: 0, rot: 0 }; ANIM.suite = null;
   MOT.tg = { ...MOT.MODES(MOT.derive(MOT.p))[m], slide: MOT.tg.slide || 0, bench: MOT.tg.bench }; majRail();
 }
 function glisserRail(v, ranger) {   // lit déplié : l'armoire ne bouge pas ; avec ranger, elle se referme d'abord (canapé rangé) et ne se redéplie pas
   if (MOB.mode === "nuit") { if (!ranger) { majRail(); return; } modeAnim("repas"); }
+  ANIM.suite = null;
   MOT.tg = { ...MOT.tg, slide: Math.max(0, Math.min(D.moteur.rail.course, v)) }; majRail();
 }
 function animerMobilier(dt) {
@@ -2141,7 +2137,7 @@ function animerMobilier(dt) {
   const tb = animerTable(dt); if (tb) bouge = true;
   if (bouge || ANIM.sale) { ANIM.sale = false; poserAnim(); }
   if (bouge) { ANIM.bouge = true; ANIM.verrou = ""; if (gAnim.visible === false) montrerCuit(); $("mob-etat").textContent = msg || (tb ? "La table Levante se règle" : db > 0 ? "L'abattant du bureau s'ouvre" : "L'abattant du bureau se referme"); }
-  else if (ANIM.bouge) { ANIM.bouge = false; finAnim(); }
+  else if (ANIM.bouge) { ANIM.bouge = false; finAnim(); if (ANIM.suite) { const f = ANIM.suite; ANIM.suite = null; f(); } }
   else if (msg && msg !== ANIM.verrou) { ANIM.verrou = msg; $("mob-etat").textContent = msg; }   // verrou : l'enchaînement attend
 }
 function finAnim() {   // tout est arrivé : collisions, texte et enregistrement
@@ -2559,6 +2555,7 @@ function cibleSous(dmax) {   // l'objet sous le rayon courant, classé par natur
 function ficheDe(c) {
   if (!c) return null;
   const clic = id => () => $(id).click();
+  if (c.type === "config") return { titre: "Configuration", actions: CONFIGS.map(k => ({ t: k.nom, actif: configEnPlace(k), f: () => { appliquerConfig(k); setTimeout(fermerManip, 0); } })) };
   if (c.type === "porte") { const p = c.porte; return { titre: p.o.nom, direct: { t: p.cible ? "Fermer" : "Ouvrir", f: () => basculerPorte(p) } }; }
   if (c.type === "douche") return { titre: "Porte de douche", direct: { t: PZ.cible ? "Fermer" : "Ouvrir", f: () => PZ.bouton.click() } };
   if (c.type === "option") { const g = GRZ[c.groupe], i = c.groupe, cles = g.choix.map(x => x.cle), suivant = cles[(cles.indexOf(OPTZ[i]) + 1) % cles.length];
@@ -2635,7 +2632,8 @@ function ouvrirManip(c, x, y, sous, sel) {
   const actions = S.actions.map((a, k) => ({ ...a, f: a.sous ? () => { if (a.avant) a.avant(); ouvrirManip(c, x, y, a.sous.titre, 0); } : () => { a.f(); setTimeout(() => { if (UI.manip && UI.manip.c === c) ouvrirManip(c, x, y, sous, k); }, 40); } }));
   const boutons = actions.map((a, k) => { const b = document.createElement("button"); b.innerHTML = "<kbd>" + (k + 1) + "</kbd>"; b.append(a.t); if (a.actif !== undefined) b.setAttribute("aria-pressed", String(!!a.actif)); b.onclick = a.f; b.onpointerenter = () => choisirManip(k); el.append(b); return b; });
   const hote = document.querySelector(".vue"), r = hote.getBoundingClientRect(); hote.append(el);
-  if (interieur) { el.style.left = "50%"; el.style.bottom = "18px"; el.style.transform = "translateX(-50%)"; }
+  if (c.type === "config") { el.style.right = "10px"; el.style.top = "10px"; }
+  else if (interieur) { el.style.left = "50%"; el.style.bottom = "18px"; el.style.transform = "translateX(-50%)"; }
   else { el.style.left = Math.max(8, Math.min(r.width - el.offsetWidth - 8, x - r.left + 16)) + "px"; el.style.top = Math.max(8, Math.min(r.height - el.offsetHeight - 8, y - r.top - 10)) + "px"; }
   UI.manip = { c, x, y, sous, el, actions, boutons, retour, sel: 0 }; choisirManip(Math.min(sel || 0, actions.length - 1)); majGel();
 }
@@ -2725,56 +2723,29 @@ function toucheObjet(e) {   // O, I, flèches, Entrée, chiffres, Échap : vrai 
 }
 function actionPrincipaleVisee() {}   // clic pendant la visite, souris capturée : rien ; le double-clic ou O agit
 const toucheVisite = toucheObjet;
-// --- « Enregistrer les modes » (temporaire) : relever trois configurations — Salle à manger, Salon, Chambre.
-// Chaque relevé garde tout ce qui se règle dans la page (mobilier, rangements, options, portes, coupe des murs, point de vue) ;
-// il est écrit dans la base partagée de la page (configurations/<mode>) pour être reporté ensuite comme configuration par défaut.
-const MODES_CFG = [["salle-a-manger", "Salle à manger"], ["salon", "Salon"], ["chambre", "Chambre"]];
-const CFG = { el: null, choisi: null, faits: {}, enr: null, note: null };
-function etatConfig() {
-  return { mobilier: etatMob(), agencement: etatAg(), options: OPTZ.slice(), meubles: JSON.parse(JSON.stringify(meubles)),
-    coupe: interieur ? coupeAvant : +$("coupe").value, vue: interieur ? "visite" : camera === ortho ? "dessus" : "3d",
-    camera: { position: camera.position.toArray().map(v => +v.toFixed(3)), cible: controle.target.toArray().map(v => +v.toFixed(3)), zoom: +camera.zoom.toFixed(3) },
-    visite: { x: Math.round(visite.x), y: Math.round(visite.y), cap: +visite.cap.toFixed(3), tete: +visite.tete.toFixed(3) },
-    portes: Object.fromEntries(PORTES.concat(PLIANTES).map(q => [q.o.nom, q.cible ? 1 : 0])), douche: PZ ? (PZ.cible ? 1 : 0) : null, date: Date.now() };
+// --- « Configuration » : trois dispositions du mobilier relevées dans la page (page.configurations de la variante) ; on y revient d'un clic.
+// Le mobilier y va par ses mécanismes : si l'armoire doit rouler, elle se referme d'abord, roule, puis prend le mode demandé.
+const CONFIGS = (D.page && D.page.configurations) || [];
+function configEnPlace(c) {
+  if (!ANIM) return false;
+  const e = etatMob(), m = c.mobilier;
+  return e.mode === m.mode && Math.abs(e.slide - m.slide) < 0.5 && e.table[0] === m.table[0] && e.table[1] === m.table[1] && e.tableH === m.tableH && e.tableLen === m.tableLen && e.tableYaw === m.tableYaw
+    && e.decBureau === m.decBureau && !e.bureau === !m.bureau && ["dx", "dy", "rot"].every(k => Math.abs((e.libre[k] || 0) - (m.libre[k] || 0)) < 0.5);
 }
-function poserConfig(c) {   // remet un relevé en place (pas le point de vue)
-  if (!c || typeof c !== "object") return;
-  selection = null; selRetenu = null; if (Array.isArray(c.meubles)) meubles = assainir(c.meubles);
-  poserAg(c.agencement || null); poserOptions(c.options); poserMob(c.mobilier); majMobilier();
-  for (const q of PORTES.concat(PLIANTES)) { const o = c.portes && c.portes[q.o.nom]; if ((!!o) !== (!!q.cible)) basculerPorte(q); }
-  if (PZ && c.douche !== null && c.douche !== undefined && (!!c.douche) !== (!!PZ.cible)) PZ.bouton.click();
+function appliquerConfig(c) {
+  const m = c.mobilier;
+  for (const q of PORTES.concat(PLIANTES)) if (q.cible) basculerPorte(q);   // portes fermées
+  if (PZ && PZ.cible) PZ.bouton.click();
   if (isFinite(+c.coupe)) { if (interieur) coupeAvant = +c.coupe; else { $("coupe").value = +c.coupe; $("coupe").dispatchEvent(new Event("input")); } }
-  if (ANIM && ANIM.pret) { poserAnim(); finAnim(); } else sauver();
-}
-async function lireConfig(cle) {
-  let c = null; try { c = JSON.parse(localStorage.getItem(PREFIXE + "config-" + cle) || "null"); } catch (e) {}
-  if (base) try { const d = await base.doc("configurations/" + PREFIXE + cle).get(); if (d.exists) c = d.data(); } catch (e) {}
-  return c;
-}
-async function enregistrerConfig() {
-  const cle = CFG.choisi; if (!cle) return;
-  const c = etatConfig(); CFG.enr.textContent = "Enregistrement…";
-  try { localStorage.setItem(PREFIXE + "config-" + cle, JSON.stringify(c)); } catch (e) {}
-  let partage = false; if (base) try { await base.doc("configurations/" + PREFIXE + cle).set(c); partage = true; } catch (e) {}
-  CFG.faits[cle] = true; dessinerModes(); CFG.enr.textContent = "Enregistré";
-  CFG.note.textContent = partage ? "" : "Gardé sur cet appareil seulement"; CFG.note.hidden = partage;
-}
-function dessinerModes() {
-  const el = CFG.el; el.innerHTML = "";
-  for (const [cle, nom] of MODES_CFG) {
-    const b = Object.assign(document.createElement("button"), { textContent: nom }); b.setAttribute("aria-pressed", String(CFG.choisi === cle)); if (CFG.faits[cle]) b.classList.add("fait");
-    b.onclick = () => { CFG.choisi = CFG.choisi === cle ? null : cle; dessinerModes(); }; el.append(b);
-    if (CFG.choisi !== cle) continue;
-    CFG.enr = Object.assign(document.createElement("button"), { className: "enr", textContent: "ENREGISTRER" }); CFG.enr.onclick = enregistrerConfig; el.append(CFG.enr);
-    if (CFG.faits[cle]) { const v = Object.assign(document.createElement("button"), { textContent: "Revoir", title: "Remettre en place ce qui a été enregistré pour ce mode" }); v.onclick = async () => poserConfig(await lireConfig(cle)); el.append(v); }
-  }
-  CFG.note = Object.assign(document.createElement("span"), { className: "note", hidden: true }); el.append(CFG.note);
-}
-async function basculerModes(bouton) {
-  if (CFG.el) { CFG.el.remove(); CFG.el = null; CFG.choisi = null; bouton.setAttribute("aria-pressed", "false"); return; }
-  CFG.el = Object.assign(document.createElement("div"), { id: "modes" }); document.querySelector(".vue").append(CFG.el); bouton.setAttribute("aria-pressed", "true"); dessinerModes();
-  for (const [cle] of MODES_CFG) if (await lireConfig(cle)) CFG.faits[cle] = true;
-  if (CFG.el) dessinerModes();
+  if (MECA && m.meca) for (const k of ["capot", "table"]) if (!!MECA.cible[k] !== !!m.meca[k]) $("meca-" + k).click();
+  if (!ANIM || !ANIM.pret) return;
+  ANIM.decBureau = m.decBureau; if (!!ANIM.bureauCible !== !!m.bureau) $("mob-ouvert").click();
+  ANIM.table = m.table.slice(); Object.assign(TABLE, { H: m.tableH, len: m.tableLen, yaw: m.tableYaw }); ANIM.sale = true;
+  const M = MOT.MODES(MOT.derive(MOT.p));
+  const fin = () => { MOB.mode = m.mode; MOT.freeT = { dx: 0, dy: 0, rot: 0, ...m.libre }; MOT.tg = { ...M[m.mode], slide: m.slide, bench: MOT.tg.bench }; majRail(); };
+  if (Math.abs((MOT.st.slide || 0) - m.slide) > 0.01) { MOB.mode = "repas"; MOT.freeT = { dx: 0, dy: 0, rot: 0 }; MOT.tg = { ...M.repas, slide: m.slide, bench: MOT.tg.bench }; majRail(); ANIM.suite = fin; }
+  else { ANIM.suite = null; fin(); }
+  setTimeout(() => { if (ANIM && !ANIM.bouge) finAnim(); }, 80);   // rien n'a bougé (seule la table a changé de place) : on enregistre quand même
 }
 function ouvrirCtx(c, x, y) { fermerManip(); etiquetteDe(c, "epingle", x, y); }   // clic ou toucher : l'étiquette reste, ses lignes se cliquent
 function fermerCtx() { fermerManip(); cacherEtiquette(); }
@@ -2783,9 +2754,10 @@ if (PRO) {
   const barre = document.querySelector(".barre");
   barre.prepend(Object.assign(document.createElement("span"), { id: "pro-titre", textContent: D.titre || "Maquette" }));
   const b = Object.assign(croix(() => ouvrirPause(), "Pause (Échap)"), { id: "pro-pause", innerHTML: ICONE_PAUSE, title: "Pause (Échap)" });   // au doigt, pas de touche Échap
-  const bm = Object.assign(document.createElement("button"), { id: "pro-modes", className: "pousse", textContent: "Enregistrer les modes" }); bm.setAttribute("aria-pressed", "false"); bm.onclick = () => basculerModes(bm);   // temporaire
-  barre.append(bm, b);
-  toile.addEventListener("pointerdown", () => { if (CFG.enr && CFG.enr.textContent === "Enregistré") CFG.enr.textContent = "ENREGISTRER"; });
+  const bc = Object.assign(document.createElement("button"), { id: "pro-config", className: "pousse", textContent: "Configuration" });
+  bc.onclick = () => { if (UI.manip && UI.manip.c.type === "config") fermerManip(); else ouvrirManip({ type: "config", cle: "config" }, 0, 0); };
+  if (CONFIGS.length) barre.append(bc); else b.classList.add("pousse");
+  barre.append(b);
   for (const id of ["bloc-mobilier", "bloc-meca"]) $(id).style.display = "none";   // devenus des actions sur l'objet ; leurs boutons servent encore au code
   $("equipements").parentNode.hidden = true; $("etiquettes").parentNode.hidden = true; $("cotes").hidden = true;
   // messages : seulement la mesure en cours et les verrous des mécanismes, quelques secondes ; plus de commentaire des mouvements
