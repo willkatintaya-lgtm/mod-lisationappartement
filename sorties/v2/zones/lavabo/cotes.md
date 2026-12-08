@@ -20,10 +20,7 @@ Unité : cm. Origine : **mesure** = relevé sur place ; **deduit** = calculé d'
 | salle_de_bain | muret_cote_longueur | 40 | mesure | Modélisée à 55 : la cloison arrive au bord du plan (constat). Les 40 relevés mesurent sans doute autre chose |
 | salle_de_bain | mur_lavabo | 98 | mesure | Du muret jusqu'au mur de droite. Gardé pour la largeur du plan (relevé 99) : le plan va de mur à mur |
 | salle_de_bain | mur_droit | 153 | mesure | Le modèle donne 157 (80 + 7 + 70) : 4 cm d'écart non résolu |
-| salle_de_bain | radiateur_largeur | 50 | mesure |  |
-| salle_de_bain | radiateur_hauteur | 45 | proxy | Ancien radiateur, remplacé dans la zone par l'option A ou B. Radiateur horizontal bas (vu sur la vidéo, non mesuré) : taille moyenne supposée |
-| salle_de_bain | radiateur_bas | 12 | proxy | Ancien radiateur, remplacé dans la zone par l'option A ou B. Sol → bas du radiateur, supposé |
-| salle_de_bain | radiateur_epaisseur | 8 | proxy | Ancien radiateur, remplacé dans la zone par l'option A ou B. Saillie depuis le mur, supposée |
+| salle_de_bain | radiateur_largeur | 50 | mesure | Ancien radiateur (largeur mesurée), remplacé dans la zone par l'option A ou B |
 | salle_de_bain | flobain_largeur | 50 | projet | Option A, Noirot Flobain II 750 W : catalogue Noirot 2026 |
 | salle_de_bain | flobain_hauteur | 140 | projet | Catalogue Noirot 2026 (1400 mm) |
 | salle_de_bain | flobain_epaisseur | 8.6 | projet | Installé au mur avec ses pattes (catalogue) |

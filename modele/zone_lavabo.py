@@ -287,11 +287,12 @@ def chauffage(Z):
                        f"bas à {MILLA['bas']:g} cm (minimum de la notice). Il avance de 12,5 cm dans le passage.",
               "prix": "≈ 170 € (Bestherm)"},
     }
+    # L'ancien radiateur disparaît dans les deux options : on ne garde que sa largeur mesurée (50), pour mémoire.
+    # (Ainsi la zone ne dépend pas de la version de ses cotes dans la maquette complète.)
     P = Z["parametres"]
-    i = next(k for k, p in enumerate(P) if p["nom"] == "radiateur_epaisseur")
-    for k in ("radiateur_hauteur", "radiateur_bas", "radiateur_epaisseur"):
-        j = next(n for n, p in enumerate(P) if p["nom"] == k)
-        P[j]["note"] = "Ancien radiateur, remplacé dans la zone par l'option A ou B. " + P[j]["note"]
+    P[:] = [p for p in P if p["nom"] not in ("radiateur_hauteur", "radiateur_bas", "radiateur_epaisseur")]
+    i = next(k for k, p in enumerate(P) if p["nom"] == "radiateur_largeur")
+    P[i]["note"] = "Ancien radiateur (largeur mesurée), remplacé dans la zone par l'option A ou B"
     for k, (nom, val, origine, note) in enumerate([
         ("flobain_largeur", 50, "projet", "Option A, Noirot Flobain II 750 W : catalogue Noirot 2026"),
         ("flobain_hauteur", 140, "projet", "Catalogue Noirot 2026 (1400 mm)"),
