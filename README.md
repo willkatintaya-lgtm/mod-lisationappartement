@@ -234,6 +234,13 @@ ajout de meubles).
   « Informations » ouvre une liste qui défile (flèches ou souris), chaque ligne ouvre son texte. La liste vient de
   `page.informations` dans la variante (`[{titre, texte}]`) ; tant qu'elle n'y est pas, des lignes « X » sans texte.
   Au doigt, le petit bouton pause à droite de la barre remplace `Échap`.
+- **Lit déplié, l'armoire ne roule pas** (ni en la glissant, ni autrement). « Déplacer l'armoire » la referme d'abord
+  (canapé rangé) et ne la redéplie pas.
+- **« Enregistrer les modes » (bouton temporaire)** pose trois boutons dans la vue : Salle à manger, Salon, Chambre. On en
+  choisit un, on règle la maquette, « ENREGISTRER » relève tout (mobilier, rangements, options, portes, coupe des murs, point
+  de vue) dans la base de la page, `configurations/salle-a-manger`, `salon`, `chambre` (`etatConfig`, `poserConfig`). Ces
+  relevés serviront à un bouton « Configuration » qui remettra chacune des trois en place.
+- Les noms des pièces ne sont plus posés sur la maquette.
 - **La barre d'outils** ne porte plus que les vues, la mesure et la coupe des murs : la case « Noms » et le tiroir
   « Composition » (ajout de meubles, meubles posés, validation) ont été retirés de cette page.
 - **Dans la visite à pied**, seuls les murs arrêtent le marcheur : on traverse les meubles et les portes fermées. La mesure
