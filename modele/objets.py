@@ -1,28 +1,55 @@
 """Objets 3D fournis par le propriétaire (dossier objets/) : chaque glTF (.gltf + .bin + images) est réuni en un seul fichier
 JSON, lisible par la page (GLTFLoader) sans autre requête. Les reliefs (normalTexture) sont retirés : ils pèsent lourd pour un grain léger.
 
+Les images sont rangées dans le tampon binaire (bufferView), comme dans les autres modèles de la page : une image donnée en
+adresse « data: » n'est pas chargée par la page publiée (elle y est refusée), et tout le modèle manque alors.
+
 Les fichiers de objets/ viennent d'archives reçues : ils sont lus comme des données, jamais exécutés (les scripts de Source/ sont gardés pour mémoire)."""
 import base64
 import json
 from pathlib import Path
 
 RACINE = Path(__file__).resolve().parent.parent / "objets"
-TYPES = {".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".png": "image/png", ".bin": "application/octet-stream"}
+TYPES = {".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".png": "image/png"}
 
 
 def embarquer(source, sortie):
     """source : chemin du .gltf sous objets/ ; sortie : fichier JSON à écrire."""
     src = RACINE / source
     g = json.loads(src.read_text())
-    uri = lambda nom: "data:%s;base64,%s" % (TYPES[Path(nom).suffix.lower()], base64.b64encode((src.parent / Path(nom).name).read_bytes()).decode())
+    assert len(g.get("buffers", [])) == 1, "un seul tampon attendu"
+    tampon = bytearray((src.parent / Path(g["buffers"][0]["uri"]).name).read_bytes())
     for m in g.get("materials", []):
         m.pop("normalTexture", None)
-    utiles = {t["source"] for t in (g["textures"][m["pbrMetallicRoughness"]["baseColorTexture"]["index"]] for m in g.get("materials", []) if "baseColorTexture" in m.get("pbrMetallicRoughness", {}))}
-    for i, im in enumerate(g.get("images", [])):
-        # une image qui ne sert plus garde une place (les numéros ne bougent pas) mais ne pèse rien : un pixel
-        im["uri"] = uri(im["uri"]) if i in utiles else "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=="
-    for b in g.get("buffers", []):
-        b["uri"] = uri(b["uri"])
+    # textures encore utilisées (couleur) : elles seules sont gardées, renumérotées
+    gardees = []
+    for m in g.get("materials", []):
+        t = m.get("pbrMetallicRoughness", {}).get("baseColorTexture")
+        if t:
+            if t["index"] not in gardees:
+                gardees.append(t["index"])
+            t["index"] = gardees.index(t["index"])
+    textures, images = [], []
+    for i in gardees:
+        t = dict(g["textures"][i]); im = g["images"][t["source"]]
+        nom = Path(im["uri"]).name
+        while len(tampon) % 4:
+            tampon.append(0)
+        octets = (src.parent / nom).read_bytes()
+        g["bufferViews"].append({"buffer": 0, "byteOffset": len(tampon), "byteLength": len(octets)})
+        tampon.extend(octets)
+        images.append({"name": im.get("name", nom), "mimeType": TYPES[Path(nom).suffix.lower()], "bufferView": len(g["bufferViews"]) - 1})
+        t["source"] = len(images) - 1; textures.append(t)
+    for cle, v in (("textures", textures), ("images", images)):
+        if v:
+            g[cle] = v
+        else:
+            g.pop(cle, None)
+    if not textures:
+        g.pop("samplers", None)
+    while len(tampon) % 4:
+        tampon.append(0)
+    g["buffers"] = [{"byteLength": len(tampon), "uri": "data:application/octet-stream;base64," + base64.b64encode(bytes(tampon)).decode()}]
     sortie.parent.mkdir(parents=True, exist_ok=True)
     sortie.write_text(json.dumps(g, separators=(",", ":")))
     return sortie
