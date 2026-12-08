@@ -79,3 +79,9 @@ Point à vérifier : le caisson de la plaque (4,4 sous le plan, jusqu'à 85,1) d
 Remplace la table nue (demande du propriétaire). Étude : `references/plaid_roule.html` (reçue). Plateau 60 × 58 × 2,9 aux angles
 rayon 10, feutre de laine 3 mm bleu nuit débordant de 0,5, bande de cuir vissée, 2 sangles à pression, jonc Ø 1, languette ; consoles
 à 36 cm d'entraxe. Dans la 3D de `kitchenette.html` (fonction `tablePlaid`, roulé table ouverte, déroulé table repliée) et dans Blender.
+
+## 7. Caisson réduit et centré (08/12)
+
+Caisson du four 66,6 cm (74 − 10 %) au lieu de 74, centré sur le petit mur (axe x_page = 5,25, soit y = 122), table centrée dessous :
+≈ 10 cm de mur libre de chaque côté. À la demande du propriétaire, ni le trajet du cordon ni l'air autour du four n'ont été revus
+(8,4 cm de chaque côté du four au lieu de 12).

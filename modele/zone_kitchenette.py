@@ -138,7 +138,7 @@ def encastre(z):
 # ------------------------------------------------------------------ capot pliant (option retenue avec une autre session, page « Mur de la kitchenette »)
 # Repère de cette page : x le long du mur (kitchenette à gauche), y vers le haut, z depuis le mur. Ici : y = 127,25 − x, X = 375 − z.
 # Repris tel quel : version A (sans rallonge), avec panneau mural. Four Moulinex Optimo 19 L : 46,2 × 27,9 × 31,8 (fiche produit).
-CP = dict(bx0=-38.0, bw=74.0, y0=143.0, h=32.0, prof=45.0, panneau=(2.0, 3.8, 36.0, 211.5), table=(60.0, 58.0, 2.6), four=(46.2, 27.9, 31.8, 8.2))
+CP = dict(bx0=5.25 - 33.3, bw=66.6, y0=143.0, h=32.0, prof=45.0, panneau=(2.0, 3.8, 36.0, 211.5), table=(60.0, 58.0, 2.6), four=(46.2, 27.9, 31.8, 8.2))
 yy = lambda x: 127.25 - x
 XX = lambda zz: X_MUR - zz
 
@@ -297,6 +297,15 @@ def page_fusionnee(Z, cuve):
     assert p.count(cle) == 1
     p = p.replace(cle, ligne + cle)
     p = p.replace("<title>Mur de la kitchenette</title>", "<title>Kitchenette</title>")
+    # caisson du four réduit de 10 % (66,6 au lieu de 74) et centré sur le petit mur, table centrée dessous (demande du 08/12)
+    cle = "BX0=PX0,BX1=PX0+74,BC=(BX0+BX1)/2,BW=74;"
+    assert p.count(cle) == 1
+    p = p.replace(cle, "BW=66.6,BX0=CX-BW/2,BX1=CX+BW/2,BC=CX;")
+    for a_, b_ in (("74 × 45 cm, collé à gauche", "66,6 × 45 cm, centré sur le petit mur"), ("74 cm de large, collé à gauche, dans la continuité des meubles hauts",
+                   "66,6 cm de large (74 réduit de 10 %), centré sur le petit mur, table centrée dessous"), ("74 × 45 cm, de", "66,6 × 45 cm, de"),
+                   ("≈ 13 cm, côté porte", "≈ 10 cm de chaque côté"), ("Mur libre à droite", "Mur libre"),
+                   ("= 73,8 → caisson de 74 cm.", "= 73,8 → caisson de 74 cm ; ramené à 66,6 cm (− 10 %) à la demande, sans revoir l'air autour du four.")):
+        p = p.replace(a_, b_)
     # rendus Blender (rendu_blender.py --zone kitchenette, puis --option capot_cuisson), en JPEG pour la page
     from PIL import Image
     rendus = [("plan_travail", "Plan de travail : évier Stylo, robinet Grohe Minta, plaque Electrolux LIT30230C"), ("ensemble", "Vue d'ensemble · capot fermé"), ("ensemble_cuisson", "Vue d'ensemble · cuisson, table ouverte"),
@@ -367,8 +376,8 @@ def main():
         u["o"], u["lg"], u["prof"] = [X_MUR, PL_Y0], PL_Y1 - PL_Y0, 1
     couper_cloison(Z, [("encastre_haut", zc1, zc1 + NICHE_H), ("encastre_bas", zc2, zc2 + NICHE_H)])
     ucf, bcf = unite("capot_ferme", "Colonne du mini-four", "Capot pliant · fermé (retenu)",
-                     "Option retenue avec l'autre session (page « Mur de la kitchenette ») : Optimo 19 L posé à 143 cm dos au mur, caisson 74 × 45, "
-                     "capot qui le cache entièrement. Table 60 × 58 repliée. Version A (sans rallonge), avec panneau mural.", KE.capot_detail("ferme"), True, 31.5)
+                     "Option retenue avec l'autre session (page « Mur de la kitchenette ») : Optimo 19 L posé à 143 cm dos au mur, caisson 66,6 × 45, "
+                     "capot qui le cache entièrement. Caisson 66,6 cm, centré sur le petit mur, table centrée dessous. Table 60 × 58 repliée. Version A (sans rallonge), avec panneau mural.", KE.capot_detail("ferme"), True, 31.5)
     ucc, bcc = unite("capot_cuisson", "Colonne du mini-four", "Capot pliant · cuisson",
                      "Même meuble pendant la cuisson : capot relevé contre le mur, rien au-dessus du four, table ouverte à 89,5 cm (58 cm de profondeur).",
                      KE.capot_detail("cuisson"), False, 86.9)

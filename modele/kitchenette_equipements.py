@@ -154,7 +154,8 @@ def capot_detail(etat):
     PX0, PX1 = -38.0, 48.5
     Y0 = 143.0; T0 = Y0 - 1.8; yT = Y0 + 32
     PZ0, PZ1, ZH, ZFo = 2.0, 3.8, 5.9, 45.0
-    BX0, BX1 = PX0, PX0 + 74.0
+    BW = 66.6                     # 74 − 10 % (demande du 08/12), centré sur le petit mur (axe x_page = 5,25)
+    BX0, BX1 = 5.25 - BW / 2, 5.25 + BW / 2
     BC = (BX0 + BX1) / 2
     s = []
     # panneau mural, découpé autour de la prise
