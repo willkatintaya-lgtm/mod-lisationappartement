@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Le plaid roulé : étude de la table</title>
+<meta name="etude" content="Plaid roulé isolé (table seule, hors pièce). Variante retenue parmi les 4 habillages laine. Paramètres : rayon des angles, épaisseur du feutre, couleur.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Libre+Caslon+Text:wght@400;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: carnet d'atelier précis, honnête sur ce qui est estimé.
+   IDEA: un seul objet, isolé, qu'on démonte du regard : la table et son plaid de laine roulé.
+   PICTURE: la table seule sur un pan de mur neutre, en 3D, avec la coupe du rouleau visible de profil.
+   COLOUR and TYPE: blanc, encre #14161a, sarcelle #0b5d63 ; Libre Caslon + Inter.
+   LAYOUT: vue 3D + fiche chiffrée qui se recalcule, puis construction, gestes, points à trancher, sources. */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0d1416);--ink:light-dark(#14161a,#e6ecec);--mut:light-dark(#5b6168,#9aa7a9);--rule:light-dark(#dfe3e6,#24343a);--acc:light-dark(#0b5d63,#5cc3c9);--pane:light-dark(#f4f6f7,#121d20);--warn:light-dark(#9a3412,#fb923c)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Libre Caslon Text",Georgia,serif;font-weight:400;line-height:1.1;text-wrap:balance;margin:0}
+a{color:var(--acc)}
+.band{padding:clamp(20px,3.2vw,48px) max(4vw,16px)}.wrap{max-width:1240px;margin:0 auto}
+header.band{padding-bottom:6px}header h1{font-size:clamp(28px,4vw,44px)}header p{color:var(--mut);max-width:76ch;margin:10px 0 0}
+.nav{display:flex;gap:18px;flex-wrap:wrap;margin-top:12px;font-size:14px}.nav a{text-decoration:none;border-bottom:1px solid currentColor}
+.main{display:grid;grid-template-columns:minmax(0,1fr) 370px;gap:18px;align-items:start}
+@media(max-width:960px){.main{grid-template-columns:minmax(0,1fr)}}
+.tabs,.ctl{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.tabs{margin-bottom:10px}.ctl{margin-top:10px}
+.tabs button,.ctl button{font:500 14px Inter,sans-serif;min-height:42px;padding:0 13px;border-radius:5px;border:1px solid var(--rule);background:var(--bg);color:var(--ink);cursor:pointer}
+.tabs button[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:var(--bg)}
+.ctl button[aria-pressed=true]{border-color:var(--acc);color:var(--acc);font-weight:600}
+button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.ctl .lab{font-size:14px;color:var(--mut);min-width:5.2em}.ctl .sep{flex:1}
+.ctl i{display:inline-block;width:14px;height:14px;border-radius:50%;margin-right:7px;vertical-align:-2px;border:1px solid rgba(0,0,0,.25)}
+.view{position:relative;height:min(68vh,620px);min-height:380px;background:var(--pane);border:1px solid var(--rule);border-radius:6px;overflow:hidden}
+.view canvas{display:block;width:100%;height:100%;touch-action:none}
+.load{position:absolute;inset:0;display:grid;place-items:center;color:var(--mut);font-size:14px}
+.hint{font-size:13px;color:var(--mut);margin:8px 0 0}
+.panel{background:var(--pane);border:1px solid var(--rule);border-radius:6px;padding:16px 18px}
+.panel h2{font-size:24px;margin-bottom:6px}.panel .lead{margin:0 0 12px;color:var(--mut);font-size:15px}
+.kv{display:grid;grid-template-columns:minmax(0,.95fr) minmax(0,1.05fr);gap:0 12px;font-size:14px;margin:0 0 12px}
+.kv div{padding:5px 0;border-bottom:1px solid var(--rule)}.kv div:nth-child(even){text-align:right;font-variant-numeric:tabular-nums}
+.panel h4{font:600 13px Inter,sans-serif;color:var(--mut);margin:12px 0 6px}
+.note{font-size:13px;color:var(--mut);margin:8px 0 0}
+.prose{max-width:80ch}.prose p{margin:0 0 12px}.prose li{margin-bottom:6px}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,500px),1fr));gap:30px}
+h3{font-size:24px;margin:0 0 10px}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{text-align:left;vertical-align:top;padding:8px 10px;border-bottom:1px solid var(--rule)}
+th{font-weight:600;color:var(--mut);font-size:13px}
+.scroll{overflow-x:auto}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<header class="band"><div class="wrap">
+<h1>Le plaid roulé</h1>
+<p>La table rabattable, seule, sortie de la pièce. Repliée, une couverture de laine pend devant le plateau. Pour cuisiner, on relève la table, on roule la couverture vers le mur et deux sangles de cuir la tiennent. La fonction ne change pas : 60 × 58 cm, sur consoles rabattables. Cotes en centimètres ; ce qui est estimé est signalé.</p>
+<nav class="nav scroll"><a href="#vue">Vue 3D</a><a href="#sangle">Comment il est sanglé</a><a href="#construction">Construction</a><a href="#gestes">Les gestes</a><a href="#trancher">À trancher</a><a href="#sources">Sources</a></nav>
+</div></header>
+
+<section class="band" id="vue" style="padding-top:8px"><div class="wrap main">
+<div>
+  <div class="tabs" id="stages" role="group" aria-label="Étape">
+    <button data-g="0" aria-pressed="true">1 · Roulé, sanglé</button>
+    <button data-g="0.15" aria-pressed="false">2 · Sangles ouvertes</button>
+    <button data-g="0.7" aria-pressed="false">3 · Déroulé</button>
+    <button data-g="1" aria-pressed="false">4 · Table repliée</button>
+  </div>
+  <div class="view" id="view"><div class="load" id="load">Chargement de la 3D…</div></div>
+  <div class="ctl" id="views"><span class="lab">Vue :</span>
+    <button data-v="trois" aria-pressed="true">Trois-quarts</button><button data-v="profil" aria-pressed="false">Profil</button><button data-v="detail" aria-pressed="false">Détail du rouleau</button><button data-v="ferm" aria-pressed="false">Fermeture</button><button data-v="face" aria-pressed="false">Face</button><button data-v="dessus" aria-pressed="false">Dessus</button>
+  </div>
+  <div class="ctl" id="rad" role="group" aria-label="Rayon des angles"><span class="lab">Angles :</span>
+    <button data-r="6" aria-pressed="false">Rayon 6</button><button data-r="10" aria-pressed="true">Rayon 10</button><button data-r="12" aria-pressed="false">Rayon 12</button>
+  </div>
+  <div class="ctl" id="thk" role="group" aria-label="Épaisseur du feutre"><span class="lab">Feutre :</span>
+    <button data-t="0.3" aria-pressed="true">3 mm</button><button data-t="0.5" aria-pressed="false">5 mm</button>
+  </div>
+  <div class="ctl" id="laines" role="group" aria-label="Couleur de la laine"><span class="lab">Laine :</span>
+    <button data-c="2e4a6b" aria-pressed="true"><i style="background:#2e4a6b"></i>Bleu nuit</button>
+    <button data-c="8b8e90" aria-pressed="false"><i style="background:#8b8e90"></i>Gris chiné</button>
+    <button data-c="b5583a" aria-pressed="false"><i style="background:#b5583a"></i>Terracotta</button>
+    <button data-c="3f5a48" aria-pressed="false"><i style="background:#3f5a48"></i>Vert sapin</button>
+    <button data-c="c9982e" aria-pressed="false"><i style="background:#c9982e"></i>Moutarde</button>
+  </div>
+  <p class="hint">La vue « Profil » montre la spirale du rouleau en coupe. Glisser pour tourner, molette pour zoomer. Les couleurs ne servent qu'à juger l'effet.</p>
+</div>
+<aside class="panel" id="panel"></aside>
+</div></section>
+
+<section class="band" id="sangle" style="padding-top:0"><div class="wrap cols">
+ <div><h3>Comment il est sanglé</h3><div id="coupe" style="color:var(--ink)"></div>
+ <p class="note">Coupe dans le plan d'une sangle, table ouverte. Elle se redessine avec l'épaisseur du feutre.</p></div>
+ <div class="prose">
+  <ol style="padding-left:20px;margin:44px 0 12px">
+   <li><b>Bande de cuir</b> vissée dans le plateau à travers le feutre : c'est elle qui tient le plaid, et le rouleau bute contre elle.</li>
+   <li><b>Sangle</b> : son extrémité est prise sous la bande et traversée par une des vis. Elle ressort devant la bande et monte derrière le rouleau.</li>
+   <li>Elle passe <b>par-dessus le rouleau</b> et redescend devant lui.</li>
+   <li>Au bout de la sangle, une <b>pression femelle</b> sertie dans le cuir ; la calotte en laiton est dessus.</li>
+   <li>Dans le plateau, juste devant le rouleau, une <b>pression mâle à visser</b>, au fond d'un petit creux (lamage de Ø 20 × 4 mm) pour qu'elle affleure. On appuie le bout de la sangle dessus : clac.</li>
+   <li><b>Plaid roulé</b>, face cousue à l'intérieur. Il repose sur le plateau.</li>
+   <li><b>Jonc</b> de bois cousu dans le bord libre : le noyau du rouleau.</li>
+   <li><b>Plateau.</b></li>
+  </ol>
+  <p>La sangle ne serre pas : elle empêche seulement le rouleau de se dérouler. Sa longueur est fixe, donc un rouleau roulé plus lâche se plaque contre elle, et un rouleau plus serré flotte un peu dessous.</p>
+  <p><b>Sangles ouvertes</b> (étape 2) : rien ne les tient debout. On les rabat en arrière ; elles reposent sur la bande et s'appuient contre le mur, à 6 cm derrière. Il faut le faire avant de rouler, sinon le rouleau passe dessus.</p>
+ </div>
+</div></section>
+
+<section class="band" id="construction" style="padding-top:0"><div class="wrap">
+  <h3>Construction, pièce par pièce</h3>
+  <div class="scroll"><table>
+   <tr><th>Pièce</th><th>Ce que c'est</th><th>Pourquoi comme ça</th></tr>
+   <tr><td>Plateau</td><td>60 × 58 × 2,9 cm, quatre angles arrondis, arêtes adoucies</td><td>Les angles arrière sont en haut quand la table est repliée : arrondis, ils donnent une silhouette entière, pas seulement un bas arrondi.</td></tr>
+   <tr><td>Plaid</td><td>Feutre de laine, d'une seule pièce, qui déborde le plateau de 0,5 cm sur les côtés et devant</td><td>Vu de face, table repliée, on ne voit que la laine : le chant du bois est caché. Le feutre se coupe net et ne s'effiloche pas.</td></tr>
+   <tr><td>Surpiqûre</td><td>Fil écru à 1,2 cm du bord, visible des deux côtés</td><td>Elle fait « bagage », et elle est visible aussi sur le rouleau, puisque c'est l'envers du plaid qu'on voit une fois roulé.</td></tr>
+   <tr><td>Jonc</td><td>Tourillon de bois Ø 10 mm cousu dans le bord libre</td><td>Il leste le plaid pour qu'il pende droit, et il sert de noyau pour commencer à rouler serré.</td></tr>
+   <tr><td>Bande de fixation</td><td>Bande de cuir de 2,2 cm vissée dans le plateau à travers le feutre, 5 vis</td><td>Le plaid se démonte en deux minutes pour le nettoyer ou changer de couleur. La bande sert aussi de butée au rouleau.</td></tr>
+   <tr><td>Sangles</td><td>2 sangles de cuir de 2,2 cm, prises sous la bande par une vis, pression femelle sertie au bout</td><td>Elles passent par-dessus le rouleau et se ferment sur deux pressions vissées dans le plateau. Table repliée, elles pendent sur la laine.</td></tr>
+   <tr><td>Pressions du plateau</td><td>2 boutons-pression mâles à visser dans le bois, Ø 15 mm, encastrés dans un lamage de Ø 20 × 4 mm, juste devant le rouleau</td><td>Encastrées, elles affleurent : pas de bosse sous le plaid quand il est déroulé, et un plat ne bute pas dessus.</td></tr>
+   <tr><td>Languette</td><td>Boucle de cuir au milieu du bord avant</td><td>Pour relever la table repliée sans chercher le chant sous la laine.</td></tr>
+   <tr><td>Consoles</td><td>2 consoles rabattables, entraxe 36 cm</td><td>Rapprochées (elles étaient à 44 cm) pour rester sous la partie droite du bord arrière, entre les deux angles arrondis.</td></tr>
+  </table></div>
+</div></section>
+
+<section class="band" id="gestes" style="padding-top:0"><div class="wrap cols">
+ <div class="prose">
+  <h3>Pour cuisiner</h3>
+  <ol>
+   <li>Relever la table par la languette : les consoles se verrouillent.</li>
+   <li>Rabattre les deux sangles en arrière : elles reposent sur la bande, appuyées contre le mur.</li>
+   <li>Rouler le plaid depuis le bord avant, autour du jonc, jusqu'à la bande de cuir.</li>
+   <li>Passer les sangles par-dessus le rouleau et les fermer sur les pressions.</li>
+  </ol>
+ </div>
+ <div class="prose">
+  <h3>Pour ranger</h3>
+  <ol>
+   <li>Essuyer le plateau : le plaid va se poser dessus.</li>
+   <li>Ouvrir les deux sangles, dérouler le plaid vers l'avant, rabattre les sangles par-dessus.</li>
+   <li>Déverrouiller les consoles et abaisser la table : le plaid pend, lesté par le jonc.</li>
+  </ol>
+ </div>
+</div></section>
+
+<section class="band" id="trancher" style="padding-top:0"><div class="wrap cols">
+ <div class="prose">
+  <h3>Ce que la modélisation fait apparaître</h3>
+  <ul>
+   <li><b>Le plaid se pose sur le plan de travail.</b> Replié, sa face cousue est contre le dessus du plateau, celui où l'on coupe. Il faut donc essuyer le plateau avant de dérouler : c'est la vraie contrainte d'usage de cette variante.</li>
+   <li><b>Le rouleau reste sur le plan</b> pendant qu'on cuisine, dans les 9 à 11 cm du fond. Les miettes et les éclaboussures peuvent l'atteindre.</li>
+   <li><b>Les angles arrière arrondis</b> laissent deux petits vides entre la table ouverte et le mur, où une miette peut tomber. C'est le prix de la silhouette repliée.</li>
+   <li><b>Les pressions du plateau</b> doivent être encastrées. Posées en surface, elles dépasseraient d'environ 4 mm : bosse sous le plaid et butée pour un plat. Deux lamages à la mèche plate règlent ça, mais ils retiennent les miettes.</li>
+  </ul>
+ </div>
+ <div class="prose">
+  <h3>À trancher</h3>
+  <ul>
+   <li><b>3 ou 5 mm.</b> En 3 mm, le rouleau est fin et le plaid souple, mais il marque plus vite. En 5 mm, il a plus de tenue et un aspect plus « couverture », au prix d'un rouleau plus gros et d'un feutre plus cher.</li>
+   <li><b>Le rayon des angles.</b> Plus il est grand, plus l'objet est doux, et plus on perd de surface aux coins : les chiffres sont dans la fiche.</li>
+   <li><b>Les sangles, table repliée.</b> Ici elles pendent librement sur la laine. On peut aussi les fixer par une pression cousue sur le plaid, mais elle ferait une bosse dans le rouleau.</li>
+   <li><b>La couleur</b>, à accorder plus tard avec le reste.</li>
+  </ul>
+ </div>
+</div></section>
+
+<section class="band" id="sources" style="padding-top:0"><div class="wrap">
+  <h3>Sources</h3>
+  <ul style="font-size:14px;padding-left:18px">
+    <li>Référence d'esprit donnée au départ : le bureau mural Nubo de GamFratesi pour Ligne Roset (<a href="https://www.ligne-roset.com/fr/tearsheet/collection/177">fiche Ligne Roset : 80 × 55 × 14 cm</a>, <a href="https://gamfratesi.com/design/nubo-ligne-roset">page des designers</a>). La table d'ici n'en reprend ni la forme ni la construction : seulement l'idée d'un objet mural habillé de laine, aux angles doux.</li>
+    <li>Pressions à visser dans le bois : <a href="https://www.reimo.com/fr/accessoires-camping-car/fenetre-lanterneau-heki-aeration-grille-camping-car/renovateur-baie-acrylique/12812/boutons-pression-pour-la-fixation-au-bois-ou-a-la-tole?c=1154">Reimo, 10 pièces Ø 15 mm avec outil de pose, 18,95 €</a>.</li>
+    <li>Prix du feutre : <a href="https://lankava.fi/en/wool-felt-3-mm">Lankava, feutre 100 % laine 3 mm, laize 90 cm</a>.</li>
+    <li>Les quatre habillages comparés : <a href="https://claude.ai/artifact/FtG8GmJ2AQLH8ot6xy6fbi">« Table rabattable : la couverture de laine »</a> · le mur complet : <a href="https://claude.ai/artifact/HWJnXPsWk7NLYeh4qyKWu7">« Mur de la kitchenette »</a>.</li>
+  </ul>
+  <p style="font-size:13px;color:var(--mut)">Poids et prix : estimations, pas des devis. Masse volumique du feutre prise à 0,36 g/cm³.</p>
+</div></section>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+(function(){
+const view=document.getElementById('view'),panel=document.getElementById('panel');
+if(!window.THREE){document.getElementById('load').textContent='Le moteur 3D n\'a pas pu se charger.';return}
+document.getElementById('load').remove();
+const rdr=new THREE.WebGLRenderer({antialias:true});rdr.setPixelRatio(Math.min(2,devicePixelRatio));rdr.outputEncoding=THREE.sRGBEncoding;rdr.shadowMap.enabled=true;rdr.shadowMap.type=THREE.PCFSoftShadowMap;view.prepend(rdr.domElement);
+const sc=new THREE.Scene();sc.background=new THREE.Color(0xe9ecec);
+const cam=new THREE.PerspectiveCamera(34,1,1,3000),ctl=new THREE.OrbitControls(cam,rdr.domElement);ctl.enableDamping=true;
+sc.add(new THREE.HemisphereLight(0xffffff,0x9a9080,.68));
+const dl=new THREE.DirectionalLight(0xffffff,.6);dl.position.set(90,150,170);dl.castShadow=true;dl.shadow.mapSize.set(2048,2048);
+Object.assign(dl.shadow.camera,{left:-90,right:90,top:90,bottom:-110,near:20,far:500});dl.shadow.bias=-.0006;dl.shadow.normalBias=.35;sc.add(dl);
+const M=(c,o)=>new THREE.MeshLambertMaterial(Object.assign({color:c},o||{}));
+const mWall=M(0xe6dcc6),mWood=M(0xd0aa7a),mSteel=M(0xb9bec4),mBrass=M(0xb8913a),mLeather=M(0x9a5a2c,{side:THREE.DoubleSide}),mJonc=M(0xc9a26b),mSteelD=M(0x6b7076),mRecess=M(0x7d6244);
+function feltTex(){const c=document.createElement('canvas');c.width=c.height=256;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,256,256);
+ for(let i=0;i<9000;i++){const g=130+Math.random()*100|0;x.strokeStyle='rgba('+g+','+g+','+g+','+(.15+Math.random()*.25)+')';x.lineWidth=.6+Math.random();const px=Math.random()*256,py=Math.random()*256,a=Math.random()*6.28,l=2+Math.random()*6;x.beginPath();x.moveTo(px,py);x.lineTo(px+Math.cos(a)*l,py+Math.sin(a)*l);x.stroke()}
+ const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.encoding=THREE.sRGBEncoding;return t}
+const mFelt=new THREE.MeshLambertMaterial({color:0x2e4a6b,map:feltTex(),side:THREE.DoubleSide});
+const mStitch=new THREE.LineDashedMaterial({color:0xf2e8d5,dashSize:.8,gapSize:.55});
+
+/* ---- paramètres et constantes (cm). Repère : origine sur l'axe de pliage, y vers le haut, z vers la pièce ---- */
+const P={r:10,t:.3};
+const DEP=58,HW=30,TH=2.9,ZA=1,BW=2.2,OV=.5,XS=13,XC=18,WALLZ=-2.9,AIR=1.25,YS=.14;let R0C=.75;
+const cl=x=>x<0?0:x>1?1:x,sm=k=>{k=cl(k);return k*k*(3-2*k)};
+function outline(h,d,r,o){const s=new THREE.Shape(),R=r+o;s.moveTo(-h+r,-o);s.lineTo(h-r,-o);s.absarc(h-r,r,R,-Math.PI/2,0,false);s.lineTo(h+o,d-r);s.absarc(h-r,d-r,R,0,Math.PI/2,false);s.lineTo(-h+r,d+o);s.absarc(-h+r,d-r,R,Math.PI/2,Math.PI,false);s.lineTo(-h-o,r);s.absarc(-h+r,r,R,Math.PI,1.5*Math.PI,false);return s}
+function box(x0,x1,y0,y1,z0,z1,m,p){const g=new THREE.Mesh(new THREE.BoxGeometry(x1-x0,y1-y0,z1-z0),m);g.position.set((x0+x1)/2,(y0+y1)/2,(z0+z1)/2);p.add(g);return g}
+function cyl(x,y,z,rad,len,axis,m,p){const g=new THREE.Mesh(new THREE.CylinderGeometry(rad,rad,len,20),m);if(axis==='z')g.rotation.x=Math.PI/2;if(axis==='x')g.rotation.z=Math.PI/2;g.position.set(x,y,z);p.add(g);return g}
+/* demi-largeur du plaid à la profondeur z du plateau */
+function hwAt(z){const r=P.r,R=r+OV;if(z<r){const d=r-z;return HW-r+Math.sqrt(Math.max(0,R*R-d*d))}if(z>DEP-r){const d=z-(DEP-r);return HW-r+Math.sqrt(Math.max(0,R*R-d*d))}return HW+OV}
+/* feuille (plaid ou sangle) : ruban d'épaisseur t le long d'échantillons {s,z,y,nz,ny}, demi-largeur wf(s), décalée de x0 */
+function sheetGeo(sp,wf,t,x0){const n=sp.length,pos=[],uv=[],idx=[],k=1/14;let base=0;x0=x0||0;
+ const pt=(i,sx,sn)=>{const q=sp[i];return[x0+sx*wf(q.s),q.y+sn*q.ny*t/2,q.z+sn*q.nz*t/2]};
+ const strip=(fa,fb,ua,ub)=>{for(let i=0;i<n;i++){const a=fa(i),b=fb(i);pos.push(a[0],a[1],a[2],b[0],b[1],b[2]);uv.push(ua(i)*k,sp[i].s*k,ub(i)*k,sp[i].s*k)}for(let i=0;i<n-1;i++){const j=base+2*i;idx.push(j,j+1,j+2,j+1,j+3,j+2)}base+=2*n};
+ const w=i=>wf(sp[i].s);
+ strip(i=>pt(i,-1,1),i=>pt(i,1,1),i=>-w(i),i=>w(i));strip(i=>pt(i,-1,-1),i=>pt(i,1,-1),i=>-w(i),i=>w(i));
+ strip(i=>pt(i,-1,1),i=>pt(i,-1,-1),i=>0,i=>t);strip(i=>pt(i,1,1),i=>pt(i,1,-1),i=>0,i=>t);
+ [0,n-1].forEach(i=>{const a=pt(i,-1,1),b=pt(i,1,1),c=pt(i,-1,-1),d=pt(i,1,-1);[a,b,c,d].forEach(v=>{pos.push(v[0],v[1],v[2]);uv.push(0,0)});idx.push(base,base+1,base+2,base+1,base+3,base+2);base+=4});
+ const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.setIndex(idx);g.computeVertexNormals();return g}
+/* ré-échantillonne une polyligne (z,y) en n points à pas constant, avec normales */
+function resample(pts,n){const L=[0];for(let i=1;i<pts.length;i++)L.push(L[i-1]+Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1]));const T=L[L.length-1],out=[];let j=0;
+ for(let i=0;i<n;i++){const d=T*i/(n-1);while(j<pts.length-2&&L[j+1]<d)j++;const f=(d-L[j])/Math.max(1e-6,L[j+1]-L[j]);out.push({s:d,z:pts[j][0]+(pts[j+1][0]-pts[j][0])*f,y:pts[j][1]+(pts[j+1][1]-pts[j][1])*f})}
+ return{out,T}}
+function normals(sp){const n=sp.length;for(let i=0;i<n;i++){const a=sp[Math.max(0,i-1)],b=sp[Math.min(n-1,i+1)],dz=b.z-a.z,dy=b.y-a.y,l=Math.hypot(dz,dy)||1;sp[i].nz=-dy/l;sp[i].ny=dz/l}return sp}
+
+let root=null,S=null,s=0,goal=0;
+function build(){
+ if(root){sc.remove(root);root.traverse(o=>{if(o.geometry)o.geometry.dispose()})}
+ root=new THREE.Group();sc.add(root);const t=P.t,r=P.r,p=t*AIR,Lf=DEP+OV-ZA;R0C=.6+t/2;
+ let R0=2.5;for(let i=0;i<8;i++)R0=Math.sqrt(R0C*R0C+(Lf-(BW+.15+R0+t/2))*p/Math.PI);const F0=BW+.15+R0+t/2;
+ /* mur neutre */
+ const wall=box(-52,52,-74,34,WALLZ-1.8,WALLZ,mWall,root);
+ /* consoles : montant fixe, bras, contrefiche à genouillère */
+ const pv=new THREE.Group();root.add(pv);const links=[];
+ [-XC,XC].forEach(x=>{box(x-1.5,x+1.5,-17,0,WALLZ,0,mSteel,root);box(x-1.4,x+1.4,-2.2,0,0,36,mSteel,pv);
+  const l1=new THREE.Mesh(new THREE.BoxGeometry(1.2,1,.4),mSteel),l2=new THREE.Mesh(new THREE.BoxGeometry(1.2,1,.4),mSteel);root.add(l1,l2);links.push({x,l1,l2})});
+ /* plateau */
+ {const g=new THREE.ExtrudeGeometry(outline(HW,DEP,r,0),{depth:TH-.5,bevelEnabled:true,bevelThickness:.25,bevelSize:.25,bevelOffset:-.25,bevelSegments:3,curveSegments:28});g.rotateX(Math.PI/2);g.translate(0,TH-.25,0);pv.add(new THREE.Mesh(g,mWood))}
+ box(-1.6,1.6,.9,1.2,DEP-1.5,DEP+3.6,mLeather,pv);                                  // languette
+ /* bande de fixation + vis */
+ const bh=HW-r+Math.sqrt(Math.max(0,r*r-(r-ZA)*(r-ZA)))-.3;
+ box(-bh,bh,TH+t,TH+t+.3,ZA,ZA+BW,mLeather,pv);[-bh+2,-XS,0,XS,bh-2].forEach(x=>cyl(x,TH+t+.34,ZA+BW/2,.42,.12,'y',mBrass,pv));
+ /* sangles : chemin sanglé */
+ const C={z:ZA+F0,y:TH+t/2+R0},Rs=R0+t/2+.15,E={z:ZA+BW,y:TH+t+.125},tied=[[E.z,E.y]];
+ for(let a=Math.PI;a>=.25-1e-6;a-=.12)tied.push([C.z+Rs*Math.cos(a),C.y+Rs*Math.sin(a)]);
+ {const pe=tied[tied.length-1],len=(pe[1]-TH-YS)/.969;tied.push([pe[0]+.247*len,pe[1]-.969*len]);const q=tied[tied.length-1];tied.push([q[0]+1.3,q[1]])}
+ const NS=48,rs=resample(tied,NS),Ls=rs.T,studZ=tied[tied.length-1][0]-.85;
+ /* pression mâle à visser, au fond d'un lamage */
+ [-XS,XS].forEach(x=>{cyl(x,TH+.006,studZ,1,.012,'y',mRecess,pv).castShadow=false;cyl(x,TH-.02,studZ,.4,.08,'y',mBrass,pv)});   // encastrée dans un lamage Ø 20 × 4 mm : elle affleure
+ /* position de repos, sangles ouvertes : rabattues en arrière, posées sur la bande, appuyées contre le mur */
+ const yB=TH+t+.3+.14,back=[[E.z,E.y],[E.z+.18,E.y+.22],[E.z-.25,yB+.05],[ZA-.6,yB],[WALLZ+1.2,yB+.35],[WALLZ+.45,yB+1.3]];
+ {let l=0;for(let i=1;i<back.length;i++)l+=Math.hypot(back[i][0]-back[i-1][0],back[i][1]-back[i-1][1]);back.push([WALLZ+.3,yB+1.3+Math.max(.5,Ls-l)])}
+ const backS=resample(back,NS).out;
+ const straps=[-XS,XS].map(x=>{const m=new THREE.Mesh(new THREE.BufferGeometry(),mLeather);pv.add(m);const cap=new THREE.Mesh(new THREE.CylinderGeometry(.75,.75,.14,24),mBrass);pv.add(cap);const fem=new THREE.Mesh(new THREE.CylinderGeometry(.55,.55,.2,24),mSteelD);pv.add(fem);return{x,m,cap,fem}});
+ /* plaid, surpiqûres, jonc */
+ const sheet=new THREE.Mesh(new THREE.BufferGeometry(),mFelt);pv.add(sheet);
+ const st1=new THREE.Line(new THREE.BufferGeometry(),mStitch),st2=new THREE.Line(new THREE.BufferGeometry(),mStitch);pv.add(st1,st2);
+ const jl=2*(HW-r)+2*Math.sqrt(Math.max(0,(r+OV)*(r+OV)-(r+OV-.6)*(r+OV-.6)))-1,jonc=cyl(0,0,0,.5,jl,'x',mJonc,pv);
+ root.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});wall.castShadow=false;
+ S={pv,links,sheet,st1,st2,jonc,straps,tiedS:rs.out,backS,Ls,E,R0,F0,Lf,p,studZ,bh,jl,C,Rs};pose();fiche();coupe()}
+
+function evalPath(sv,F,R){const y0=TH+P.t/2;if(sv<=F)return{s:sv,z:ZA+sv,y:y0,nz:0,ny:1};
+ const rr=Math.sqrt(Math.max(R0C*R0C*.5,R*R-S.p*(sv-F)/Math.PI)),th=-Math.PI/2+(R-rr)*2*Math.PI/S.p;
+ return{s:sv,z:ZA+F+rr*Math.cos(th),y:y0+R+rr*Math.sin(th),nz:-Math.cos(th),ny:-Math.sin(th)}}
+function pose(){if(!S)return;const t=P.t,m=sm(s/.15),u=sm((s-.15)/.45),c=sm((s-.6)/.1),th=sm((s-.7)/.3)*Math.PI/2;
+ S.pv.rotation.x=th;
+ /* genouillères */
+ S.links.forEach(o=>{const A=[-15,-.6],B=[-1.1*Math.cos(th)-19*Math.sin(th),-1.1*Math.sin(th)+19*Math.cos(th)],l1=10.1,l2=14.1,dy=B[0]-A[0],dz=B[1]-A[1],d=Math.min(l1+l2-.001,Math.hypot(dy,dz)),a=(l1*l1-l2*l2+d*d)/(2*d),h=Math.sqrt(Math.max(0,l1*l1-a*a)),ey=dy/d,ez=dz/d,my=A[0]+a*ey,mz=A[1]+a*ez;
+  let K=[my-h*ez,mz+h*ey];const K2=[my+h*ez,mz-h*ey];if(Math.hypot(K2[0],K2[1])<Math.hypot(K[0],K[1]))K=K2;
+  const bar=(mesh,a,b)=>{const y=b[0]-a[0],z=b[1]-a[1];mesh.position.set(o.x,(a[0]+b[0])/2,(a[1]+b[1])/2);mesh.scale.y=Math.hypot(y,z);mesh.rotation.x=Math.atan2(z,y)};bar(o.l1,A,K);bar(o.l2,K,B)});
+ /* plaid */
+ const F=S.F0+(S.Lf-S.F0)*u,R=Math.sqrt(R0C*R0C+(S.Lf-F)*S.p/Math.PI),sp=[];
+ for(let v=0;v<F;v+=.6)sp.push(evalPath(v,F,R));for(let v=F;v<S.Lf;v+=.4)sp.push(evalPath(v,F,R));sp.push(evalPath(S.Lf,F,R));
+ S.sheet.geometry.dispose();S.sheet.geometry=sheetGeo(sp,q=>hwAt(ZA+q),t);
+ const sA=BW+.8,sB=S.Lf-1.2,xs=q=>hwAt(ZA+q)-1.2,loop=[];
+ for(let v=sA;v<sB;v+=.5)loop.push([-xs(v),v]);loop.push([-xs(sB),sB],[xs(sB),sB]);for(let v=sB;v>sA;v-=.5)loop.push([xs(v),v]);loop.push([xs(sA),sA],[-xs(sA),sA]);
+ [[S.st1,1],[S.st2,-1]].forEach(([ln,sg])=>{const pts=loop.map(([x,v])=>{const q=evalPath(v,F,R),o=sg*(t/2+.04);return new THREE.Vector3(x,q.y+q.ny*o,q.z+q.nz*o)});ln.geometry.dispose();ln.geometry=new THREE.BufferGeometry().setFromPoints(pts);ln.computeLineDistances()});
+ {const q=evalPath(S.Lf-.5,F,R),w1=cl((S.Lf-F)/(2*Math.PI*R0C)),cz=ZA+F,cy=TH+t/2+R;S.jonc.position.set(0,q.y+(cy-q.y)*w1,q.z+(cz-q.z)*w1)}
+ /* sangles : fermées -> déroulées autour du rouleau -> posées en arrière contre le mur -> rabattues à plat sur le plaid */
+ const n=S.tiedS.length,c1=cl(c*2),c2=cl(c*2-1),ang=(90*(1-c2))*Math.PI/180,ca=Math.cos(ang),sa=Math.sin(ang);let base;
+ if(m<=0)base=S.tiedS;else if(m<.7){const tw=.25+(Math.PI-.25)*sm(m/.7),pts=[[S.E.z,S.E.y]];let l=0;
+   for(let a=Math.PI;a>=tw-1e-6;a-=.1){const q=[S.C.z+S.Rs*Math.cos(a),S.C.y+S.Rs*Math.sin(a)],pr=pts[pts.length-1];l+=Math.hypot(q[0]-pr[0],q[1]-pr[1]);pts.push(q)}
+   const pe=pts[pts.length-1],rest=Math.max(.3,S.Ls-l);pts.push([pe[0]+Math.sin(tw)*rest,pe[1]-Math.cos(tw)*rest]);base=resample(pts,n).out}
+ else{const k=sm((m-.7)/.3);base=S.backS.map((bq,i)=>{const d=S.Ls*i/(n-1);return{z:S.E.z+(bq.z-S.E.z)*k,y:(S.E.y+d)+(bq.y-S.E.y-d)*k}})}
+ const ssp=base.map((q,i)=>{const d=S.Ls*i/(n-1);let z=q.z,y=q.y;if(c>0){const uz=S.E.z,uy=S.E.y+d;z+=(uz-z)*c1;y+=(uy-y)*c1;if(c2>0){z=S.E.z+ca*d;y=S.E.y+sa*d}}return{s:d,z,y}});normals(ssp);
+ S.straps.forEach(o=>{o.m.geometry.dispose();o.m.geometry=sheetGeo(ssp,()=>1.1,.25,o.x);const e=ssp[n-4],al=Math.atan2(e.nz,e.ny);
+  o.cap.position.set(o.x,e.y+e.ny*.2,e.z+e.nz*.2);o.cap.rotation.x=al;o.fem.position.set(o.x,e.y-e.ny*.22,e.z-e.nz*.22);o.fem.rotation.x=al})}
+
+function fr(v,d){return v.toFixed(d===undefined?1:d).replace('.',',')}
+function fiche(){const t=P.t,r=P.r,dia=2*(S.R0+t/2),fond=S.studZ+1,cut=S.Ls+BW+1,lost=4*r*r*(1-Math.PI/4),kg=(2*(HW+OV))*S.Lf*t*.36/1000;
+ panel.innerHTML='<h2>Fiche</h2><p class="lead">Les chiffres se recalculent avec le rayon des angles et l\'épaisseur du feutre.</p>'+
+ '<h4>Plateau</h4><div class="kv"><div>Dimensions</div><div>60 × 58 × 2,9 cm</div><div>Angles</div><div>4 angles, rayon '+r+' cm</div><div>Surface perdue aux angles</div><div>'+fr(lost,0)+' cm², soit '+fr(lost/34.8,1)+' %</div><div>Consoles</div><div>entraxe 36 cm</div></div>'+
+ '<h4>Plaid</h4><div class="kv"><div>Feutre de laine</div><div>'+fr(t*10,0)+' mm</div><div>Découpe</div><div>61 × '+fr(S.Lf)+' cm, angles rayon '+fr(r+OV)+'</div><div>Coupon à acheter</div><div>0,6 m en laize 90 cm</div><div>Poids</div><div>≈ '+fr(kg*1000,0)+' g (estimation)</div><div>Jonc</div><div>Ø 1 cm × '+fr(S.jl,0)+' cm</div></div>'+
+ '<h4>Roulé, table ouverte</h4><div class="kv"><div>Diamètre du rouleau</div><div>'+fr(dia)+' cm</div><div>Fond occupé</div><div>'+fr(fond)+' cm (bande, rouleau, pressions)</div><div>Profondeur libre</div><div>'+fr(DEP-fond)+' cm sur 58</div></div>'+
+ '<h4>Cuir</h4><div class="kv"><div>Bande de fixation</div><div>'+fr(2*S.bh,0)+' × 2,2 cm, 5 vis</div><div>Sangles</div><div>2 × '+fr(cut,0)+' cm, largeur 2,2 cm</div><div>Écartement des sangles</div><div>26 cm</div><div>Pressions</div><div>2 sur les sangles, 2 vissées dans le plateau</div></div>'+
+ '<p class="note">Rouleau calculé pour un feutre roulé serré autour du jonc, avec 25 % d\'air entre les spires, comme un roulage à la main. La sangle est coupée pour ce rouleau-là.</p>'}
+
+/* ---- coupe cotée du rouleau sanglé, dans le plan d'une sangle ---- */
+function coupe(){const el=document.getElementById('coupe');if(!el||!S)return;const t=P.t,X=z=>150+z*30,Y0=Math.max(250,(S.C.y+S.Rs-TH)*30+56),Y=y=>Y0-(y-TH)*30,f=v=>v.toFixed(1),col='#'+mFelt.color.getHexString();
+ const sp=[];for(let v=0;v<=S.Lf;v+=.2)sp.push(evalPath(v,S.F0,S.R0));const jc={z:S.C.z,y:S.C.y},pl=a=>a.map(q=>f(X(q.z))+','+f(Y(q.y))).join(' ');
+ const top={x:X(S.C.z),y:Y(S.C.y+S.Rs)},sx=X(S.studZ),bz=ZA+BW/2;
+ const dot=(n,x,y,tx,ty)=>'<line x1="'+f(x)+'" y1="'+f(y)+'" x2="'+f(tx)+'" y2="'+f(ty)+'" stroke="currentColor" stroke-width="1"/><circle cx="'+f(x)+'" cy="'+f(y)+'" r="11" fill="var(--bg)" stroke="currentColor"/><text x="'+f(x)+'" y="'+f(y+4.5)+'" text-anchor="middle" font-size="13" font-weight="600" fill="currentColor">'+n+'</text>';
+ el.innerHTML='<svg viewBox="0 0 640 '+(Y0+80)+'" width="100%" role="img" aria-label="Coupe du rouleau sanglé"><title>Coupe du rouleau sanglé, dans le plan d\'une sangle</title>'+
+ '<rect x="'+f(X(WALLZ-1.8))+'" y="12" width="'+f(1.8*30)+'" height="'+(Y0+56)+'" fill="#e6dcc6" stroke="#b9ad92"/>'+
+ '<rect x="'+f(X(0))+'" y="'+f(Y(TH))+'" width="'+f(16*30)+'" height="48" fill="#d0aa7a"/>'+
+ '<line x1="'+f(X(bz))+'" y1="'+f(Y(TH+t+.3))+'" x2="'+f(X(bz))+'" y2="'+f(Y(TH-1.2))+'" stroke="#8a6a1e" stroke-width="3"/>'+
+ '<polyline points="'+pl(sp)+'" fill="none" stroke="'+col+'" stroke-width="'+f(t*30)+'" stroke-linejoin="round"/>'+
+ '<circle cx="'+f(X(jc.z))+'" cy="'+f(Y(jc.y))+'" r="15" fill="#c9a26b" stroke="#8d6f42"/>'+
+ '<polyline points="'+f(X(ZA+.2))+','+f(Y(S.E.y))+' '+pl(S.tiedS)+'" fill="none" stroke="#9a5a2c" stroke-width="7.5" stroke-linejoin="round" stroke-linecap="round"/>'+
+ '<rect x="'+f(X(ZA))+'" y="'+f(Y(TH+t+.3)-4)+'" width="'+f(BW*30)+'" height="9" fill="#7c4420"/>'+
+ '<rect x="'+f(X(bz)-9)+'" y="'+f(Y(TH+t+.3)-9)+'" width="18" height="6" rx="3" fill="#b8913a"/>'+
+ '<rect x="'+f(sx-30)+'" y="'+f(Y(TH)-.5)+'" width="60" height="12.5" fill="var(--bg)"/><rect x="'+f(sx-14)+'" y="'+f(Y(TH)+9)+'" width="28" height="3" fill="#b8913a"/><rect x="'+f(sx-6)+'" y="'+f(Y(TH)+1)+'" width="12" height="9" rx="3" fill="#b8913a"/>'+
+ '<rect x="'+f(sx-16)+'" y="'+f(Y(TH)+.5)+'" width="9" height="6" fill="#6b7076"/><rect x="'+f(sx+7)+'" y="'+f(Y(TH)+.5)+'" width="9" height="6" fill="#6b7076"/><rect x="'+f(sx-22)+'" y="'+f(Y(TH+.27)-5)+'" width="44" height="5" rx="2.5" fill="#b8913a"/>'+
+ dot(1,104,Y(TH+t+.3)-34,X(ZA)+10,Y(TH+t+.3)-4)+dot(2,112,Y(TH+3.4),X(S.E.z)-3,Y(TH+2.2))+dot(3,top.x,top.y-34,top.x,top.y-4)+
+ dot(4,sx+78,Y(TH+2.4),sx+12,Y(TH+.27)-5)+dot(5,sx+96,Y(TH)-18,sx+11,Y(TH)+7)+dot(6,X(S.C.z+S.R0)+74,Y(S.C.y)-34,X(S.C.z+S.R0)+4,Y(S.C.y)-6)+
+ dot(7,top.x-82,top.y-10,X(jc.z)-10,Y(jc.y)-10)+dot(8,X(14),Y(TH-.8),X(14),Y(TH-.8))+
+ '<text x="'+f(X(WALLZ-1.5))+'" y="'+(Y0+78)+'" font-size="12" fill="currentColor">mur</text><text x="'+f(X(8))+'" y="'+(Y0+78)+'" font-size="12" fill="currentColor">Rouleau Ø '+f(2*(S.R0+t/2)).replace('.',',')+' cm · sangle '+f(S.Ls+BW+1).replace('.',',')+' cm</text></svg>'}
+
+/* ---- commandes ---- */
+const VIEWS={trois:[[96,36,126],[0,-16,22]],profil:[[128,-10,27],[0,-10,27]],detail:[[62,11,17],[26,4.5,5.5]],ferm:[[33,13,27],[13,4,9]],face:[[0,-16,205],[0,-16,0]],dessus:[[0,185,52],[0,0,29]]};
+function setView(v){const c=VIEWS[v][0],t=VIEWS[v][1],k=Math.max(1,1.25/(cam.aspect||1.25));cam.position.set(t[0]+(c[0]-t[0])*k,t[1]+(c[1]-t[1])*k,t[2]+(c[2]-t[2])*k);ctl.target.set(t[0],t[1],t[2]);ctl.update();document.querySelectorAll('#views button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===v))}
+const group=(id,key,fn)=>document.getElementById(id).addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;document.querySelectorAll('#'+id+' button').forEach(x=>x.setAttribute('aria-pressed',x===b));fn(b.dataset[key])});
+const red=matchMedia('(prefers-reduced-motion: reduce)').matches;
+function setGoal(g){goal=g;document.querySelectorAll('#stages button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.g===g));if(red){s=g;pose()}}
+group('stages','g',v=>setGoal(+v));group('views','v',setView);
+group('rad','r',v=>{P.r=+v;build()});group('thk','t',v=>{P.t=+v;build()});group('laines','c',v=>{mFelt.color.setHex(parseInt(v,16));coupe()});
+function size(){const w=view.clientWidth,h=view.clientHeight;rdr.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix()}
+new ResizeObserver(size).observe(view);size();build();setView('trois');
+let last=0;(function loop(tm){requestAnimationFrame(loop);const dt=Math.min(.05,(tm-last)/1000||0);last=tm;if(s!==goal){s=goal>s?Math.min(goal,s+dt/5):Math.max(goal,s-dt/5);pose()}ctl.update();rdr.render(sc,cam)})(0);
+window.__k={setS:v=>{s=goal=v;pose()},setView,setP:(r,t)=>{P.r=r;P.t=t;build()}};
+})();
+</script>
+</body>
+</html>

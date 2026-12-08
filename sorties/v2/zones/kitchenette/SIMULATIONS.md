@@ -73,3 +73,9 @@ Positions le long du plan : 8 cm des murs comme les anciens (proxy). Ils remplac
 piano, vérins, four Optimo 19 L avec vitre et boutons, consoles Häfele) d'après les cotes de la page de référence.
 Point à vérifier : le caisson de la plaque (4,4 sous le plan, jusqu'à 85,1) descend dans le volume du réfrigérateur (dessus à 86,6, supposé).
 `rendu_blender.py` : une ligne ajoutée (matière « Vitrocéramique… » en verre noir).
+
+## 6. Table « plaid roulé » (08/12)
+
+Remplace la table nue (demande du propriétaire). Étude : `references/plaid_roule.html` (reçue). Plateau 60 × 58 × 2,9 aux angles
+rayon 10, feutre de laine 3 mm bleu nuit débordant de 0,5, bande de cuir vissée, 2 sangles à pression, jonc Ø 1, languette ; consoles
+à 36 cm d'entraxe. Dans la 3D de `kitchenette.html` (fonction `tablePlaid`, roulé table ouverte, déroulé table repliée) et dans Blender.

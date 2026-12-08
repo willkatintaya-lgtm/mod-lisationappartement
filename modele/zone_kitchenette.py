@@ -222,6 +222,27 @@ DETAIL = "references/mur_kitchenette_capot_pliant.html"
 FUSION = "kitchenette.html"     # LA page de la kitchenette, celle qu'on publie
 
 
+PLAID_JS = r"""/* table « plaid roulé » (references/plaid_roule.html), ajoutée par modele/zone_kitchenette.py */
+function tablePlaid(p,{zw,brk,tx}){const TH=2.9,HW=30,DEP=58,R=10,T=.3,OV=.5,ZA=1,BW=2.2,R0=2.7;
+ const mFeutre=M(0x2e4a6b),mCuir=M(0x9a5a2c),mLaiton=M(0xb8913a),mBois=M(0xd0aa7a);
+ const pv=new THREE.Group();pv.position.set(tx,89.5-TH,zw+2.9);p.add(pv);
+ const ol=(h,d,r,o)=>{const s=new THREE.Shape(),Q=r+o;s.moveTo(-h+r,-o);s.lineTo(h-r,-o);s.absarc(h-r,r,Q,-Math.PI/2,0,false);s.lineTo(h+o,d-r);s.absarc(h-r,d-r,Q,0,Math.PI/2,false);s.lineTo(-h+r,d+o);s.absarc(-h+r,d-r,Q,Math.PI/2,Math.PI,false);s.lineTo(-h-o,r);s.absarc(-h+r,r,Q,Math.PI,1.5*Math.PI,false);return s};
+ const plaque=(h,d,r,o,ep,y,m)=>{const g=new THREE.ExtrudeGeometry(ol(h,d,r,o),{depth:ep,bevelEnabled:false,curveSegments:24});g.rotateX(Math.PI/2);g.translate(0,y,0);const k=new THREE.Mesh(g,m);pv.add(k);return k};
+ plaque(HW,DEP,R,0,TH,TH,mBois);
+ [-18,18].forEach(x=>{B(tx+x-1.5,tx+x+1.5,89.5-TH-17,89.5-TH,zw,zw+2.9,brk,p);B(x-1.4,x+1.4,-2.2,0,0,36,brk,pv)});
+ B(-24,24,TH+T,TH+T+.3,ZA,ZA+BW,mCuir,pv);[-22,-13,0,13,22].forEach(x=>C(x,TH+T+.34,ZA+BW/2,.42,.12,'y',mLaiton,pv));
+ B(-1.6,1.6,.9,1.2,DEP-1.5,DEP+3.6,mCuir,pv);
+ const plat=new THREE.Group(),roule=new THREE.Group();pv.add(plat,roule);
+ {const g=new THREE.ExtrudeGeometry(ol(HW,DEP-ZA,R,OV),{depth:T,bevelEnabled:false,curveSegments:24});g.rotateX(Math.PI/2);g.translate(0,TH+T,ZA);plat.add(new THREE.Mesh(g,mFeutre))}
+ [-13,13].forEach(x=>B(x-1.1,x+1.1,TH+T,TH+T+.25,ZA+BW,ZA+BW+22,mCuir,plat));
+ const zc=ZA+BW+.15+R0+T/2,yc=TH+T/2+R0;C(0,yc,zc,R0+T/2,54,'x',mFeutre,roule);C(0,yc,zc,.5,56,'x',M(0xc9a26b),roule);
+ [-13,13].forEach(x=>{const pts=[new THREE.Vector3(x,TH+T+.3,ZA+BW)];for(let a=180;a>=-45;a-=15)pts.push(new THREE.Vector3(x,yc+(R0+.5)*Math.sin(a*Math.PI/180),zc+(R0+.5)*Math.cos(a*Math.PI/180)));pts.push(new THREE.Vector3(x,TH+.15,zc+R0+1.2));
+  roule.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts),60,.35,8,false),mCuir));C(x,TH+.1,zc+R0+1.2,.75,.2,'y',mLaiton,roule)});
+ pv.userData.plaid=t=>{const f=t>.2;plat.visible=f;roule.visible=!f};pv.userData.plaid(0);
+ tables.push(pv);return pv}
+"""
+
+
 def page_fusionnee(Z, cuve):
     """La page de travail du capot pliant (reçue), plus le rangement au-dessus du meuble haut, côté droit.
     Repère de cette page : x = 127,25 − y, hauteur = z, profondeur = 375 − x (négative dans la niche)."""
@@ -240,6 +261,14 @@ def page_fusionnee(Z, cuve):
     for a, b in rempl.items():
         assert p.count(a) == 1, a
         p = p.replace(a, b)
+    # table « plaid roulé » à la place de la table nue (pour la table de 58 cm du capot pliant)
+    plaid_js = (PLAID_JS + "function table(p,o){if(o.dep===58)return tablePlaid(p,o);return table0(p,o)}\n")
+    cle = "function table(p,{zw,top,topEdge,brk,th,dep,tx}){"
+    assert p.count(cle) == 1
+    p = p.replace(cle, plaid_js + cle.replace("function table(", "function table0("))
+    cle = "tables.forEach(pv=>pv.rotation.x=t)"
+    assert p.count(cle) == 1
+    p = p.replace(cle, "tables.forEach(pv=>{pv.rotation.x=t;if(pv.userData.plaid)pv.userData.plaid(t)})")
     px = lambda y: round(127.25 - y, 2)
     pz = lambda x: round(X_MUR - x, 2)
     x0, x1 = px(RH_Y1), px(Y_NICHE)
@@ -259,6 +288,9 @@ def page_fusionnee(Z, cuve):
              "au-dessus du réfrigérateur), place sous le plan (4,4 cm), ligne électrique, câble sans prise</td></tr>\n"
              "   <tr><td>Évier</td><td>Leroy Merlin « Stylo », inox, 1 bac, 46,5 × 48,5 cm (réf. 66807615, ≈ 90 €), posé tourné : 48,5 le long du plan</td>"
              "<td>Couvre l'ancien rebord (47 × 43,5) dans les deux sens. À vérifier : découpe exacte, profondeur de cuve (18 supposée), trou de robinet</td></tr>\n"
+             "   <tr><td>Table rabattable</td><td>Le « plaid roulé » : plateau 60 × 58 × 2,9 aux angles arrondis (rayon 10), feutre de laine 3 mm bleu nuit qui pend devant la table repliée, "
+             "roulé contre le mur et tenu par deux sangles de cuir pour cuisiner ; consoles à 36 cm d'entraxe</td><td>Table repliée, on ne voit que la laine. "
+             "Étude complète : <a href=\"references/plaid_roule.html\" target=\"_blank\" rel=\"noopener\">Le plaid roulé</a></td></tr>\n"
              "   <tr><td>Robinet</td><td>Grohe Minta 32488000, bec en U pivotant, 30,9 cm de haut, sur la plage arrière de l'évier</td>"
              "<td>Lignes épurées ; passe sous le meuble haut (61,5 cm au-dessus du plan). Portée du bec supposée 20 cm</td></tr>\n   ")
     cle = "<tr><td>Four</td><td>Posé, jamais encastré"
@@ -268,7 +300,7 @@ def page_fusionnee(Z, cuve):
     # rendus Blender (rendu_blender.py --zone kitchenette, puis --option capot_cuisson), en JPEG pour la page
     from PIL import Image
     rendus = [("plan_travail", "Plan de travail : évier Stylo, robinet Grohe Minta, plaque Electrolux LIT30230C"), ("ensemble", "Vue d'ensemble · capot fermé"), ("ensemble_cuisson", "Vue d'ensemble · cuisson, table ouverte"),
-              ("mur_capot", "Le mur du four · fermé"), ("mur_capot_cuisson", "Le mur du four · cuisson"),
+              ("mur_capot", "Le mur du four · fermé"), ("mur_capot_cuisson", "Le mur du four · cuisson"), ("table", "La table « plaid roulé » · repliée"), ("table_cuisson", "La table « plaid roulé » · ouverte, plaid roulé et sanglé"),
               ("rangement_haut", "Rangement au-dessus du meuble haut, à droite de la bouche")]
     rendus = [(n, t) for n, t in rendus if (DOSSIER / "rendus" / f"{n}.png").exists()]
     if rendus:
@@ -372,7 +404,7 @@ def main():
     ]
     # vues Blender propres à ce qui est retenu (rendu_blender.py --zone kitchenette lit celles de scene.json)
     Z["zone"]["vues"] = {"ensemble": ((175, 205, 160), (400, 165, 138)), "mur_capot": ((185, 92, 150), (375, 126, 132)),
-                         "rangement_haut": ((300, 205, 175), (432, 205, 232)), "plan_travail": ((318, 222, 152), (412, 222, 92))}
+                         "rangement_haut": ((300, 205, 175), (432, 205, 232)), "plan_travail": ((318, 222, 152), (412, 222, 92)), "table": ((268, 92, 128), (370, 128, 90))}
     f.write_text(json.dumps(Z, ensure_ascii=False))
     (DOSSIER / "index.html").write_text(zones.page(Z, True))
     (DOSSIER / "page.html").write_text(zones.page(Z, False))

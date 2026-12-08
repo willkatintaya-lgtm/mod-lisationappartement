@@ -198,19 +198,48 @@ def capot_detail(etat):
         bout = lambda x: [x, h0 + 14, ZH + 1.8]
     for x in (BX0 + 2.6, BX1 - 2.6):                 # vérins à gaz
         s.append(tp("Vérin à gaz", [x, Y0 + 13, 14], bout(x), 0.7, ACIER))
-    # table 60 × 58 sur consoles Häfele, centrée sous le caisson
-    th, dep, zw = 2.6, 58.0, PZ1
+    # table « plaid roulé » (page references/plaid_roule.html) : plateau 60 × 58 × 2,9 aux angles rayon 10, feutre de laine 3 mm
+    # bleu nuit qui déborde de 0,5, bande et sangles de cuir, consoles à 36 cm d'entraxe
+    th, dep, zw, R, t, ov, za, bw = 2.9, 58.0, PZ1, 10.0, 0.3, 0.5, 1.0, 2.2
     pz = zw + 2.9
-    for dx in (-22, 22):
-        s.append(bp("Console Häfele (partie fixe)", BC + dx - 1.4, BC + dx + 1.4, PLAN_Z - th - 17, PLAN_Z - th, zw, pz, "#8a8f94"))
+    FEUTRE, CUIR, LAITON = "#2e4a6b", "#9a5a2c", "#b8913a"
+    for dx in (-18, 18):
+        s.append(bp("Console rabattable (partie fixe)", BC + dx - 1.5, BC + dx + 1.5, PLAN_Z - th - 17, PLAN_Z - th, zw, pz, "#b9bec4"))
     if etat == "cuisson":
-        s.append(bp("Table ouverte (60 × 58, dessus à 89,5)", BC - 30, BC + 30, PLAN_Z - th, PLAN_Z, pz, pz + dep, "#c9a578"))
-        for dx in (-22, 22):
-            s.append(bp("Console Häfele (bras)", BC + dx - 1.4, BC + dx + 1.4, PLAN_Z - th - 2.2, PLAN_Z - th, pz, pz + dep * 0.62, "#8a8f94"))
+        def arrondi(h, d, r, o, n=6):
+            pts = []
+            for cx, cz, a0 in ((h - r, r, -90), (h - r, d - r, 0), (-h + r, d - r, 90), (-h + r, r, 180)):
+                for k in range(n + 1):
+                    a = math.radians(a0 + 90 * k / n)
+                    pts.append((cx + (r + o) * math.cos(a), cz + (r + o) * math.sin(a)))
+            return pts
+        poly = [[round(XP(pz + zp), 3), round(YP(BC + xp), 3)] for xp, zp in arrondi(30, dep, R, 0)]
+        s.append(dict(boite("Table ouverte (60 × 58 × 2,9, angles rayon 10)", 0, 0, 1, 1, PLAN_Z - th, PLAN_Z, "#d0aa7a", "agencement"), poly=poly))
+        for dx in (-18, 18):
+            s.append(bp("Console rabattable (bras)", BC + dx - 1.4, BC + dx + 1.4, PLAN_Z - th - 2.2, PLAN_Z - th, pz, pz + 36, "#b9bec4"))
+        yb = PLAN_Z + t
+        s.append(bp("Plaid : bande de cuir vissée", BC - 24, BC + 24, yb, yb + 0.3, pz + za, pz + za + bw, CUIR))
+        r0 = 2.7
+        zc, yc = pz + za + bw + 0.15 + r0 + t / 2, PLAN_Z + t / 2 + r0
+        s.append(tp("Plaid roulé (feutre de laine 3 mm, Ø 5,7)", [BC - 27, yc, zc], [BC + 27, yc, zc], r0 + t / 2, FEUTRE))
+        for dx in (-13, 13):            # sangle : derrière le rouleau, par-dessus, et fermée sur une pression du plateau
+            arc = [(zc + (r0 + 0.5) * math.cos(math.radians(a)), yc + (r0 + 0.5) * math.sin(math.radians(a))) for a in range(180, -50, -23)]
+            pts = [(pz + za + bw, yb + 0.3)] + arc + [(zc + r0 + 1.2, PLAN_Z + 0.15)]
+            for (za_, ya_), (zb_, yb_) in zip(pts, pts[1:]):
+                s.append(tp("Plaid : sangle de cuir", [BC + dx, ya_, za_], [BC + dx, yb_, zb_], 0.35, CUIR))
+            s.append(tp("Plaid : pression laiton", [BC + dx, PLAN_Z, zc + r0 + 1.2], [BC + dx, PLAN_Z + 0.25, zc + r0 + 1.2], 0.75, LAITON))
+        s.append(bp("Plaid : languette de cuir", BC - 1.6, BC + 1.6, PLAN_Z - 2.0, PLAN_Z - 1.7, pz + dep - 1.5, pz + dep + 3.6, CUIR))
     else:
-        s.append(bp("Table repliée (60 × 58)", BC - 30, BC + 30, PLAN_Z - th - dep, PLAN_Z - th, pz, pz + th, "#c9a578"))
-        for dx in (-22, 22):
-            s.append(bp("Console Häfele (bras replié)", BC + dx - 1.4, BC + dx + 1.4, PLAN_Z - th - dep * 0.62, PLAN_Z - th, pz - 2.2, pz, "#8a8f94"))
+        s.append(bp("Table repliée (60 × 58 × 2,9)", BC - 30, BC + 30, PLAN_Z - th - dep, PLAN_Z - th, pz, pz + th, "#d0aa7a"))
+        s.append(bp("Plaid déroulé, qui pend devant la table", BC - 30 - ov, BC + 30 + ov, PLAN_Z - th - dep - ov, PLAN_Z - th - za,
+                    pz + th, pz + th + t, FEUTRE))
+        s.append(bp("Plaid : bande de cuir vissée", BC - 24, BC + 24, PLAN_Z - th - za - bw, PLAN_Z - th - za, pz + th + t, pz + th + t + 0.3, CUIR))
+        for dx in (-13, 13):
+            s.append(bp("Plaid : sangle de cuir (pend)", BC + dx - 1.1, BC + dx + 1.1, PLAN_Z - th - za - bw - 22, PLAN_Z - th - za - bw,
+                        pz + th + t, pz + th + t + 0.25, CUIR))
+        s.append(bp("Plaid : languette de cuir", BC - 1.6, BC + 1.6, PLAN_Z - th - dep - 3.6, PLAN_Z - th - dep + 1.5, pz + th + t, pz + th + t + 0.3, CUIR))
+        for dx in (-18, 18):
+            s.append(bp("Console rabattable (bras replié)", BC + dx - 1.4, BC + dx + 1.4, PLAN_Z - th - 36, PLAN_Z - th, pz - 2.2, pz, "#b9bec4"))
     return s
 
 
