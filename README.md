@@ -236,6 +236,11 @@ ajout de meubles).
   (flèches ou souris), chaque ligne ouvre son texte. La liste vient de `page.informations` dans la variante
   (`[{titre, texte}]`) ; tant qu'elle n'y est pas, des lignes « X » sans texte. Au doigt, le petit bouton pause à droite
   de la barre remplace `Échap`.
+- **Outils de la vue 3D**, réunis en bas à droite de la vue (`#outils3d`) : coupe des murs, « Mesurer », « Informations »,
+  « Étiquettes ». « Informations » pose un point rouge sur chaque objet qui a une fiche (`ciblesInfo`, `majPointsInfo`) ; le
+  point grossit sous le pointeur, un clic ouvre la fiche. « Étiquettes » affiche ou non l'étiquette au survol (le double-clic
+  ouvre toujours « Manipuler »). En vue 2D : seulement « Mesurer », aucune étiquette. En visite à pied : aucun de ces outils,
+  et « Plus d'informations » (`I`) reste sur l'étiquette de l'objet visé.
 - **Table basse** : « Hauteur » et « Rallonges » ouvrent chacun leur panneau. **En visite à pied**, le bureau et le meuble
   télé ne se déplacent pas (on les déplace en vue 3D) et la coupe des murs n'est pas affichée.
 - **La barre d'outils** ne porte plus que les vues (« Vue 3D », « Vue 2D », « Visite à pied »), la mesure et la coupe des murs : le titre, la case « Noms » et le tiroir

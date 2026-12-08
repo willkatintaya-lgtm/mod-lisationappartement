@@ -170,6 +170,17 @@
   #manip .croix, #info .croix, #pause .croix, .barre .croix { flex: 0 0 auto; width: 22px; height: 22px; padding: 0; display: inline-flex; align-items: center; justify-content: center; background: transparent; color: #e7ebee; border: 1px solid #56626e; border-radius: 4px; cursor: pointer; }
   #manip .croix:hover, #info .croix:hover, #pause .croix:hover, .barre .croix:hover { background: rgba(255, 255, 255, .16); }
   body.pro .barre #pro-pause { width: 26px; height: 26px; }
+  /* outils de la vue 3D, réunis en bas à droite de la vue : coupe des murs, mesure, informations, étiquettes */
+  #outils3d { position: absolute; right: 10px; bottom: 10px; z-index: 22; display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 6px 8px; background: rgba(26, 31, 36, .92); border: 1px solid #36404a; border-radius: 8px; padding: 6px 8px; max-width: calc(100% - 20px); }
+  #outils3d button { background: #242b32; color: #e7ebee; border-color: #36404a; white-space: nowrap; }
+  #outils3d button[aria-pressed="true"] { background: #e7ebee; color: #14181c; border-color: #e7ebee; }
+  #outils3d label.ligne { color: #aab4bd; white-space: nowrap; }
+  #outils3d label.ligne output { color: #e7ebee; }
+  /* mode « Informations » : un point rouge sur chaque objet qui a une fiche ; il grossit sous le pointeur */
+  #points-info { position: absolute; inset: 0; z-index: 21; pointer-events: none; overflow: hidden; }
+  .point-info { position: absolute; width: 14px; height: 14px; margin: -7px 0 0 -7px; padding: 0; border-radius: 50%; background: #e0201b; border: 2px solid #ffffff; box-shadow: 0 0 0 1px rgba(0, 0, 0, .4); cursor: pointer; pointer-events: auto; transition: transform .12s ease, box-shadow .12s ease; }
+  .point-info:hover, .point-info:focus-visible { transform: scale(1.75); box-shadow: 0 0 0 1px rgba(0, 0, 0, .5), 0 0 0 5px rgba(224, 32, 27, .35); outline: none; }
+  @media (prefers-reduced-motion: reduce) { .point-info { transition: none; } }
   /* menu pause (Échap) : comme un jeu, aux couleurs de la barre d'outils */
   #pause { position: absolute; inset: 0; z-index: 70; background: rgba(10, 12, 14, .74); display: flex; align-items: center; justify-content: center; animation: voile .18s ease; }
   #pause .pause-carte { width: min(340px, 88%); max-height: 86%; background: #1a1f24; color: #e7ebee; border: 1px solid #36404a; border-radius: 8px; box-shadow: 0 24px 60px rgba(0, 0, 0, .55); padding: 18px; display: flex; flex-direction: column; gap: 10px; animation: panneau .22s cubic-bezier(.2, .8, .2, 1); }
@@ -7223,7 +7234,7 @@ toile.addEventListener("pointerup", e => {
     return;
   }
   if (PRO) {   // interface « logiciel » : un clic sur un objet qui a des actions ouvre son menu
-    const c = cibleSous(); if (c && actionsDe(c)) { ouvrirCtx(c, e.clientX, e.clientY); return; }
+    const c = cibleSous(); if (c && actionsDe(c) && etiquettesActives()) { ouvrirCtx(c, e.clientX, e.clientY); return; }
     fermerCtx(); if (c && c.nom) $("selection").textContent = c.nom;
     if (selection || selRetenu) { selRetenu = null; selectionner(null); }
     return;
@@ -7336,7 +7347,7 @@ function etiquetteDe(c, mode, x, y) {   // mode : "survol" | "epingle" | "viseur
     el.append(Object.assign(document.createElement("b"), { textContent: F.titre }));
     const ligne = (html, touche, f) => { const b = document.createElement(mode === "epingle" ? "button" : "span"); b.className = "ligne-etiq"; b.innerHTML = html + ' <kbd>' + touche + '</kbd>'; if (mode === "epingle") b.onclick = f; el.append(b); };
     if (F.direct || (F.actions && F.actions.length)) ligne(ICONE_DOUBLE_CLIC + (F.direct ? F.direct.t : "Manipuler"), "O", () => activer(c, x, y));
-    if (F.info) ligne('<span class="i-rond">i</span>Plus d\'informations', "I", () => ouvrirInfo(c));
+    if (F.info && interieur) ligne('<span class="i-rond">i</span>Plus d\'informations', "I", () => ouvrirInfo(c));   // en vue 3D : le mode « Informations » et ses points rouges
   }
   el.hidden = false; UI.cible = c; UI.epingle = mode === "epingle";
   if (mode !== "viseur") { const r = document.querySelector(".vue").getBoundingClientRect();
@@ -7455,7 +7466,7 @@ function toucheObjet(e) {   // O, I, flèches, Entrée, chiffres, Échap : vrai 
     if (e.key === "Enter") { M.actions[M.sel].f(); return true; }
     if (e.code === "KeyO") { fermerManip(); return true; }
     const m = /^(?:Digit|Numpad)([1-9])$/.exec(e.code), a = m && M.actions[+m[1] - 1]; if (a) { a.f(); return true; }
-    if (e.code === "KeyI") { ouvrirInfo(M.c); return true; }
+    if (e.code === "KeyI" && interieur) { ouvrirInfo(M.c); return true; }
     return false;
   }
   if (e.repeat) return false;
@@ -7463,7 +7474,7 @@ function toucheObjet(e) {   // O, I, flèches, Entrée, chiffres, Échap : vrai 
   const c = UI.cible; if (!c || !UI.etiq || UI.etiq.hidden) return false;
   const r = UI.etiq.getBoundingClientRect();
   if (e.code === "KeyO") { activer(c, r.left, r.top); hud.attente = 0; return true; }
-  if (e.code === "KeyI" && ficheDe(c).info) { ouvrirInfo(c); return true; }
+  if (e.code === "KeyI" && interieur && ficheDe(c).info) { ouvrirInfo(c); return true; }
   return false;
 }
 function actionPrincipaleVisee() {}   // clic pendant la visite, souris capturée : rien ; le double-clic ou O agit
@@ -7492,7 +7503,42 @@ function appliquerConfig(c) {
   else { ANIM.suite = null; fin(); }
   setTimeout(() => { if (ANIM && !ANIM.bouge) finAnim(); }, 80);   // rien n'a bougé (seule la table a changé de place) : on enregistre quand même
 }
-function ouvrirCtx(c, x, y) { fermerManip(); etiquetteDe(c, "epingle", x, y); }   // clic ou toucher : l'étiquette reste, ses lignes se cliquent
+// --- vue 3D : étiquettes au survol (débrayables) et mode « Informations »
+const OUT = { info: false, etiq: true };
+try { OUT.etiq = localStorage.getItem("pro-etiquettes") !== "non"; } catch (e) {}
+const vueCourante = () => interieur ? "visite" : camera === ortho ? "2d" : "3d";
+function etiquettesActives() { return vueCourante() === "3d" && OUT.etiq && !OUT.info; }   // en vue 2D, rien ne s'affiche sur les objets
+const INFO3D = { el: null, points: [], t: -1e9 };
+function ciblesInfo() {   // les objets qui ont une fiche, avec les pièces qui les dessinent
+  const L = [], ajoute = (c, objets) => { const F = ficheDe(c); if (F && F.info && objets.length) L.push({ c, titre: F.titre, objets }); };
+  if (ANIM && gAnim.visible) { const g = { armoire: [], table: [], bureau: [] };
+    gAnim.traverse(o => { const n = o.userData.groupeAnim; if (o.isMesh && n && visibleDansScene(o)) g[n === "table" ? "table" : n.startsWith("bureau") ? "bureau" : "armoire"].push(o); });
+    for (const k in g) ajoute({ type: k, cle: k }, g[k]); }
+  for (const u of AG) if (u.glisse && montre(u)) ajoute({ type: "glisse", u, cle: "ag:" + u.cle }, gAg.children.filter(m => m.userData.agencement === u.cle));
+  if (MECA && MECA.pret && MECA.g.visible) { const g = { four: [], table: [] }; MECA.g.traverse(o => { if (o.isMesh && g[o.userData.role] && visibleDansScene(o)) g[o.userData.role].push(o); });
+    ajoute({ type: "four", cle: "four" }, g.four); ajoute({ type: "tablek", cle: "tablek" }, g.table); }
+  GRZ.forEach((gr, i) => { const o = []; gFixe.traverse(m => { if (m.isMesh && m.userData.option && gr.choix.some(c => c.cle === m.userData.option)) o.push(m); }); ajoute({ type: "option", groupe: i, cle: "option:" + i }, o); });
+  return L;
+}
+function majPointsInfo(t) {
+  const actif = PRO && OUT.info && vueCourante() === "3d" && !fige();
+  if (!INFO3D.el) { if (!actif) return; INFO3D.el = Object.assign(document.createElement("div"), { id: "points-info" }); document.querySelector(".vue").append(INFO3D.el); }
+  INFO3D.el.hidden = !actif; if (!actif) return;
+  if (t - INFO3D.t > 400) {   // les objets bougent : leurs points sont replacés de temps en temps
+    INFO3D.t = t; const L = ciblesInfo(), memes = L.map(x => x.c.cle).join() === INFO3D.points.map(x => x.c.cle).join();
+    if (!memes) INFO3D.el.innerHTML = "";
+    L.forEach((x, i) => {
+      if (memes) x.b = INFO3D.points[i].b; else { x.b = Object.assign(document.createElement("button"), { className: "point-info", title: x.titre }); x.b.setAttribute("aria-label", "Informations : " + x.titre); INFO3D.el.append(x.b); }
+      x.b.onclick = () => ouvrirInfo(x.c);
+      const bx = new THREE.Box3(), un = new THREE.Box3(); x.objets.forEach(o => bx.union(un.setFromObject(o))); x.p = bx.getCenter(new THREE.Vector3());
+    });
+    INFO3D.points = L;
+  }
+  const r = toile.getBoundingClientRect(), h = INFO3D.el.getBoundingClientRect();
+  for (const x of INFO3D.points) { const v = x.p.clone().project(camera); x.b.hidden = v.z > 1 || v.z < -1;
+    x.b.style.left = (r.left - h.left + (v.x + 1) / 2 * r.width) + "px"; x.b.style.top = (r.top - h.top + (1 - v.y) / 2 * r.height) + "px"; }
+}
+function ouvrirCtx(c, x, y) { fermerManip(); if (!interieur && !etiquettesActives()) { cacherEtiquette(); return; } etiquetteDe(c, "epingle", x, y); }   // clic ou toucher : l'étiquette reste, ses lignes se cliquent
 function fermerCtx() { fermerManip(); cacherEtiquette(); }
 if (PRO) {
   document.body.classList.add("pro");
@@ -7513,16 +7559,28 @@ if (PRO) {
   $("mesurer").addEventListener("click", () => setTimeout(() => dire(mesure.actif ? "Mesure : clique deux points sur le sol." : ""), 0));
   // survol : l'étiquette suit le pointeur (hors visite, hors mesure, hors glisser)
   toile.addEventListener("pointermove", e => {
-    if (interieur || mesure.actif || geste && geste.type !== "clic" || UI.epingle || fige() || e.pointerType === "touch") return;
+    if (!etiquettesActives() || mesure.actif || geste && geste.type !== "clic" || UI.epingle || fige() || e.pointerType === "touch") return;
     const t = performance.now(); if (t - UI.survol < 60) return; UI.survol = t;
     viser(e); etiquetteDe(cibleSous(), "survol", e.clientX, e.clientY);
   });
   toile.addEventListener("pointerleave", () => { if (!UI.epingle) cacherEtiquette(); });
-  toile.addEventListener("dblclick", e => { if (mesure.actif) return; if (interieur && visite.verrou) rayon.setFromCamera(new THREE.Vector2(0, 0), camera); else viser(e);
+  toile.addEventListener("dblclick", e => { if (mesure.actif || vueCourante() === "2d") return; if (interieur && visite.verrou) rayon.setFromCamera(new THREE.Vector2(0, 0), camera); else viser(e);
     const c = cibleSous(interieur ? 3.5 : 0); if (c && ficheDe(c)) { const r = toile.getBoundingClientRect(); activer(c, interieur && visite.verrou ? r.left + r.width / 2 : e.clientX, interieur && visite.verrou ? r.top + r.height / 2 : e.clientY); } });
   addEventListener("keydown", e => { if (!interieur && toucheObjet(e)) e.preventDefault(); });
-  // visite : pas de mesure, et le mur de coupe n'a pas de sens
-  const visiteUi = () => { const v = interieur; fermerPause(); $("mesurer").hidden = v; $("coupe").parentNode.hidden = v; if (v && mesure.actif) $("mesurer").click(); if (!v) { cacherEtiquette(); fermerManip(); } };
+  // outils de la vue 3D, réunis en bas à droite de la vue : coupe des murs, mesure, informations (points rouges), étiquettes au survol.
+  // En vue 2D il ne reste que la mesure ; en visite à pied, rien.
+  const outils = Object.assign(document.createElement("div"), { id: "outils3d" }); outils.setAttribute("role", "group"); outils.setAttribute("aria-label", "Outils de la vue");
+  const bi = Object.assign(document.createElement("button"), { id: "pro-info", textContent: "Informations" }), be = Object.assign(document.createElement("button"), { id: "pro-etiq", textContent: "Étiquettes", title: "Afficher le nom et les actions de l'objet sous le pointeur" });
+  const majOutils = () => { bi.setAttribute("aria-pressed", String(OUT.info)); be.setAttribute("aria-pressed", String(OUT.etiq)); };
+  bi.onclick = () => { OUT.info = !OUT.info; if (OUT.info && mesure.actif) $("mesurer").click(); fermerCtx(); majOutils(); };
+  be.onclick = () => { OUT.etiq = !OUT.etiq; try { localStorage.setItem("pro-etiquettes", OUT.etiq ? "oui" : "non"); } catch (e) {} cacherEtiquette(); majOutils(); };
+  $("mesurer").addEventListener("click", () => setTimeout(() => { if (mesure.actif && OUT.info) { OUT.info = false; majOutils(); } }, 0));
+  outils.append($("coupe").parentNode, $("mesurer"), bi, be); document.querySelector(".vue").append(outils); majOutils();
+  const visiteUi = () => { const v = vueCourante(); fermerPause(); outils.hidden = v === "visite";
+    for (const e of [$("coupe").parentNode, bi, be]) e.hidden = v !== "3d";
+    if (v !== "3d" && OUT.info) { OUT.info = false; majOutils(); }
+    if (v === "visite" && mesure.actif) $("mesurer").click();
+    if (v !== "visite") fermerManip(); cacherEtiquette(); };
   for (const id of ["vue-3d", "vue-dessus", "vue-interieure"]) $(id).addEventListener("click", () => setTimeout(visiteUi, 0));
 }
 
@@ -8123,6 +8181,7 @@ let dernier = performance.now();
   if (!arret()) { animerPortes(dt); animerPliantes(dt); animerPorteZone(dt); animerMobilier(dt); animerMeca(dt); animerLitsMuraux(dt); animerLevantes(dt); animerLitsPlafond(dt); }   // pause, fenêtre d'information : tout s'arrête
   if (interieur) pasVisite(dt); else if (!fige()) controle.update();
   rendu.render(scene, camera);
+  if (PRO) majPointsInfo(maintenant);
 })();
 (async () => {
   try { base = window.claude && window.claude.use ? await window.claude.use("db") : null; } catch (e) { base = null; }
