@@ -103,6 +103,41 @@
   .fiches { display: flex; flex-direction: column; gap: 8px; }
   .fiches img { display: block; width: 100%; min-width: 760px; height: auto; background: #ffffff; }
   .entete-table { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: end; gap: 8px 16px; margin-bottom: 8px; }
+  /* Interface « logiciel » (D.page.interface = pro) : la maquette occupe l'écran ; barre d'outils fine, bandeau d'état, menu d'actions posé
+     sur l'objet, tiroir pour la composition. Couleurs fixes pour ce qui est posé sur l'image 3D. */
+  body.pro { margin: 0; overflow: hidden; }
+  body.pro .page { max-width: none; padding: 0; gap: 0; height: 100vh; height: 100dvh; }
+  body.pro .page > header, body.pro .fiches, body.pro .page > details { display: none; }
+  body.pro .atelier { display: block; position: relative; height: 100%; }
+  body.pro .atelier > section.cadre { border: 0; border-radius: 0; height: 100%; display: flex; flex-direction: column; background: #14181c; }
+  body.pro .barre { background: #1a1f24; border-bottom: 1px solid #2c343b; color: #cfd6dc; padding: 6px 10px; gap: 6px 10px; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; flex: 0 0 auto; }
+  body.pro .barre::-webkit-scrollbar { display: none; }
+  body.pro .barre button { background: #242b32; color: #e7ebee; border-color: #36404a; white-space: nowrap; }
+  body.pro .barre button[aria-pressed="true"] { background: #e7ebee; color: #14181c; border-color: #e7ebee; }
+  body.pro .barre label.ligne { color: #aab4bd; white-space: nowrap; }
+  body.pro .barre label.ligne output { color: #e7ebee; }
+  body.pro #pro-titre { font-weight: 600; color: #ffffff; margin-right: 4px; white-space: nowrap; font-size: 14px; }
+  body.pro .barre .pousse { margin-left: auto; }
+  body.pro .vue { flex: 1 1 auto; min-height: 0; }
+  body.pro #scene { height: 100%; }
+  body.pro .pied { position: absolute; left: 12px; right: 12px; bottom: 10px; border: 0; padding: 0; pointer-events: none; justify-content: center; z-index: 5; }
+  body.pro .pied > span:last-child { display: none; }
+  body.pro #selection { background: rgba(20, 24, 28, .86); color: #ffffff; padding: 6px 12px; border-radius: 6px; max-width: min(760px, 100%); font-size: 13px; text-align: center; }
+  body.pro #manette { bottom: 52px; }
+  body.pro aside.panneau { position: absolute; top: 45px; right: 0; bottom: 0; width: min(340px, 94vw); border-radius: 0; border-width: 0 0 0 1px; overflow-y: auto; transform: translateX(105%); transition: transform .18s ease; z-index: 30; box-shadow: -8px 0 24px rgba(0, 0, 0, .25); }
+  body.pro aside.panneau.ouvert { transform: none; }
+  @media (prefers-reduced-motion: reduce) { body.pro aside.panneau { transition: none; } }
+  #ctx { position: absolute; z-index: 40; min-width: 230px; max-width: min(330px, calc(100% - 16px)); background: var(--papier); color: var(--encre); border: 1px solid var(--trait); border-radius: 8px; box-shadow: 0 10px 30px rgba(0, 0, 0, .3); padding: 10px; display: flex; flex-direction: column; gap: 8px; }
+  #ctx h4 { margin: 0; font-size: 14px; font-weight: 600; display: flex; justify-content: space-between; gap: 8px; align-items: start; }
+  #ctx h4 button { padding: 0 7px; line-height: 20px; }
+  #ctx .ctx-groupe { display: flex; flex-direction: column; gap: 4px; }
+  #ctx .ctx-label { font-size: 11px; letter-spacing: .06em; text-transform: uppercase; color: var(--encre-2); }
+  #ctx .ctx-boutons { display: flex; flex-wrap: wrap; gap: 4px; }
+  #ctx .ctx-boutons button { flex: 1 1 auto; }
+  #hud { position: absolute; left: 50%; bottom: 54px; transform: translateX(-50%); background: rgba(20, 24, 28, .86); color: #ffffff; padding: 8px 12px; border-radius: 8px; font-size: 13px; pointer-events: none; display: flex; flex-direction: column; gap: 5px; width: max-content; max-width: min(560px, 92%); z-index: 6; }
+  #hud b { font-weight: 600; }
+  #hud .touches { display: flex; flex-wrap: wrap; gap: 4px 14px; color: #d7dde2; }
+  #hud kbd { font: 500 11px var(--mono); border: 1px solid rgba(255, 255, 255, .6); border-radius: 3px; padding: 0 5px; margin-right: 5px; }
 </style>
 
 <div class="page">
@@ -317,6 +352,8 @@ function basculer(ids, fn) {
 const Z = D.zone || null;
 // Page épurée (D.page, clé « page » de la variante) : fige = ce qui est validé et n'a plus de réglage ; sans = blocs retirés de la page.
 const FIGE = new Set((D.page || {}).fige || []), SANS = new Set((D.page || {}).sans || []);
+// Positions de base déplacées depuis un état enregistré plus ancien : cet état est recalé à la lecture (clés « reference » et « recalage »).
+const REF = (D.page || {}).reference || 0, RECAL = (D.page || {}).recalage || null;
 const total = D.pieces.reduce((s, p) => s + p.aire, 0);
 if (Z) { for (const t of Z.chiffres) $("chiffres").append(Object.assign(document.createElement("span"), { textContent: t })); }
 else $("chiffres").innerHTML = `<span><b>${fr(total)} m²</b> au sol</span><span><b>${fr(D.H)} cm</b> sous plafond</span>` +
@@ -482,9 +519,14 @@ function texture(nom, couleur) {
   return textures[cle] = t;
 }
 const materiaux = {};
+function imageSol(t) {   // sols finis du calepinage : une image qui couvre l'appartement, plaquée d'après les coordonnées réelles
+  if (!textures[t.image]) { const x = new THREE.TextureLoader().load(t.image); x.wrapS = x.wrapT = THREE.RepeatWrapping; x.repeat.set(100 / t.lx, 100 / t.ly); x.encoding = THREE.sRGBEncoding; x.anisotropy = 8; textures[t.image] = x; }
+  return textures[t.image];
+}
 function materiau(o) {
-  const cle = o.couleur + o.cat + (o.tex || "");
+  const cle = o.couleur + o.cat + (o.tex ? o.tex.image || o.tex : "");
   if (!materiaux[cle]) materiaux[cle] =
+    o.tex && o.tex.image ? new THREE.MeshLambertMaterial({ map: imageSol(o.tex) }) :
     o.tex ? new THREE.MeshLambertMaterial({ map: texture(o.tex, o.couleur) }) :
     o.cat === "vitre" ? new THREE.MeshLambertMaterial({ color: o.couleur, transparent: true, opacity: 0.45 }) :
     o.cat === "debattement" ? new THREE.MeshBasicMaterial({ color: o.couleur, transparent: true, opacity: 0.16, depthWrite: false }) :
@@ -647,7 +689,7 @@ function construireFixe() {
       const f = o.forme, g = f.type === "sphere" ? new THREE.SphereGeometry(f.r / 100, 20, 12) : new THREE.CylinderGeometry(f.r2 / 100, f.r / 100, f.l / 100, 28);
       const m = new THREE.Mesh(g, materiau(o)); m.position.copy(V(...f.c));
       if (f.type !== "sphere") m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(f.axe[0], f.axe[2], -f.axe[1]).normalize());
-      m.userData.nom = o.nom; m.castShadow = m.receiveShadow = true; gFixe.add(m);
+      m.userData.nom = o.nom; m.userData.option = o.option; m.castShadow = m.receiveShadow = true; gFixe.add(m);
       continue;
     }
     if (o.cat === "cuve") {  // cuve creuse : une demi-coque, vue de l'intérieur comme de l'extérieur
@@ -659,7 +701,7 @@ function construireFixe() {
       continue;
     }
     const maille = new THREE.Mesh(prisme(o.poly, o.z0, z1, o.trous), materiau(o));
-    maille.userData.nom = o.nom; maille.receiveShadow = o.cat !== "debattement"; maille.castShadow = !sol && o.cat !== "vitre"; gFixe.add(maille);
+    maille.userData.nom = o.nom; maille.userData.option = o.option; maille.receiveShadow = o.cat !== "debattement"; maille.castShadow = !sol && o.cat !== "vitre"; gFixe.add(maille);
     if (o.cat === "mur") { const c = new THREE.Mesh(prisme(o.poly, z1, z1 + 0.4), matChape); c.userData.nom = o.nom; gFixe.add(c); }
   }
   construirePortes();
@@ -825,7 +867,7 @@ if (!Z && D.zones && SANS.has("zones_liste")) {   // page épurée : seulement c
   }
 }
 if (PZ) {   // bouton d'ouverture de la porte de douche
-  const b = Object.assign(document.createElement("button"), { textContent: "Ouvrir la porte de douche" }); b.setAttribute("aria-pressed", "false");
+  const b = Object.assign(document.createElement("button"), { textContent: "Ouvrir la porte de douche" }); b.setAttribute("aria-pressed", "false"); PZ.bouton = b;
   if (Z) $("cotes").after(b); else { $("meca-boutons").append(b); $("bloc-meca").hidden = false; }
   b.onclick = () => {
     PZ.cible = PZ.cible ? 0 : 1; b.setAttribute("aria-pressed", String(!!PZ.cible)); b.textContent = PZ.cible ? "Fermer la porte de douche" : "Ouvrir la porte de douche";
@@ -1446,6 +1488,7 @@ function dessinerListe() {
     diag.genes.length ? "Gêne l'ouverture : " + diag.genes.join(", ") + "." : "Ça passe, rien ne se chevauche.";
 }
 function selectionner(id) { selection = id; if (id) selRetenu = null; dessinerMeubles(); }
+const PRO = !Z && (D.page || {}).interface === "pro";   // interface « logiciel » : voir plus bas
 function selectionnerRetenu(k) { selRetenu = k; selection = null; dessinerMeubles(); }
 function poserRetenus(liste) { retenus = PIECES_ORDRE.filter(k => liste.includes(k)); if (!retenus.includes(selRetenu)) selRetenu = null; majMobilier(); sauver(); }
 $("r-supprimer").onclick = () => { if (selRetenu) poserRetenus(retenus.filter(k => k !== selRetenu)); };
@@ -1565,14 +1608,14 @@ function annoncer(t) { $("sauvegarde").textContent = t; }
 function lireLocal() { try { return assainir(JSON.parse(localStorage.getItem(cleLocale()) || "[]")); } catch (e) { return []; } }
 function assainirRetenus(v) { return Array.isArray(v) ? PIECES_ORDRE.filter(k => v.includes(k)) : (D.mobilier ? PIECES_ORDRE.slice() : []); }   // absent : tout est posé
 function lireRetenusLocal() { try { const t = localStorage.getItem(PREFIXE + "retenus-" + variante); return assainirRetenus(t === null ? null : JSON.parse(t)); } catch (e) { return assainirRetenus(null); } }
-function etatAg() { return Object.fromEntries(AG.map(u => [u.cle, Object.assign({ v: u.visible, p: u.p, c: u.choisi }, u.glisse ? { d: u.dec || 0 } : {})]).concat(Object.entries(CHOIX).map(([cle, t]) => [cle, { t }]))); }
+function etatAg() { return Object.fromEntries(AG.map(u => [u.cle, Object.assign({ v: u.visible, p: u.p, c: u.choisi }, u.glisse ? { d: u.dec || 0 } : {})]).concat(Object.entries(CHOIX).map(([cle, t]) => [cle, { t }]), [["_ref", { r: REF }]])); }
 function poserAg(e) {   // absent : tout est affiché, aux profondeurs proposées
   for (const u of AG) {
     const d = e && e[u.cle], fige = FIGE.has("rangements") && !u.mecanisme;   // validé : posé tel quel, à sa profondeur et dans l'option retenues
     u.visible = fige ? true : d ? d.v !== false : true;
     u.p = !fige && d && u.reglable && isFinite(+d.p) ? Math.min(u.pmax, Math.max(u.pmin, Math.round(+d.p))) : u.prof;
     u.choisi = u.famille ? (fige ? u.retenu !== false : !!(d && d.c === true)) : true;
-    u.dec = u.glisse && d ? nombre(d.d, u.glisse[0], u.glisse[1], 0) : 0;
+    u.dec = u.glisse && d ? nombre((+d.d || 0) - (RECAL && RECAL[u.cle] && !(e._ref && e._ref.r === REF) ? RECAL[u.cle] : 0), u.glisse[0], u.glisse[1], 0) : 0;
   }
   for (const c of AG_CARTES) {   // une option et une seule par famille ; à défaut, celle proposée
     const ch = c.unites.filter(u => u.choisi);
@@ -1879,7 +1922,7 @@ const ANIM = MOT && D.moteur ? { noeuds: {}, pret: false, bureau: 0, bureauCible
 const gAnim = new THREE.Group(); scene.add(gAnim);
 const ANIM_PIECE = { meuble: "armoire", lit: "armoire", meca: "armoire", mur: "armoire", canape: "armoire", bureau: "bureau", bureau_vis: "bureau", table: "table" };
 const ANIM_NOM = { meuble: "Armoire-lit", lit: "Lit de l'armoire-lit", meca: "Mécanisme de l'armoire-lit", mur: "Rail mural de l'armoire-lit", canape: "Canapé de l'armoire-lit", bureau: "Bureau rabattable", bureau_vis: "Bureau rabattable", table: "Table Levante" };
-const ANIM_VAR = new Set(ANIM ? D.moteur.variables : []), BUREAU0 = ANIM ? MOT.p.deskPos : 0, DEC_BUREAU = [-35, 8], LIBRE = { dx: [-200, 200], dy: [0, 170] };
+const ANIM_VAR = new Set(ANIM ? D.moteur.variables : []), BUREAU0 = ANIM ? MOT.p.deskPos : 0, DEC_BUREAU = [Math.round(33.35 - BUREAU0), Math.round(76.35 - BUREAU0)], LIBRE = { dx: [-200, 200], dy: [0, 170] };
 const visibleDansScene = o => { for (let a = o; a; a = a.parent) if (!a.visible) return false; return true; };
 function chargerAnim() {
   if (!ANIM || ANIM.charge) return; ANIM.charge = true;
@@ -1889,14 +1932,15 @@ function chargerAnim() {
     for (const n of racine.children.slice()) {
       const grp = n.name === "table_levante" ? "table" : D.moteur.groupes[n.name]; if (!grp) continue;
       n.traverse(o => { o.userData.nom = ANIM_NOM[grp]; o.userData.piece = ANIM_PIECE[grp]; o.userData.groupeAnim = grp; });
-      ANIM.noeuds[n.name] = n; if (grp === "table") ANIM.table0 = n.position.clone();
+      ANIM.noeuds[n.name] = n; if (grp === "table") { ANIM.tableNoeuds = {}; n.children.forEach(c => { ANIM.tableNoeuds[c.name] = c; }); }
     }
     gAnim.add(g.scene); ANIM.pret = true; ANIM.sale = true; majMobilier();
   }, undefined, () => { $("mob-etat").textContent = "Le mobilier n'a pas pu être chargé. Recharge la page pour réessayer."; });
 }
 function poserAnim() {   // même pose que la fonction sync() de la page d'origine
   MOT.p.deskPos = BUREAU0 + ANIM.decBureau;
-  const R = MOT.parts(MOT.p, { ...MOT.st, desk: ANIM.bureau, desk2: 0, table: { H: 36, gap: 0 } }); MOT.freeTransform(R);
+  MOT.p.tableRX = TABLE.rx0 - ANIM.table[0]; MOT.p.tableRY = TABLE.ry0 - ANIM.table[1]; MOT.p.tableYaw = TABLE.yaw; MOT.p.tableH = TABLE.H; MOT.p.tableLen = TABLE.len;
+  const R = MOT.parts(MOT.p, { ...MOT.st, desk: ANIM.bureau, desk2: 0, table: { H: TABLE.st.H, gap: TABLE.st.gap } }); MOT.freeTransform(R);
   const vus = new Set();
   for (const q of R.parts) {
     const n = ANIM.noeuds[q.name]; if (!n) continue;
@@ -1907,23 +1951,49 @@ function poserAnim() {   // même pose que la fonction sync() de la page d'origi
     if (q.name === "matelas") { const o = n.getObjectByName("oreillers"); if (o) o.visible = MOT.st.theta > 89.5; }
   }
   for (const k in ANIM.noeuds) if (!vus.has(k) && k !== "table_levante") ANIM.noeuds[k].visible = false;
-  const t = ANIM.noeuds.table_levante;   // la table : posée d'un bloc, déplacée d'un bloc
-  if (t) { t.visible = retenus.includes("table"); t.position.set(ANIM.table0.x - ANIM.table[0], ANIM.table0.y, ANIM.table0.z + ANIM.table[1]); }
+  const t = ANIM.noeuds.table_levante;
+  if (t) { t.visible = retenus.includes("table"); poserTable(R.d.wallL); }
   ANIM.R = R;
+}
+// Table Levante : même pose que levApply() de la page d'origine (plateau en deux moitiés qui s'écartent, rallonges, piètement en ciseaux)
+const TABLE = ANIM ? { rx0: MOT.p.tableRX, ry0: MOT.p.tableRY, H: MOT.p.tableH, len: MOT.p.tableLen, yaw: 0, st: { H: MOT.p.tableH, gap: MOT.p.tableLen - 2 * MOT.LV.half, leaf: [0, 0] } } : null;
+function poserTable(wallL) {
+  const n = ANIM.tableNoeuds, LV = MOT.LV, P = D.moteur.lvp, S = TABLE.st, H = S.H, K = MOT.levKin(H), xr = S.gap / 2, T = LV.T, Vs = (x, y, z) => new THREE.Vector3(x, z, -y), haut = new THREE.Vector3(0, 1, 0);
+  const entre = (m, a, b) => { const dd = b.clone().sub(a), l = dd.length(); m.position.copy(a).add(b).multiplyScalar(0.5); m.quaternion.setFromUnitVectors(haut, dd.normalize()); m.scale.set(1, l, 1); };
+  const t = ANIM.noeuds.table_levante; t.position.copy(Vs(wallL + MOT.p.tableRX, MOT.p.tableRY, 0)); t.rotation.set(0, MOT.p.tableYaw * Math.PI / 180, 0);
+  n.lvH0.position.copy(Vs(-xr, 0, H)); n.lvH1.position.copy(Vs(xr, 0, H));
+  [n.lvLeaf0, n.lvLeaf1].forEach((g, i) => { const pr = S.leaf[i], z0 = H - P.skin - P.leafT * (i + 0.5), z1 = H - P.leafT / 2; let x, lift;
+    if (i === 0) { x = -Math.max(0, Math.min(25, S.gap / 2 - 25)); lift = pr; } else { x = 25 * Math.min(1, pr * 2); lift = Math.max(0, pr * 2 - 1); }
+    g.position.copy(Vs(x, 0, z0 + (z1 - z0) * lift)); });
+  const span = 2 * (xr + LV.half) - 2 * P.band; [n.lvRail0, n.lvRail1].forEach((g, i) => { g.scale.x = span; g.position.copy(Vs(0, (i ? 1 : -1) * P.railY, H - T + P.railH / 2)); });
+  n.lvFrame.position.copy(Vs(0, 0, H - T + P.frame[2] / 2));
+  const zTop = H - T; entre(n.lvCol, Vs(0, 0, zTop), Vs(0, 0, zTop - P.colLen)); entre(n.lvRod, Vs(0, 0, zTop - P.colLen), Vs(0, 0, K.ringZ + LV.ringH / 2)); n.lvRing.position.copy(Vs(0, 0, K.ringZ));
+  K.legs.forEach((l, i) => { const a = Vs(...l.top), b = Vs(...l.foot); entre(n["lvLeg" + i + "_t"], a, b); n["lvLeg" + i + "_c1"].position.copy(a); n["lvLeg" + i + "_c2"].position.copy(b);
+    const dh = [l.foot[0] - l.top[0], l.foot[1] - l.top[1]], dl = Math.hypot(...dh), w = n["lvLeg" + i + "_w"];
+    w.position.copy(Vs(l.foot[0] - dh[0] / dl * 0.5, l.foot[1] - dh[1] / dl * 0.5, P.wheelD / 2)); w.quaternion.setFromUnitVectors(haut, Vs(l.n[0], l.n[1], 0).normalize()); });
+}
+function animerTable(dt) {   // comme tableStep() : la hauteur suit sa cible ; les rallonges redescendent, le plateau se referme ou s'écarte, puis elles remontent
+  const S = TABLE.st, LV = MOT.LV, k = Math.min(1, dt * 4.5), tgGap = TABLE.len - 2 * LV.half, nT = Math.round(tgGap / LV.leaf), avant = JSON.stringify(S);
+  S.H += (TABLE.H - S.H) * k; if (Math.abs(TABLE.H - S.H) < 0.02) S.H = TABLE.H;
+  const want = [nT >= 1 ? 1 : 0, nT >= 2 ? 1 : 0], sp = dt * 2.2;
+  if (S.leaf.some((v, i) => v > want[i] + 1e-3)) S.leaf = S.leaf.map((v, i) => v > want[i] ? Math.max(want[i], v - sp) : v);
+  else if (Math.abs(S.gap - tgGap) > 0.05) S.gap += Math.sign(tgGap - S.gap) * Math.min(Math.abs(tgGap - S.gap), dt * 90);
+  else { S.gap = tgGap; S.leaf = S.leaf.map((v, i) => v < want[i] ? Math.min(want[i], v + sp) : v); }
+  return JSON.stringify(S) !== avant;
 }
 function boitesAnim() {   // encombrement de chaque pièce dans le repère de l'appartement : collisions de la visite et des meubles posés
   if (!ANIM.R) return [];
   const { wallR, roomD } = D.moteur.repere, out = [];
   for (const q of ANIM.R.parts) {
     const piece = ANIM_PIECE[q.group]; if (!piece || !retenus.includes(piece)) continue;
-    const b = MOT.bounds([q]), dx = q.group === "table" ? ANIM.table[0] : 0, dy = q.group === "table" ? ANIM.table[1] : 0;
-    const x0 = wallR - b.hi[0] + dx, x1 = wallR - b.lo[0] + dx, y0 = roomD - b.hi[1] + dy, y1 = roomD - b.lo[1] + dy;
+    const b = MOT.bounds([q]);
+    const x0 = wallR - b.hi[0], x1 = wallR - b.lo[0], y0 = roomD - b.hi[1], y1 = roomD - b.lo[1];
     out.push({ nom: ANIM_NOM[q.group], poly: [[x0, y0], [x1, y0], [x1, y1], [x0, y1]], z0: b.lo[2], z1: b.hi[2], cat: "mobilier_retenu" });
   }
   return out;
 }
 const animRepos = () => !ANIM || (!ANIM.bouge && MOB.mode === "salon" && Math.abs((MOT.st.slide || 0) - MOT.MODES(MOT.derive(MOT.p)).salon.slide) < 0.01 && !MOT.free.dx && !MOT.free.dy && !MOT.free.rot
-  && !ANIM.bureau && !ANIM.bureauCible && !ANIM.decBureau && !ANIM.table[0] && !ANIM.table[1]);   // tel que Blender l'a éclairé
+  && !ANIM.bureau && !ANIM.bureauCible && !ANIM.decBureau && !ANIM.table[0] && !ANIM.table[1] && TABLE.H === 36 && TABLE.len === 95 && !TABLE.yaw && TABLE.st.H === 36);   // tel que Blender l'a éclairé
 function texteMob() {
   if (!ANIM) return;
   if (!ANIM.pret) { $("mob-etat").textContent = "Chargement du mobilier…"; return; }
@@ -1948,8 +2018,9 @@ function animerMobilier(dt) {
   let bouge = JSON.stringify([MOT.st, MOT.free]) !== avant;
   const db = ANIM.bureauCible - ANIM.bureau;
   if (Math.abs(db) > 1e-3) { ANIM.bureau += Math.sign(db) * Math.min(Math.abs(db), 80 * dt); bouge = true; }
+  const tb = animerTable(dt); if (tb) bouge = true;
   if (bouge || ANIM.sale) { ANIM.sale = false; poserAnim(); }
-  if (bouge) { ANIM.bouge = true; ANIM.verrou = ""; if (gAnim.visible === false) montrerCuit(); $("mob-etat").textContent = msg || (db > 0 ? "L'abattant du bureau s'ouvre" : "L'abattant du bureau se referme"); }
+  if (bouge) { ANIM.bouge = true; ANIM.verrou = ""; if (gAnim.visible === false) montrerCuit(); $("mob-etat").textContent = msg || (tb ? "La table Levante se règle" : db > 0 ? "L'abattant du bureau s'ouvre" : "L'abattant du bureau se referme"); }
   else if (ANIM.bouge) { ANIM.bouge = false; finAnim(); }
   else if (msg && msg !== ANIM.verrou) { ANIM.verrou = msg; $("mob-etat").textContent = msg; }   // verrou : l'enchaînement attend
 }
@@ -1959,9 +2030,9 @@ function finAnim() {   // tout est arrivé : collisions, texte et enregistrement
 }
 function etatMob() {
   if (!ANIM && !MECA) return null;
-  const e = ANIM ? { mode: MOB.mode, slide: MOT.tg.slide || 0, libre: { ...MOT.freeT }, bureau: !!ANIM.bureauCible, decBureau: ANIM.decBureau, table: ANIM.table.slice() } : {};
+  const e = ANIM ? { mode: MOB.mode, slide: MOT.tg.slide || 0, libre: { ...MOT.freeT }, bureau: !!ANIM.bureauCible, decBureau: ANIM.decBureau, table: ANIM.table.slice(), tableH: TABLE.H, tableLen: TABLE.len, tableYaw: TABLE.yaw } : {};
   if (MECA) e.meca = { capot: MECA.cible.capot ? 1 : 0, table: MECA.cible.table ? 1 : 0 };
-  return e;
+  e.ref = REF; return e;
 }
 function poserMob(e) {   // remet un état enregistré, sans animation ; absent : mode salon, tout à sa place
   e = e && typeof e === "object" ? e : {};
@@ -1976,8 +2047,11 @@ function poserMob(e) {   // remet un état enregistré, sans animation ; absent 
   const d = MOT.derive(MOT.p), M = MOT.MODES(d), m = M[e.mode] ? e.mode : "salon", zero = { dx: 0, dy: 0, rot: 0 }, l = e.libre || {};
   MOB.mode = m; MOT.st = { ...M[m], slide: nombre(e.slide, 0, d.railTravel, M[m].slide) }; MOT.tg = { ...MOT.st };
   MOT.free = m === "salon" ? { dx: nombre(l.dx, ...LIBRE.dx, 0), dy: nombre(l.dy, ...LIBRE.dy, 0), rot: nombre(l.rot, -45, 45, 0) } : zero; MOT.freeT = { ...MOT.free };
-  ANIM.bureau = ANIM.bureauCible = e.bureau ? 90 : 0; ANIM.decBureau = nombre(e.decBureau, ...DEC_BUREAU, 0);
-  ANIM.table = Array.isArray(e.table) ? [nombre(e.table[0], -400, 400, 0), nombre(e.table[1], -300, 300, 0)] : [0, 0];
+  const vieux = RECAL && e.ref !== REF && Object.keys(e).length > 0, rb = vieux ? RECAL.bureau || 0 : 0, rt = vieux && RECAL.table ? RECAL.table : [0, 0];   // état d'avant le report des positions
+  ANIM.bureau = ANIM.bureauCible = e.bureau ? 90 : 0; ANIM.decBureau = nombre((+e.decBureau || 0) - rb, ...DEC_BUREAU, 0);
+  ANIM.table = Array.isArray(e.table) ? [nombre(e.table[0] - rt[0], -400, 400, 0), nombre(e.table[1] - rt[1], -300, 300, 0)] : [0, 0];
+  TABLE.H = nombre(e.tableH, 36, 75, 36); TABLE.len = [95, 145, 195].includes(+e.tableLen) ? +e.tableLen : 95; TABLE.yaw = nombre(e.tableYaw, 0, 345, 0);
+  { const g = TABLE.len - 2 * MOT.LV.half, nT = Math.round(g / MOT.LV.leaf); TABLE.st = { H: TABLE.H, gap: g, leaf: [nT >= 1 ? 1 : 0, nT >= 2 ? 1 : 0] }; }
   ANIM.sale = true; ANIM.bouge = false; $("mob-ouvert").checked = !!e.bureau; majRail();
 }
 if (ANIM) {
@@ -2000,7 +2074,8 @@ for (const q of Z ? Z.plafond : D.pieces.map(p => p.poly)) { const m = new THREE
 let interieur = false, coupeAvant = Z ? D.H : 140;
 // Visite à pied : on marche au clavier, on regarde à la souris, les murs et les meubles arrêtent le marcheur
 const visite = { x: 0, y: 0, cap: Math.PI, tete: 0, touches: {}, verrou: false, glisse: null };
-const CORPS = 17, OEIL = 160;
+const VISITE_LIBRE = !!D.page;   // on passe partout où un corps passerait de biais : seuls les murs arrêtent, ni les meubles ni les portes
+const CORPS = VISITE_LIBRE ? 11 : 17, OEIL = 160, MURS_VISITE = D.solides.filter(o => o.cat === "mur");
 let porteVisee = null;
 const borner = (v, a, b) => Math.min(b, Math.max(a, v));
 function corps(x, y) { const pts = []; for (let i = 0; i < 10; i++) pts.push([x + CORPS * Math.cos(i * Math.PI / 5), y + CORPS * Math.sin(i * Math.PI / 5)]); return pts; }
@@ -2010,8 +2085,8 @@ function avancer(dx, dy) {
     visite.x += dx / n; visite.y += dy / n;
     for (let tour = 0; tour < 4; tour++) {
       const P = corps(visite.x, visite.y); let c = null;
-      for (const o of OBSTACLES) if (o.z1 > 8 && o.z0 < 172 && (c = chevauche(P, o.poly))) break;
-      if (!c) for (const m of meubles) { if (tapis(m)) continue; for (const b of volumes(m)) if (b.z0 < 172 && b.z1 > 8 && (c = chevauche(P, b.poly))) break; if (c) break; }
+      for (const o of (VISITE_LIBRE ? MURS_VISITE : OBSTACLES)) if (o.z1 > 8 && o.z0 < 172 && (c = chevauche(P, o.poly))) break;
+      if (!c && !VISITE_LIBRE) for (const m of meubles) { if (tapis(m)) continue; for (const b of volumes(m)) if (b.z0 < 172 && b.z1 > 8 && (c = chevauche(P, b.poly))) break; if (c) break; }
       if (!c) break;
       visite.x += c.nx * c.prof; visite.y += c.ny * c.prof;
     }
@@ -2028,6 +2103,7 @@ function pasVisite(dt) {
   rayon.setFromCamera(new THREE.Vector2(0, 0), camera);
   const vu = porteSous();
   porteVisee = vu && vu.distance < 2.3 ? vu.object.userData.porte : null;
+  if (PRO) { $("aide-porte").hidden = $("ouvrir-porte").hidden = true; majHud(dt); return; }
   $("aide-porte").hidden = $("ouvrir-porte").hidden = !porteVisee;
   if (porteVisee) { const verbe = porteVisee.cible ? "Fermer" : "Ouvrir"; $("ouvrir-porte").textContent = verbe; $("aide-porte").textContent = `${verbe} : ${porteVisee.o.nom.toLowerCase()} (touche E ou ${porteVisee.pliante ? "double-clic" : "clic"})`; }
 }
@@ -2093,7 +2169,8 @@ function vueInterieure() {
 }
 addEventListener("keydown", e => {
   if (!interieur || /INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)) return;
-  if (e.code === "KeyE" && !e.repeat && porteVisee) basculerPorte(porteVisee);
+  if (PRO) { if (toucheVisite(e)) { e.preventDefault(); return; } }
+  else if (e.code === "KeyE" && !e.repeat && porteVisee) basculerPorte(porteVisee);
   visite.touches[e.code] = true;
   if (e.code.startsWith("Arrow") || e.code === "Space") e.preventDefault();
 });
@@ -2185,10 +2262,11 @@ toile.addEventListener("pointerdown", e => {
   if (e.button !== 0) return;
   if (interieur) {   // visite : souris capturée → un clic ouvre la porte visée ; sinon on glisse pour tourner la tête
     visite.glisse = { x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, tactile: e.pointerType !== "mouse" };
-    if (visite.verrou) { if (porteVisee && !porteVisee.pliante) basculerPorte(porteVisee); } else toile.setPointerCapture(e.pointerId);   // porte pliante : double-clic
+    if (visite.verrou) { if (PRO) actionPrincipaleVisee(); else if (porteVisee && !porteVisee.pliante) basculerPorte(porteVisee); } else toile.setPointerCapture(e.pointerId);   // porte pliante : double-clic
     return;
   }
   viser(e); geste = { type: "clic", x: e.clientX, y: e.clientY };
+  if (PRO) fermerCtx();
   if (mesure.actif) return;
   const touche = rayon.intersectObjects(gMeubles.children, true).filter(t => t.object.userData.id)[0];
   if (!touche && ANIM && ANIM.pret && gAnim.visible) {   // meuble sur mesure : on l'attrape pour le déplacer (armoire : le long de son rail)
@@ -2243,6 +2321,13 @@ toile.addEventListener("pointerup", e => {
     const v = visite.glisse; visite.glisse = null;
     if (!v || visite.verrou || Math.hypot(e.clientX - v.x0, e.clientY - v.y0) > 6) return;
     viser(e);   // clic sans glisser : une porte sous le pointeur s'ouvre ; sinon la souris est capturée, ou au doigt on marche vers le point touché
+    if (PRO) {   // interface « logiciel » : le clic ouvre le menu de l'objet touché ; ailleurs, la souris est capturée (au doigt : on marche)
+      const c = cibleSous(3.5); if (c && actionsDe(c)) { ouvrirCtx(c, e.clientX, e.clientY); return; }
+      fermerCtx();
+      if (!v.tactile) { try { const r = toile.requestPointerLock(); if (r && r.catch) r.catch(() => {}); } catch (err) {} return; }
+      const p = pointSol(); if (p && D.pieces.some(q => dedans(p, q.poly))) avancer(p[0] - visite.x, p[1] - visite.y);
+      return;
+    }
     const tp = porteSous();
     if (tp && tp.distance < 2.6) {   // une porte battante s'ouvre au clic ; une porte pliante au double-clic (ou au bouton, au doigt)
       if (!tp.object.userData.porte.pliante) basculerPorte(tp.object.userData.porte);
@@ -2257,16 +2342,19 @@ toile.addEventListener("pointerup", e => {
   const g = geste; geste = null; if (!g) return;
   if (g.type === "glisse") {
     controle.enabled = true;
-    if (g.bouge) { majMobilier(); sauver(); } else $("selection").textContent = "Sélection : " + nomAg(g.u) + ". Glisse-le le long du mur pour le déplacer.";
+    if (g.bouge) { majMobilier(); sauver(); } else if (PRO) ouvrirCtx({ type: "glisse", u: g.u, nom: g.u.nom }, e.clientX, e.clientY);
+    else $("selection").textContent = "Sélection : " + nomAg(g.u) + ". Glisse-le le long du mur pour le déplacer.";
     return;
   }
   if (g.type === "retenu") {
     controle.enabled = true;
     if (g.glisse) { if (!ANIM.bouge) finAnim(); return; }
+    if (PRO) { ouvrirCtx({ type: g.grp === "table" ? "table" : g.grp.startsWith("bureau") ? "bureau" : "armoire", nom: ANIM_NOM[g.grp] }, e.clientX, e.clientY); return; }
     selectionnerRetenu(g.piece); $("selection").textContent = "Sélection : " + PIECES[g.piece].nom + ". Glisse-le pour le déplacer ; Suppr pour le retirer."; return;
   }
   if (g.type === "glisser") {
     controle.enabled = true;
+    if (PRO && Math.hypot(e.clientX - g.x, e.clientY - g.y) <= 5) { ouvrirCtx({ type: "meuble", id: g.id }, e.clientX, e.clientY); return; }
     if (g.action && Math.hypot(e.clientX - g.x, e.clientY - g.y) <= 5) { g.action(); return; }
     sauver(); return;
   }
@@ -2277,6 +2365,12 @@ toile.addEventListener("pointerup", e => {
     if (mesure.points.length >= 2) mesure.points = [];
     mesure.points.push(aimanter(p)); dessinerMesure();
     if (mesure.points.length === 2) $("selection").textContent = `Distance : ${fr(Math.hypot(mesure.points[1][0] - mesure.points[0][0], mesure.points[1][1] - mesure.points[0][1]))} cm.`;
+    return;
+  }
+  if (PRO) {   // interface « logiciel » : un clic sur un objet qui a des actions ouvre son menu
+    const c = cibleSous(); if (c && actionsDe(c)) { ouvrirCtx(c, e.clientX, e.clientY); return; }
+    fermerCtx(); if (c && c.nom) $("selection").textContent = c.nom;
+    if (selection || selRetenu) { selRetenu = null; selectionner(null); }
     return;
   }
   const tp = porteSous(), touche = premierFixe();
@@ -2306,6 +2400,123 @@ toile.addEventListener("dblclick", e => {   // double-clic sur une porte pliante
   }
   if (p && p.pliante) { basculerPorte(p); e.preventDefault(); }
 });
+
+// =================================================================== interface « logiciel » : actions sur l'objet
+// Un clic sur un objet ouvre son menu, posé à côté de lui : modes du lit, rail, hauteur et rallonges de la table, portes, capot, chauffage…
+// Dans la visite à pied, l'objet visé affiche ses actions avec leurs touches : chiffres pour agir, E pour l'action principale, F pour le menu.
+const estDans = (o, g) => { for (let a = o; a; a = a.parent) if (a === g) return true; return false; };
+function cibleSous(dmax) {   // l'objet sous le rayon courant, classé par nature ; dmax en mètres
+  const fixes = gFixe.children, tout = gPortes.children.concat(PZ ? [PZ.g] : [], MECA && MECA.g.visible ? [MECA.g] : [], gAnim.visible ? [gAnim] : [], gAg.visible ? gAg.children : [], fixes, gMeubles.children);
+  for (const h of rayon.intersectObjects(tout, true)) {
+    const o = h.object, fixe = o.parent === gFixe;
+    if (!o.isMesh || (!fixe && !visibleDansScene(o))) continue;   // les arêtes dessinées en traits ne comptent pas
+    if (!interieur && o.material && [].concat(o.material)[0].clippingPlanes && h.point.y > coupeMob.constant + 1e-3) continue;
+    if (dmax && h.distance > dmax) return null;
+    const u = o.userData, base = { distance: h.distance, nom: u.nom || "" };
+    if (u.porte) return { ...base, type: "porte", porte: u.porte, nom: u.porte.o.nom };
+    if (PZ && estDans(o, PZ.g)) return { ...base, type: "douche", nom: "Porte de douche pliante" };
+    if (MECA && estDans(o, MECA.g)) return { ...base, type: "capot", nom: "Capot du mini-four et table" };
+    if (u.groupeAnim) return { ...base, type: u.groupeAnim === "table" ? "table" : u.groupeAnim.startsWith("bureau") ? "bureau" : "armoire" };
+    if (u.agencement) { const a = AG.find(x => x.cle === u.agencement); return a && a.glisse ? { ...base, type: "glisse", u: a, nom: a.nom } : a && a.mecanisme ? { ...base, type: "capot" } : { ...base, type: "info" }; }
+    if (u.option) { const i = GRZ.findIndex(g => g.choix.some(c => c.cle === u.option)); if (i >= 0) return { ...base, type: "option", groupe: i, nom: GRZ[i].titre }; }
+    if (u.id) return { ...base, type: "meuble", id: u.id };
+    return { ...base, type: "info" };
+  }
+  return null;
+}
+function actionsDe(c) {   // { titre, sous, groupes: [{ label, boutons: [{ t, actif, f, principal }] }] } ; rien si l'objet n'a pas d'action
+  const clic = id => () => $(id).click();
+  if (c.type === "porte") { const p = c.porte; return { titre: p.o.nom, groupes: [{ boutons: [{ t: p.cible ? "Fermer" : "Ouvrir", principal: true, f: () => basculerPorte(p) }] }] }; }
+  if (c.type === "douche") return { titre: "Porte de douche", sous: "Pliante, deux volets de verre ; elle se range dans la douche.", groupes: [{ boutons: [{ t: PZ.cible ? "Fermer" : "Ouvrir", principal: true, f: () => PZ.bouton.click() }] }] };
+  if (c.type === "capot" && MECA) return { titre: "Mini-four et table de la kitchenette", groupes: [
+    { label: "Capot du four", boutons: [{ t: MECA.cible.capot ? "Refermer" : "Ouvrir (cuisson)", principal: true, f: clic("meca-capot") }] },
+    { label: "Table", boutons: [{ t: MECA.cible.table ? "Replier" : "Ouvrir", f: clic("meca-table") }] }] };
+  if (c.type === "armoire" && ANIM) { const R = D.moteur.rail;
+    return { titre: "Armoire-lit et canapé", sous: "Glisse l'armoire pour la faire rouler sur son rail ; le canapé sorti se déplace à part.", groupes: [
+      { label: "Mode", boutons: [["salon", "Salon"], ["repas", "Salle à manger"], ["nuit", "Nuit"]].map(([m, t], i) => ({ t, actif: MOB.mode === m, principal: MOB.mode === ["nuit", "salon", "repas"][i], f: clic("mob-" + m) })) },
+      { label: "Sur le rail · " + Math.round(MOT.tg.slide || 0) + " cm", boutons: [{ t: "← 10 cm vers la fenêtre", f: () => glisserRail((MOT.tg.slide || 0) + 10) }, { t: "10 cm vers la cuisine →", f: () => glisserRail((MOT.tg.slide || 0) - 10) }] },
+      { label: "Positions", boutons: R.positions.map((v, i) => ({ t: R.noms[i], actif: Math.round(MOT.tg.slide || 0) === v, f: () => glisserRail(v) })) }] }; }
+  if (c.type === "bureau" && ANIM) { const pas = d => () => { ANIM.decBureau = Math.max(DEC_BUREAU[0], Math.min(DEC_BUREAU[1], ANIM.decBureau + d)); ANIM.sale = true; setTimeout(finAnim, 60); };
+    return { titre: "Bureau rabattable", sous: "Milieu à " + fr(BUREAU0 + ANIM.decBureau) + " cm de l'angle. Glisse-le le long du mur.", groupes: [
+      { label: "Abattant", boutons: [{ t: ANIM.bureauCible ? "Refermer" : "Ouvrir", principal: true, f: clic("mob-ouvert") }] },
+      { label: "Position", boutons: [{ t: "← 5 cm vers l'angle", f: pas(-5) }, { t: "5 cm vers la fenêtre →", f: pas(5) }] }] }; }
+  if (c.type === "table" && ANIM) { const regler = o => () => { Object.assign(TABLE, o); ANIM.sale = true; };
+    return { titre: "Table Levante", sous: "Glisse-la pour la déplacer.", groupes: [
+      { label: "Hauteur", boutons: [[36, "Basse 36"], [56, "Moyenne 56"], [75, "Repas 75"]].map(([h, t]) => ({ t, actif: TABLE.H === h, principal: TABLE.H === (h === 75 ? 36 : 75) && h !== 56, f: regler({ H: h }) })) },
+      { label: "Longueur", boutons: [[95, "95 fermée"], [145, "145 · 1 rallonge"], [195, "195 · 2 rallonges"]].map(([l, t]) => ({ t, actif: TABLE.len === l, f: regler({ len: l }) })) },
+      { label: "Orientation · " + TABLE.yaw + "°", boutons: [{ t: "Tourner de 15°", f: () => regler({ yaw: (TABLE.yaw + 15) % 360 })() }, { t: "Tourner de 90°", f: () => regler({ yaw: (TABLE.yaw + 90) % 360 })() }] }] }; }
+  if (c.type === "glisse") { const u = c.u, pas = d => () => { u.dec = Math.max(u.glisse[0], Math.min(u.glisse[1], (u.dec || 0) + d)); construireAgencement(); majMobilier(); sauver(); };
+    return { titre: u.nom, sous: "Glissé de " + fr(Math.abs(u.dec || 0)) + " cm" + (u.dec < 0 ? " vers la fenêtre" : u.dec > 0 ? " vers la porte" : "") + ". Course : " + fr(-u.glisse[0]) + " cm vers la fenêtre, " + fr(u.glisse[1]) + " cm vers la porte.", groupes: [
+      { label: "Le long du mur", boutons: [{ t: "← 5 cm vers la fenêtre", f: pas(-5) }, { t: "5 cm vers la porte →", f: pas(5) }] }] }; }
+  if (c.type === "option") { const g = GRZ[c.groupe], i = c.groupe;
+    return { titre: g.titre, sous: "Pas encore choisi : compare les options.", groupes: [{ boutons: (BOUTONS_OPT[i] || []).map(([cle, b]) => ({ t: b.textContent, actif: OPTZ[i] === cle, f: () => b.click() })) }] }; }
+  if (c.type === "meuble") { const m = parId(c.id); if (!m) return null;
+    return { titre: m.nom, sous: fr(m.l) + " × " + fr(m.p) + " × " + fr(m.h) + " cm. Glisse-le pour le déplacer.", groupes: [{ boutons: [
+      { t: "Tourner de 90°", principal: true, f: () => { selectionner(m.id); $("m-tourner").click(); } }, { t: "Dupliquer", f: () => { selectionner(m.id); $("m-dupliquer").click(); } },
+      { t: "Dimensions…", f: () => { selectionner(m.id); ouvrirTiroir(true); fermerCtx(); } }, { t: "Supprimer", f: () => { selectionner(m.id); $("m-supprimer").click(); fermerCtx(); } }] }] }; }
+  return null;
+}
+let ctx = null;   // menu ouvert : { c, x, y, el }
+function fermerCtx() { if (ctx) { ctx.el.remove(); ctx = null; } }
+function ouvrirCtx(c, x, y) {
+  fermerCtx();
+  const A = actionsDe(c); if (!A) return;
+  const el = Object.assign(document.createElement("div"), { id: "ctx" }); el.setAttribute("role", "dialog"); el.setAttribute("aria-label", A.titre);
+  const h = document.createElement("h4"); h.append(Object.assign(document.createElement("span"), { textContent: A.titre }));
+  const x_ = Object.assign(document.createElement("button"), { textContent: "×" }); x_.setAttribute("aria-label", "Fermer"); x_.onclick = fermerCtx; h.append(x_); el.append(h);
+  if (A.sous) el.append(Object.assign(document.createElement("span"), { className: "sous", textContent: A.sous }));
+  for (const g of A.groupes) {
+    const d = Object.assign(document.createElement("div"), { className: "ctx-groupe" });
+    if (g.label) d.append(Object.assign(document.createElement("span"), { className: "ctx-label", textContent: g.label }));
+    const bs = Object.assign(document.createElement("div"), { className: "ctx-boutons" });
+    for (const a of g.boutons) { const b = Object.assign(document.createElement("button"), { textContent: a.t }); if (a.actif !== undefined) b.setAttribute("aria-pressed", String(!!a.actif));
+      b.onclick = () => { a.f(); if (ctx) setTimeout(() => { if (ctx) ouvrirCtx(ctx.c, ctx.x, ctx.y); }, 30); }; bs.append(b); }
+    d.append(bs); el.append(d);
+  }
+  const hote = document.querySelector(".vue"), r = hote.getBoundingClientRect(); hote.append(el);
+  const l = Math.max(8, Math.min(r.width - el.offsetWidth - 8, x - r.left + 14)), t = Math.max(8, Math.min(r.height - el.offsetHeight - 8, y - r.top - 20));
+  el.style.left = l + "px"; el.style.top = t + "px";
+  ctx = { c, x, y, el }; $("selection").textContent = A.titre;
+}
+// --- visite à pied : l'objet visé, ses actions et leurs touches
+const hud = { el: null, c: null, actions: [], attente: 0 };
+function majHud(dt) {
+  hud.attente -= dt; if (hud.attente > 0) return; hud.attente = 0.12;
+  rayon.setFromCamera(new THREE.Vector2(0, 0), camera);
+  const c = ctx ? null : cibleSous(3.2), A = c ? actionsDe(c) : null;
+  if (!hud.el) { hud.el = Object.assign(document.createElement("div"), { id: "hud" }); document.querySelector(".vue").append(hud.el); }
+  hud.c = A ? c : null; hud.actions = A ? A.groupes.flatMap(g => g.boutons.map(b => ({ ...b, groupe: g.label }))) : [];
+  hud.el.hidden = !A; if (!A) return;
+  const principale = hud.actions.find(a => a.principal) || hud.actions[0];
+  hud.el.innerHTML = ""; hud.el.append(Object.assign(document.createElement("b"), { textContent: A.titre }));
+  const t = Object.assign(document.createElement("div"), { className: "touches" });
+  const ligne = (k, texte) => { const s = document.createElement("span"); s.append(Object.assign(document.createElement("kbd"), { textContent: k }), texte); t.append(s); };
+  ligne("E", principale.t); hud.actions.slice(0, 9).forEach((a, i) => ligne(String(i + 1), a.t)); ligne("F", "menu à la souris");
+  hud.el.append(t);
+}
+function actionPrincipaleVisee() { const a = hud.actions.find(x => x.principal) || hud.actions[0]; if (a) { a.f(); hud.attente = 0; } }
+function toucheVisite(e) {   // vrai si la touche a servi
+  if (e.repeat || !hud.c) return false;
+  if (e.code === "KeyE") { actionPrincipaleVisee(); return true; }
+  if (e.code === "KeyF") { if (document.pointerLockElement === toile) document.exitPointerLock(); const r = toile.getBoundingClientRect(); ouvrirCtx(hud.c, r.left + r.width / 2, r.top + r.height / 2); return true; }
+  const m = /^(?:Digit|Numpad)([1-9])$/.exec(e.code), a = m && hud.actions[+m[1] - 1];
+  if (a) { a.f(); hud.attente = 0; return true; }
+  return false;
+}
+function ouvrirTiroir(o) { const p = document.querySelector("aside.panneau"), v = o === undefined ? !p.classList.contains("ouvert") : o; p.classList.toggle("ouvert", v); if ($("pro-tiroir")) $("pro-tiroir").setAttribute("aria-pressed", String(v)); }
+if (PRO) {
+  document.body.classList.add("pro");
+  const barre = document.querySelector(".barre");
+  barre.prepend(Object.assign(document.createElement("span"), { id: "pro-titre", textContent: D.titre || "Maquette" }));
+  const b = Object.assign(document.createElement("button"), { id: "pro-tiroir", className: "pousse", textContent: "Composition" }); b.setAttribute("aria-pressed", "false"); b.onclick = () => ouvrirTiroir();
+  barre.append(b);
+  for (const id of ["bloc-mobilier", "bloc-meca"]) $(id).style.display = "none";   // devenus des actions sur l'objet ; leurs boutons servent encore au code
+  $("equipements").parentNode.hidden = true; $("cotes").hidden = true;
+  $("selection").textContent = "Clique sur un objet pour ses actions (lit, tables, portes, capot, chauffage…) ; glisse un meuble pour le déplacer.";
+  new MutationObserver(() => { if ($("mob-etat").textContent && !/^Mode |^Chargement/.test($("mob-etat").textContent)) $("selection").textContent = $("mob-etat").textContent; }).observe($("mob-etat"), { childList: true, characterData: true, subtree: true });
+  toile.addEventListener("dblclick", e => { if (interieur || mesure.actif) return; viser(e); const c = cibleSous(); if (c && actionsDe(c)) ouvrirCtx(c, e.clientX, e.clientY); });
+  addEventListener("keydown", e => { if (e.key === "Escape") fermerCtx(); });
+}
 
 // =================================================================== démarrage
 couleurFond(); construireFixe(); nommerPieces(); cadrer(); vue3d(); charger(); majCoupeMob(); majMobilier(); if (!FIGE.has("portes")) chargerPliantes();

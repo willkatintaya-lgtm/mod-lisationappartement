@@ -143,7 +143,8 @@ def construire(p):
         type="porte", nom="Porte pièce principale",
         pos=y_niche - C - pp["porte_dist_angle"] - pp["porte_largeur"], larg=pp["porte_largeur"],
         allege=0, h=HP, charniere="fin", sens=1)])
-    mur("Cloison kitchenette / placard", (x_k, y_niche), (L, y_niche), C)
+    # elle s'arrête à la cloison du fond : plus loin, elle la doublait (faces confondues, bande noire dans les rendus, côté WC)
+    mur("Cloison kitchenette / placard", (x_fond_niche, y_niche), (L, y_niche), C)
     mur("Cloison fond kitchenette", (x_fond_niche, W), (x_fond_niche, y_plac), C)
     mur("Cloison SDB / entrée", (x_sdb, y_sdb), (x_k, y_sdb), C, [dict(
         type="porte", nom="Porte SDB", pos=x_sdb - x_porte_sdb1, larg=sb["porte_largeur"],
@@ -267,8 +268,34 @@ def construire(p):
     objet("Douche (paroi côté WC)", rect(x_k, y_douche, x_k + sb["muret_bas_longueur"], y_douche + 1), 2, H, "#8b7868")
     objet("Douche (paroi côté lavabo)", rect(x_muret - 1, W - sb["muret_cote_longueur"], x_muret, W - diag), 2, H, "#8b7868")
     y_wc = y_sdb + sb["zone_wc"] / 2
-    objet("WC (cuvette)", rect(x_k + 16, y_wc - sb["wc_largeur"] / 2, x_k + sb["wc_longueur"], y_wc + sb["wc_largeur"] / 2), 0, 40, "#f7f7f5")
-    objet("WC (réservoir)", rect(x_k, y_wc - 20, x_k + 16, y_wc + 20), 0, 78, "#f7f7f5")
+    # WC à poser à réservoir attenant, forme d'un pack courant (par exemple Castorama « Urmia » : 36,9 × 62,6 × 76). Les cotes d'ensemble
+    # restent celles du modèle (wc_longueur, wc_largeur, proxys) ; le détail (pied, cuvette, abattant, réservoir) est une forme type, pas un relevé.
+    lw, bw, blanc, joint = sb["wc_longueur"], sb["wc_largeur"], "#f7f7f5", "#e4e4e0"
+    def ovale(x0, x1, demi, n=28, plat=0.0):   # contour en U : droit côté mur (sur « plat » de la longueur), arrondi à l'avant
+        xa = x0 + (x1 - x0) * plat
+        avant = [(xa + (x1 - xa) * math.cos(a), y_wc + demi * math.sin(a)) for a in (-math.pi / 2 + math.pi * i / n for i in range(n + 1))]
+        return [(x0, y_wc - demi)] + avant + [(x0, y_wc + demi)]
+    def arrondi(x0, y0, x1, y1, r, n=5):
+        pts = []
+        for cx_, cy_, a0 in ((x1 - r, y1 - r, 0), (x0 + r, y1 - r, 90), (x0 + r, y0 + r, 180), (x1 - r, y0 + r, 270)):
+            pts += [(cx_ + r * math.cos(math.radians(a0 + 90 * i / n)), cy_ + r * math.sin(math.radians(a0 + 90 * i / n))) for i in range(n + 1)]
+        return pts
+    xr0, xr1, hr = x_k + 1.5, x_k + 18.5, 77                         # réservoir : 17 de profondeur, 38 de large, dessus à 77
+    xb0, xb1 = x_k + 4, x_k + lw                                     # cuvette : du mur jusqu'à wc_longueur
+    objet("WC (pied)", ovale(xb0 + 6, xb1 - 14, bw / 2 - 7, plat=0.55), 0, 22, blanc)
+    objet("WC (pied, évasement)", ovale(xb0 + 3, xb1 - 7, bw / 2 - 3.5, plat=0.5), 22, 33, blanc)
+    bord = ovale(xb0, xb1, bw / 2, plat=0.42)
+    cuv = dict(cx=xb0 + (xb1 - xb0) * 0.60, cy=y_wc, ra=(xb1 - xb0) * 0.33, rb=bw / 2 - 4.2)
+    trou = [(cuv["cx"] + cuv["ra"] * math.cos(2 * math.pi * i / 40), cuv["cy"] + cuv["rb"] * math.sin(2 * math.pi * i / 40)) for i in range(40)]
+    objet("WC (cuvette)", bord, 33, 39.5, blanc, trous=[trou])
+    objet("WC (intérieur de la cuvette)", trou, 22, 39.5, "#f1f1ee", cat="cuve", cuve=cuv)
+    objet("WC (eau)", [(cuv["cx"] - 4 + 7 * math.cos(2 * math.pi * i / 24), y_wc + 5 * math.sin(2 * math.pi * i / 24)) for i in range(24)], 24.5, 24.8, "#c9dde2")
+    objet("WC (abattant)", ovale(xb0 + 9, xb1 + 0.6, bw / 2 + 0.4, plat=0.38), 39.5, 41.6, "#fbfbfa")
+    objet("WC (charnières de l'abattant)", rect(xb0 + 7, y_wc - 9, xb0 + 10, y_wc + 9), 39.5, 42.2, joint)
+    objet("WC (réservoir)", arrondi(xr0, y_wc - 19, xr1, y_wc + 19, 3), 36, hr - 2, blanc)
+    objet("WC (couvercle du réservoir)", arrondi(xr0 - 0.4, y_wc - 19.4, xr1 + 0.6, y_wc + 19.4, 3), hr - 2, hr, "#fbfbfa")
+    forme("WC (bouton de chasse)", "cylindre", ((xr0 + xr1) / 2, y_wc, hr + 0.25), 2.6, "#c9cdd0", l=0.5)
+    objet("WC (arrivée d'eau)", rect(xr0 + 1, y_wc + 19, xr0 + 4, y_wc + 21), 40, 48, "#c9cdd0")
     y_meu = W - sb["meuble_profondeur"]
     objet("Panneau bois sous le lavabo", rect(x_lav, W - 3, x_sdb, W), 0, sb["meuble_dessous"], "#5a3b28")
     objet("Miroir", rect(x_lav + 22, W - 1, x_lav + 78, W), 98, 185, "#c4d3da")
@@ -554,9 +581,9 @@ def agencer(a, lieux):
     T, zs, zh = 1.8, a["socle"], a["hauteur"]
     out = []
 
-    # --- Meuble télé : la partie basse des colonnes C et D de l'ancien rangement mural, la télé 55″ et les enceintes ; rien autour
+    # --- Meuble télé : la partie basse des colonnes C et D de l'ancien rangement mural, la télé 55″ ; rien autour (les enceintes ont été retirées)
     lg, pr, ht = a["tele_longueur"], a["tele_profondeur"], a["tele_hauteur"]
-    m, b, enc = meuble_fixe("tele", "Meuble télé", "Meuble bas (deux portes, deux tiroirs), télé 55 pouces sur ses pieds, enceintes. Rien au-dessus ni sur les côtés.",
+    m, b, enc = meuble_fixe("tele", "Meuble télé", "Meuble bas (deux portes, deux tiroirs), télé 55 pouces sur ses pieds. Rien au-dessus ni sur les côtés.",
                             (a["tele_debut"], 0), (1, 0), (0, 1), lg, pr, ht)
     # Dans la page, il glisse le long de son mur : entre le radiateur (2 cm de jeu) et la porte de la pièce ouverte à plat contre le mur
     m["glisse"] = [round(lieux["tele_min"] - a["tele_debut"], 1), round(lieux["tele_max"] - a["tele_debut"] - lg, 1)]
@@ -574,11 +601,6 @@ def agencer(a, lieux):
         b("Télé (pied)", fx - 1.2, fx + 1.2, d0 + 1.5, d0 + 4, ht + 0.9, ht + lift + 4, noir)
     b("Télé 55 pouces (123,4 × 71,9 × 8,3)", cx - tw / 2, cx + tw / 2, d0, d0 + td, ht + lift, ht + lift + th, noir)
     b("Télé (écran)", cx - tw / 2 + 0.8, cx + tw / 2 - 0.8, d0 + td, d0 + td + 0.1, ht + lift + 1.2, ht + lift + th - 0.8, "#08090b")
-    for se in (T + 9.5, lg - T - 9.5):                               # enceintes 10,2 × 15,2 × 13,3 sur pied de 24
-        b("Enceinte (pied)", se - 5, se + 5, 12, 24, ht, ht + 0.8, "#b9b7b1")
-        b("Enceinte (pied)", se - 1.5, se + 1.5, 16.5, 19.5, ht + 0.8, ht + 23.2, "#b9b7b1")
-        b("Enceinte (pied)", se - 4.5, se + 4.5, 12.5, 23.5, ht + 23.2, ht + 24, "#b9b7b1")
-        b("Enceinte (10,2 × 15,2 × 13,3)", se - 5.1, se + 5.1, 18 - 6.65, 18 + 6.65, ht + 24, ht + 39.2, "#232325")
     enc(0, lg, 0, pr, 0, ht)
     enc(cx - tw / 2, cx + tw / 2, d0, d0 + td, ht, ht + lift + th)
     out.append(m)
@@ -1001,10 +1023,10 @@ def moteur_mobilier():
         f"const p = {{...DEFAULTS, ...{json.dumps(meta['p'], ensure_ascii=False)}}}, reduce = false;",
         "let st = {...MODES(derive(p)).salon}, tg = {...st}, free = {dx: 0, dy: 0, rot: 0}, freeT = {dx: 0, dy: 0, rot: 0}, freeEff = {dx: 0, rot: 0};",
         fonction("bedPhase"), fonction("step"), fonction("freeTransform"),
-        "return { p, derive, parts, MODES, bounds, step, freeTransform, get st() { return st; }, set st(v) { st = v; }, get tg() { return tg; }, set tg(v) { tg = v; },",
+        "return { p, derive, parts, MODES, bounds, step, freeTransform, LV, levKin, get st() { return st; }, set st(v) { st = v; }, get tg() { return tg; }, set tg(v) { tg = v; },",
         "  get free() { return free; }, set free(v) { free = v; }, get freeT() { return freeT; }, set freeT(v) { freeT = v; }, get freeEff() { return freeEff; } };",
         "})();"]).replace("</script", "<\\/script")
-    return code, {k: meta[k] for k in ("tailles", "groupes", "variables", "repere", "rail", "table")}
+    return code, {k: meta[k] for k in ("tailles", "groupes", "variables", "repere", "rail", "table", "lvp")}
 
 
 def vue_3d(data):
@@ -1065,6 +1087,13 @@ def main():
                 lg, d, _ = repere_mur(m)
                 fin = max((q[0] - m["p1"][0]) * d[0] + (q[1] - m["p1"][1]) * d[1] for q in murs_corriges[m["nom"]])
                 m["p2"] = (m["p1"][0] + d[0] * fin, m["p1"][1] + d[1] * fin)
+    if p["variante"].get("sols") == "calepinage":   # sols finis : parquet et carrelage posés d'après le calepinage du propriétaire
+        import sols
+        fini = sols.generer(data, SORTIES / "sols")
+        for o in data["solides"]:
+            if o["cat"] == "sol" and o["nom"] != "Placard":
+                o["tex"] = {"image": fini["image"], "lx": fini["lx"], "ly": fini["ly"]}
+        data["sols"] = fini
     plan_2d(geo, table)
     if not VARIANTE:   # les fiches de détail ne changent pas d'une variante à l'autre
         import fiches

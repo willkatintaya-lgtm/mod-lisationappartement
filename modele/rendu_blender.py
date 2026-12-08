@@ -141,7 +141,7 @@ def texture(nom, fichier, taille_m, rugosite, axes="xy"):
     for i, axe in enumerate(axes):
         mult = nt.nodes.new("ShaderNodeMath")
         mult.operation = "MULTIPLY"
-        mult.inputs[1].default_value = 1 / taille_m
+        mult.inputs[1].default_value = 1 / (taille_m[i] if isinstance(taille_m, tuple) else taille_m)   # taille de l'image, par axe si elle n'est pas carrée
         nt.links.new(sep.outputs["xyz".index(axe)], mult.inputs[0])
         nt.links.new(mult.outputs[0], comb.inputs[i])
     nt.links.new(comb.outputs[0], img.inputs["Vector"])
@@ -194,6 +194,8 @@ def materiau(o):
         return principe("chrome", "#e3e5e6", 0.07, 1.0) if c == "#dfe2e4" else principe("robinetterie " + c, c, 0.32, 1.0 if c == "#c9cdd0" else 0.0)
     if (n.startswith("Porte de douche (") and "cale" not in n) or n.startswith("Tablette à coller"):
         return principe("aluminium", "#c4c6c8", 0.35, 1.0)
+    if isinstance(tex, dict):   # sols finis d'après le calepinage : une image qui couvre l'appartement (modele/sols.py)
+        return texture("sols calepinés", BASE / tex["image"], (tex["lx"] / 100, tex["ly"] / 100), 0.36)
     if tex == "granite":
         return texture("sol gris moucheté", "granite.png", 0.5, 0.42)
     if tex == "lino":
@@ -639,6 +641,8 @@ VUES = {  # nom : (position de l'œil, point regardé), en cm
     "entree_depuis_porte": ((618, 62, 160), (380, 52, 118)),     # dos à la porte d'entrée, vers la pièce principale
     "entree_mur_sdb": ((505, 22, 160), (478, 120, 125)),         # dos au rangement du mur long, face à celui de la salle de bain
     "entree_mur_long": ((462, 85, 160), (452, 0, 120)),          # dos au rangement de la salle de bain, face à celui du mur long
+    "wc": ((545, 150, 150), (470, 162, 40)),                     # les toilettes, depuis la porte de la salle de bain
+    "sejour": ((330, 40, 165), (120, 200, 80)),                  # la pièce principale et son parquet, depuis la porte
     "douche": ((528, 150, 160), (488, 262, 110)),                # la douche et sa porte pliante, depuis la salle de bain
     "capot_four": ((185, 92, 150), (375, 126, 132)),             # le capot pliant du mini-four et la table, sur le mur du placard
     "chauffage_sdb": ((585, 262, 150), (640, 127, 85)),          # le petit mur du chauffage, dos au lavabo
@@ -723,7 +727,7 @@ def exporter_glb():
             base = m.node_tree.nodes["Principled BSDF"].inputs["Base Color"]
             for lien in list(base.links):
                 m.node_tree.links.remove(lien)
-            base.default_value = lin({"lino beige": "#b5aa93", "sol gris moucheté": "#969591"}.get(m.name, "#f1f1ee"))
+            base.default_value = lin({"lino beige": "#b5aa93", "sol gris moucheté": "#969591", "sols calepinés": "#c2a06e"}.get(m.name, "#f1f1ee"))
     for m in bpy.data.materials:           # beaucoup de visionneuses n'ont pas d'environnement à refléter : métaux adoucis, vitrage simplifié
         if not m.use_nodes:
             continue
@@ -846,6 +850,9 @@ def cuire(tailles, echantillons):
     cibles = [ob for ob in sc.objects if ob.type == "MESH" and ob.get("cat") not in hors and len(ob.data.polygons)
               and not (ob.active_material and ob.active_material.name == "lampe allumée")]
     regles = {"lino beige": ("xy", 1.0), "sol gris moucheté": ("xy", 0.5), "faïence fond": ("yz", 0.15), "faïence côté": ("xz", 0.15)}
+    cal = next((o["tex"] for o in D["solides"] if isinstance(o.get("tex"), dict)), None)
+    if cal:
+        regles["sols calepinés"] = ("xy", (cal["lx"] / 100, cal["ly"] / 100))
     for ob in cibles:
         ob.modifiers.clear()
         uv = ob.data.uv_layers.new(name="albedo")
@@ -855,7 +862,8 @@ def cuire(tailles, echantillons):
             ia, ib = "xyz".index(a), "xyz".index(b)
             for boucle in ob.data.loops:
                 co = ob.data.vertices[boucle.vertex_index].co
-                uv.data[boucle.index].uv = (co[ia] / t, co[ib] / t)
+                ta, tb = t if isinstance(t, tuple) else (t, t)
+                uv.data[boucle.index].uv = (co[ia] / ta, co[ib] / tb)
     groupes = {"murs": [o for o in cibles if o["cat"] == "mur" and o.name != "Plafond"], "plafond": [o for o in cibles if o.name == "Plafond"],
                "sols": [o for o in cibles if o["cat"] in ("sol", "dalle")], "mobilier": [o for o in cibles if o.get("cat") == "mobilier_retenu"],
                "agencement": [o for o in cibles if o.get("cat") == "agencement"]}

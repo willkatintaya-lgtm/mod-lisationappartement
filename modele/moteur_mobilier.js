@@ -31,8 +31,9 @@ function glbVersJson(glb) {
   const dossier = fs.mkdtempSync(path.join(os.tmpdir(), 'moteur-'));
   // accès aux objets de la page ; rien d'autre n'est modifié. poser() met la page dans un état donné, sans animation.
   fs.writeFileSync(path.join(dossier, 'page.html'), src.replace(ancre, ancre +
-    '\nwindow.__fus = () => ({THREE, scene, levRoot, p, parts, derive, MODES, get meshes() { return meshes; }, groupOf,' +
+    '\nwindow.__fus = () => ({THREE, scene, levRoot, LVP, p, parts, derive, MODES, get meshes() { return meshes; }, groupOf,' +
     ' poser(e, bureau) { st = {...st, ...e}; tg = {...st}; deskAng = deskTg = bureau || 0; sync(); return parts(p, {...st, desk: deskAng, desk2: desk2Ang, table: {H: tabSt.H, gap: tabSt.gap}}); }});' +
+    '\nwindow.__placer = o => { Object.assign(p, o); applyParams(); };' +
     "\nimport('three/addons/exporters/GLTFExporter.js').then(m => { window.__GLTFExporter = m.GLTFExporter; });"));
   const serveur = http.createServer((q, r) => { r.setHeader('Content-Type', 'text/html; charset=utf-8'); r.end(fs.readFileSync(path.join(dossier, 'page.html'))); }).listen(0);
   const nav = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
@@ -40,6 +41,9 @@ function glbVersJson(glb) {
   await pg.goto(`http://localhost:${serveur.address().port}/`);
   await pg.waitForFunction(() => window.__fus && window.__GLTFExporter, null, { timeout: 60000 });
   await pg.waitForTimeout(2500);
+  // emplacements arrêtés par le propriétaire (modele/mobilier_place.json) : ils remplacent ceux de la page d'origine
+  { const place = JSON.parse(fs.readFileSync(path.join(RACINE, 'modele', 'mobilier_place.json'), 'utf8')); delete place._;
+    await pg.evaluate(o => window.__placer(o), place); await pg.waitForTimeout(1500); }
 
   const r = await pg.evaluate(async () => {
     const f = window.__fus(), T = f.THREE, d = f.derive(f.p), M = f.MODES(d);
@@ -60,14 +64,21 @@ function glbVersJson(glb) {
       }
     }
     f.poser(M.salon, 0);
-    if (f.levRoot.visible) { const c = f.levRoot.clone(true); c.name = 'table_levante'; c.traverse(o => { o.userData = {}; }); racine.add(c); }
+    if (f.levRoot.visible) {   // la table : ses pièces sont nommées, la maquette les repose d'après la hauteur et les rallonges (levApply de la page)
+      const c = f.levRoot.clone(true); c.name = 'table_levante'; c.traverse(o => { o.userData = {}; });
+      const noms = ['lvH0', 'lvH1', 'lvLeaf0', 'lvLeaf1', 'lvRail0', 'lvRail1', 'lvFrame', 'lvCol', 'lvRod', 'lvRing'];
+      for (let i = 0; i < 4; i++) noms.push(`lvLeg${i}_t`, `lvLeg${i}_c1`, `lvLeg${i}_c2`, `lvLeg${i}_w`);
+      if (c.children.length !== noms.length) throw new Error('Table Levante : ' + c.children.length + ' pièces au lieu de ' + noms.length);
+      c.children.forEach((o, i) => { o.name = noms[i]; });
+      racine.add(c);
+    }
     racine.traverse(o => { if ([...o.position.toArray(), ...o.scale.toArray(), ...o.quaternion.toArray()].some(v => !Number.isFinite(v))) o.visible = false; });
     // même repère que extraire_mobilier.js : demi-tour, cm → m, coin fenêtre en x = 0
     const env = new T.Group(); env.name = 'mobilier'; env.rotation.y = Math.PI; env.scale.setScalar(0.01); env.position.set(d.wallR / 100, 0, -f.p.roomD / 100); env.add(racine);
     const ab = await new window.__GLTFExporter().parseAsync(env, { binary: true, onlyVisible: true, maxTextureSize: 1024 });
     let s = ''; const u = new Uint8Array(ab); for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000));
     const table = f.levRoot.visible ? f.levRoot.position.toArray() : null;
-    return { glb: btoa(s), tailles, groupes, variables: Object.keys(variables), p: JSON.parse(JSON.stringify(f.p)), repere: { wallR: d.wallR, roomD: f.p.roomD }, table,
+    return { glb: btoa(s), lvp: f.LVP, tailles, groupes, variables: Object.keys(variables), p: JSON.parse(JSON.stringify(f.p)), repere: { wallR: d.wallR, roomD: f.p.roomD }, table,
              rail: { course: d.railTravel, positions: d.positions, noms: d.posNames } };
   });
   fs.mkdirSync(SORTIE, { recursive: true });

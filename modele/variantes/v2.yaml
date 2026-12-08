@@ -6,8 +6,14 @@
 titre: "Maquette, entrée ouverte"
 sans_vantail: ["Porte pièce principale", "Porte SDB"]   # l'ouverture reste, le vantail est déposé
 mobilier_sans: ["rangement", "bureau2"]                 # meubles de la page « Lit-canapé hybride » retirés (bureau2 : la table de cuisine rabattable, remplacée par la table de la kitchenette)
+sols: calepinage   # sols finis : parquet (pièce principale, entrée) et carrelage (salle de bain) d'après sols/source/calepinage_studio.json (modele/sols.py)
 page:   # la page de la variante, une fois les choix validés (8 décembre 2026)
   fige: [rangements, portes]   # validé : posé tel quel, plus de réglage dans la page (rangements à leur profondeur et dans l'option retenues, portes battantes)
+  # Emplacements arrêtés dans la page le 8 décembre 2026 et devenus les positions de base (modele/mobilier_place.json, tele_debut).
+  # Un état enregistré avant ce report était compté depuis les anciennes positions : la page le recale de ces écarts.
+  interface: pro   # interface « logiciel » : maquette en plein écran, actions sur l'objet cliqué, touches dans la visite à pied
+  reference: 2
+  recalage: {tele: -2, bureau: -18, table: [-46, 6]}
   avec: [mobilier_anime, capot_anime]   # capot du four et sa table rejoués d'après la page de la kitchenette (modele/mecanisme_capot.js) ; armoire-lit, canapé et bureau animés par le calcul de la page « Lit-canapé hybride » (modele/moteur_mobilier.js)
   sans: [lit_plafond, variantes, fiches, ecarts, cotes, zones_liste]   # blocs retirés de la page (les fiches et les cotes restent dans le dépôt)
 zones:   # zones isolées travaillées à part (modele/zones.py) : leurs choix sont reportés dans la maquette (modele/integrer_zones.py).
@@ -25,9 +31,9 @@ zones:   # zones isolées travaillées à part (modele/zones.py) : leurs choix s
       - "À mesurer : ouverture de la douche coin à coin (84,3 dans la maquette, « 50 » dicté), position des arrivées d'eau"
   lavabo:
     page: "https://claude.ai/artifact/6HQk9SoFJ4sxP4NPGsoNYS"
+    tranche: {Lavabo: A}   # lavabo retenu : vasque à poser GoodHome Samal Ø 40, plan de 4 cm, 3 tiroirs jusqu'au sol (option A de la zone ; modele/lavabo_retenu.js)
     ouvert:
       - "Chauffage : sèche-serviettes (A) ou radiateur (B), pas encore choisi"
-      - "Lavabo : vasque posée neuve (A) ou vasque actuelle gardée (B), à comparer dans la page de la zone"
       - "À mesurer : cloison entre douche et lavabo (55 constatés, 40 relevés), mur de droite (153 mesurés, 157 dans la maquette)"
 portes:   # à la place, au choix dans la page pour chaque ouverture : une porte battante, une porte pliante-pivotante, ou rien.
   # retenue : celle du plan, de la maquette IFC et de Blender. battante : charniere (debut ou fin, dans le sens du mur) et sens
@@ -48,7 +54,7 @@ portes:   # à la place, au choix dans la page pour chaque ouverture : une porte
 options_retenues: {entree_long: entree_long_court}      # rangement du mur long : la version raccourcie est retenue (l'autre reste au choix dans la page)
 
 agencement:   # mêmes colonnes que parametres.yaml : [valeur, origine, note] ; origine « projet » = choix de conception
-  tele_debut: [110, projet, "Meuble télé : début depuis le mur de la fenêtre (colonnes C et D de l'ancien rangement mural)"]
+  tele_debut: [108, projet, "Meuble télé : début depuis le mur de la fenêtre ; 110 à l'origine, glissé de 2 cm vers la fenêtre dans la page (8 décembre 2026)"]
   tele_longueur: [165, projet, "Meuble télé : longueur"]
   tele_profondeur: [35, projet, "Meuble télé : profondeur, celle de l'ancien rangement mural"]
   tele_hauteur: [61.6, projet, "Meuble télé : dessus du plateau, sur lequel la télé est posée"]

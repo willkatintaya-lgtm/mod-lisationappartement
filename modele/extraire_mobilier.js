@@ -28,6 +28,7 @@ function glbVersJson(glb) {   // glTF en un seul fichier JSON (données en base6
   const dossier = fs.mkdtempSync(path.join(os.tmpdir(), 'mobilier-'));
   fs.writeFileSync(path.join(dossier, 'page.html'), src.replace(ancre, ancre +
     '\nwindow.__fus = () => ({THREE, scene, meshes, groupOf, levRoot, WS, p, st, tg, parts, bounds, derive, deskAng, desk2Ang, tabSt});' +
+    '\nwindow.__placer = o => { Object.assign(p, o); applyParams(); };' +
     "\nimport('three/addons/exporters/GLTFExporter.js').then(m => { window.__GLTFExporter = m.GLTFExporter; });"));
   const serveur = http.createServer((q, r) => { r.setHeader('Content-Type', 'text/html; charset=utf-8'); r.end(fs.readFileSync(path.join(dossier, 'page.html'))); }).listen(0);
   const port = serveur.address().port;
@@ -37,6 +38,9 @@ function glbVersJson(glb) {   // glTF en un seul fichier JSON (données en base6
   await pg.goto(`http://localhost:${port}/`);
   await pg.waitForFunction(() => window.__fus && window.__GLTFExporter, null, { timeout: 60000 });
   await pg.waitForTimeout(1500);
+  // emplacements arrêtés par le propriétaire (modele/mobilier_place.json) : ils remplacent ceux de la page d'origine
+  { const place = JSON.parse(fs.readFileSync(path.join(RACINE, 'modele', 'mobilier_place.json'), 'utf8')); delete place._;
+    await pg.evaluate(o => window.__placer(o), place); await pg.waitForTimeout(1500); }
   const cliquer = sel => pg.evaluate(s => document.querySelector(s).click(), sel);   // boutons parfois dans un onglet masqué
   const attendre = async () => { await pg.waitForFunction(() => { const f = window.__fus(); return JSON.stringify(f.st) === JSON.stringify(f.tg); }, null, { timeout: 30000 }).catch(() => {}); await pg.waitForTimeout(3000); };
   // choix actés : table de cuisine rabattable sur le petit mur (le reste est actif par défaut dans la page)

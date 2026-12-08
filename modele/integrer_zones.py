@@ -10,6 +10,7 @@ par groupe, au choix ; Blender, le plan et l'IFC posent l'option par défaut.
 Appelé par generer.py quand la variante déclare des zones (clé « zones » de modele/variantes/NOM.yaml).
 """
 import json
+import re
 
 import zones as Zs
 
@@ -47,6 +48,17 @@ def integrer(D, declarees):
         z = defs[cle]
         Z = zone_finale(D, cle, defs)
         prefixe = lambda k: f"{cle}_{k}"
+        tranche = decl.get("tranche") or {}   # choix arrêtés depuis : {titre du groupe: clé de l'option retenue}
+        if cle == "lavabo" and tranche.get("Lavabo"):   # lavabo retenu : les pièces que la page de la zone pose pour cette option (modele/lavabo_retenu.js)
+            f = Zs.BASE / "zones" / "lavabo" / "lavabo_retenu.json"
+            if not f.exists():
+                print("Lavabo retenu : sorties/…/zones/lavabo/lavabo_retenu.json manque (node modele/lavabo_retenu.js) ; la vasque actuelle reste dans la maquette")
+            else:
+                r = json.loads(f.read_text())
+                if r["option"] != tranche["Lavabo"]:
+                    raise SystemExit(f"Lavabo retenu : le fichier contient l'option {r['option']}, la variante demande {tranche['Lavabo']} (relancer modele/lavabo_retenu.js)")
+                ancien = re.compile(r"^(Plan du lavabo|Vasque|Bonde|Robinet lavabo|Siphon lavabo)")
+                Z["solides"] = [o for o in Z["solides"] if not ancien.match(o["nom"])] + r["solides"]
         # 1. Équipements : ceux de la zone remplacent ceux de la maquette de départ dans son emprise
         S = [o for o in S if o["cat"] in STRUCTURE or o["cat"] == "agencement" or o.get("zone") or not Zs.dedans(Zs.centre(o), z["garde"])]
         for o in Z["solides"]:
@@ -64,7 +76,6 @@ def integrer(D, declarees):
             S = [o for o in S if not (o["cat"] == "mur" and o["nom"] == ancien)] + [dict(m, zone=cle)]
             murs[ancien] = m["poly"]
         # 3. Options encore ouvertes : groupes de la zone, clés préfixées pour rester uniques dans la scène complète
-        tranche = decl.get("tranche") or {}   # choix arrêtés depuis : {titre du groupe: clé de l'option retenue}
         for g in Z["zone"].get("options") or []:
             if g["titre"] in tranche:   # plus une option : seuls les solides de l'option retenue restent, sans marquage
                 cles = {prefixe(c["cle"]) for c in g["choix"]}

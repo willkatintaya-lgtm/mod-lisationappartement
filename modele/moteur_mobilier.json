@@ -1,4 +1,22 @@
 {
+ "lvp": {
+  "band": 2,
+  "skin": 2,
+  "leafT": 2,
+  "railH": 2,
+  "railW": 2,
+  "railY": 34.5,
+  "frame": [
+   84,
+   65,
+   2
+  ],
+  "wheelD": 4,
+  "wheelW": 1.8,
+  "colD": 6,
+  "rodD": 3,
+  "colLen": 8
+ },
  "tailles": {
   "flanc_g": [
    8,
@@ -401,10 +419,10 @@
   "pianoYaw": 90,
   "pianoRot": true,
   "railMinTravel": 20,
-  "slideDef": 30,
+  "slideDef": 69,
   "desk": true,
   "deskWall": "gauche",
-  "deskPos": 68.35,
+  "deskPos": 50.35,
   "deskZ0": 72.5,
   "deskFinish": "rangement",
   "deskW": 64,
@@ -438,8 +456,8 @@
   "radD": 10,
   "radZ0": 12,
   "table": true,
-  "tableRX": 142.5,
-  "tableRY": 190,
+  "tableRX": 188.5,
+  "tableRY": 184,
   "tableYaw": 0,
   "tableH": 36,
   "tableLen": 95,
@@ -537,14 +555,14 @@
   "roomD": 284
  },
  "table": [
-  30,
+  76,
   0,
-  -190
+  -184
  ],
  "rail": {
   "course": 133,
   "positions": [
-   30,
+   69,
    133,
    0
   ],

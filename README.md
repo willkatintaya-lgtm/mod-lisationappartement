@@ -214,6 +214,35 @@ Ces réglages se déclarent dans `modele/variantes/v2.yaml`, clé `page` : `avec
 est validé et n'a plus de réglage : rangements, portes) et `sans` (blocs retirés de la page : lit au plafond, variantes,
 fiches, écarts, cotes). Les choix arrêtés dans une zone s'y notent avec `tranche` (douche : barre haute, tablettes sur le pan coupé).
 
+## Interface de la page de `v2`
+
+La page de `v2` se présente comme un logiciel (`interface: pro` dans la clé `page` de la variante) : la maquette occupe l'écran,
+avec une barre d'outils fine (vues, mesure, coupe des murs) et un tiroir « Composition » (choix encore ouverts, validation,
+ajout de meubles).
+
+- **Les actions sont sur les objets.** Un clic (ou un double-clic) sur un objet ouvre son menu, posé à côté de lui : modes de
+  l'armoire-lit et position sur le rail, hauteur, rallonges et orientation de la table Levante, abattant du bureau, capot du
+  four et table de la kitchenette, portes, porte de douche, chauffage à choisir, meuble télé. On glisse un meuble pour le déplacer.
+- **Dans la visite à pied**, l'objet visé affiche ses actions et leurs touches : `E` pour l'action principale, `1` à `9` pour
+  les autres, `F` pour ouvrir le menu à la souris. Seuls les murs arrêtent le marcheur : on traverse les meubles et les portes
+  fermées, pour pouvoir aller partout.
+- Le code est dans `modele/vue3d_modele.html`, section « interface logiciel » (`cibleSous`, `actionsDe`, `ouvrirCtx`, `majHud`).
+
+## Sols, lavabo, toilettes (variante `v2`)
+
+- **Sols finis** : `sols: calepinage` dans la variante. `modele/sols.py` dessine chaque lame et chaque carreau du calepinage du
+  propriétaire (`sols/source/calepinage_studio.json` : parquet Barlinek XL dans la pièce principale et l'entrée, carrelage
+  Tiber 60,4 dans la salle de bain) dans une image, `sorties/v2/sols/sols.jpg`, plaquée sur les sols par la page et par Blender.
+  Le bois et la pierre sont dessinés par le programme : une évocation, pas une photo des produits. Le calepinage ne carrelle pas
+  l'emplacement de la douche.
+- **Lavabo retenu** : option A de la zone lavabo (vasque à poser Samal Ø 40, plan de 4 cm, trois tiroirs). `node modele/lavabo_retenu.js A`
+  fait tourner la page de la zone et relève les pièces qu'elle pose ; `tranche: {Lavabo: A}` les reporte dans la maquette.
+- **Toilettes** : WC à poser à réservoir attenant, forme d'un pack courant (pied, cuvette, abattant, réservoir) ; les cotes
+  d'ensemble restent celles du modèle (63 × 37, proxys).
+- **Emplacements arrêtés dans la page** (armoire sur son rail, bureau, table Levante, meuble télé) : reportés dans
+  `modele/mobilier_place.json` et `tele_debut`, donc dans la page, Blender, le plan et l'IFC. Après un changement :
+  `node modele/extraire_mobilier.js && node modele/moteur_mobilier.js`.
+
 ## Valider des choix dans la page
 
 Dans le bloc « Aménagement », **Valider ces choix** garde ce qui est affiché comme référence : rangements (affichés ou non,

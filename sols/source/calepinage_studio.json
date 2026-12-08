@@ -1,0 +1,5793 @@
+{
+ "meta": {
+  "titre": "Calepinage studio : parquet Barlinek XL (pièce principale + entrée), carrelage Tiber 60,4 (salle de bain)",
+  "unite": "mm",
+  "repere": "Origine = angle intérieur haut-gauche de la pièce principale tel que dessiné sur le plan. X vers la droite, Y vers le bas du plan, Z vers le haut. Pour un repère Y vers le haut : y_3d = 2840 - y.",
+  "source_geometrie": "Cotes lues sur le plan 2D fourni (375, 250, 284, 157, 120, 31, 86/70/40, 60/89/98, 118,5). Les positions non cotées (gaine, muret, receveur, baie) sont mesurées sur le dessin, précision ±10 mm. À vérifier au mètre avant toute découpe réelle.",
+  "hauteur_sous_plafond_brute": 2600,
+  "niveaux_z": {
+   "parquet_dessus_sous_couche": 2,
+   "parquet_fini": 16,
+   "carrelage_colle_estimee": 5,
+   "carrelage_fini": 12.4,
+   "ecart_seuil_sdb_entree": 3.6,
+   "hsp_apres_parquet": 2584
+  },
+  "uv": "uv par sommet, déjà calculés : u le long de la lame (0→1 = 1092 mm), v en travers (0→1 = 180 mm) ; carreaux : 0→1 = 604 mm. La rotation_texture est déjà intégrée aux uv."
+ },
+ "produits": {
+  "parquet": {
+   "ref": "72452296",
+   "lame": [
+    1092,
+    180,
+    14
+   ],
+   "chanfrein": "V 4 côtés",
+   "lames_par_botte": 7,
+   "m2_botte": 1.37,
+   "prix_botte": 73.84
+  },
+  "carrelage": {
+   "ref": "90823561",
+   "carreau": [
+    604,
+    604,
+    7.4
+   ],
+   "joint": 4,
+   "carreaux_par_carton": 4,
+   "m2_carton": 1.46,
+   "prix_carton": 36.35
+  }
+ },
+ "zones": {
+  "piece_principale_brute": [
+   [
+    3750.0,
+    0.0
+   ],
+   [
+    3750.0,
+    2840.0
+   ],
+   [
+    0.0,
+    2840.0
+   ],
+   [
+    0.0,
+    0.0
+   ]
+  ],
+  "entree_brute": [
+   [
+    3820.0,
+    1950.0
+   ],
+   [
+    4434.0,
+    1950.0
+   ],
+   [
+    4434.0,
+    1640.0
+   ],
+   [
+    6394.0,
+    1640.0
+   ],
+   [
+    6320.0,
+    2840.0
+   ],
+   [
+    3820.0,
+    2840.0
+   ]
+  ],
+  "salle_de_bain_brute": [
+   [
+    6599.0,
+    0.0
+   ],
+   [
+    6599.0,
+    1570.0
+   ],
+   [
+    4434.0,
+    1570.0
+   ],
+   [
+    4434.0,
+    0.0
+   ]
+  ],
+  "baie_salon_entree": [
+   [
+    3820.0,
+    2057.0
+   ],
+   [
+    3820.0,
+    2784.0
+   ],
+   [
+    3750.0,
+    2784.0
+   ],
+   [
+    3750.0,
+    2057.0
+   ]
+  ],
+  "kitchenette_non_parquetee": [
+   [
+    4350.0,
+    0.0
+   ],
+   [
+    4350.0,
+    1185.0
+   ],
+   [
+    3750.0,
+    1185.0
+   ],
+   [
+    3750.0,
+    0.0
+   ]
+  ],
+  "placard_non_parquete": [
+   [
+    4360.0,
+    1250.0
+   ],
+   [
+    4360.0,
+    1950.0
+   ],
+   [
+    3820.0,
+    1950.0
+   ],
+   [
+    3820.0,
+    1250.0
+   ]
+  ],
+  "receveur_douche": [
+   [
+    5324.0,
+    0.0
+   ],
+   [
+    5324.0,
+    804.0
+   ],
+   [
+    4434.0,
+    804.0
+   ],
+   [
+    4434.0,
+    0.0
+   ]
+  ],
+  "gaine": [
+   [
+    5324.0,
+    0.0
+   ],
+   [
+    5605.0,
+    0.0
+   ],
+   [
+    5605.0,
+    390.0
+   ],
+   [
+    5530.0,
+    390.0
+   ],
+   [
+    5530.0,
+    201.0
+   ]
+  ],
+  "muret": [
+   [
+    4790.0,
+    804.0
+   ],
+   [
+    4790.0,
+    873.0
+   ],
+   [
+    4434.0,
+    873.0
+   ],
+   [
+    4434.0,
+    804.0
+   ]
+  ],
+  "surface_parquet_salon": [
+   [
+    3740.0,
+    10.0
+   ],
+   [
+    10.0,
+    10.0
+   ],
+   [
+    10.0,
+    2830.0
+   ],
+   [
+    3740.0,
+    2830.0
+   ],
+   [
+    3740.0,
+    2774.0
+   ],
+   [
+    3792.5,
+    2774.0
+   ],
+   [
+    3792.5,
+    2067.0
+   ],
+   [
+    3740.0,
+    2067.0
+   ]
+  ],
+  "surface_parquet_entree": [
+   [
+    3830.0,
+    2830.0
+   ],
+   [
+    6310.6,
+    2830.0
+   ],
+   [
+    6383.4,
+    1650.0
+   ],
+   [
+    4444.0,
+    1650.0
+   ],
+   [
+    4444.0,
+    1960.0
+   ],
+   [
+    3830.0,
+    1960.0
+   ],
+   [
+    3830.0,
+    2067.0
+   ],
+   [
+    3812.5,
+    2067.0
+   ],
+   [
+    3812.5,
+    2774.0
+   ],
+   [
+    3830.0,
+    2774.0
+   ]
+  ],
+  "surface_carrelee": [
+   [
+    [
+     5608.0,
+     3.0
+    ],
+    [
+     5608.0,
+     393.0
+    ],
+    [
+     5527.0,
+     393.0
+    ],
+    [
+     5527.0,
+     202.3
+    ],
+    [
+     5327.0,
+     7.1
+    ],
+    [
+     5327.0,
+     807.0
+    ],
+    [
+     4793.0,
+     807.0
+    ],
+    [
+     4793.0,
+     876.0
+    ],
+    [
+     4437.0,
+     876.0
+    ],
+    [
+     4437.0,
+     1567.0
+    ],
+    [
+     6596.0,
+     1567.0
+    ],
+    [
+     6596.0,
+     3.0
+    ]
+   ]
+  ]
+ },
+ "parquet": {
+  "regles": {
+   "sens": "lames parallèles à X (lumière de la fenêtre, axe long du logement)",
+   "joint_peripherique": 10,
+   "joint_de_fractionnement": "sous la porte salon/entrée, x = 3802,5 (barre de seuil)",
+   "rangées": "grille commune aux deux pièces, départ contre le mur bas, 1re et dernière rangée refendues à 150 mm",
+   "longueur_mini_morceau": 300,
+   "decalage_mini_joints": 300,
+   "trait_de_scie": 3
+  },
+  "rangees": [
+   {
+    "n": 1,
+    "y_debut": 2680,
+    "y_fin": 2830,
+    "largeur": 150
+   },
+   {
+    "n": 2,
+    "y_debut": 2500,
+    "y_fin": 2680,
+    "largeur": 180
+   },
+   {
+    "n": 3,
+    "y_debut": 2320,
+    "y_fin": 2500,
+    "largeur": 180
+   },
+   {
+    "n": 4,
+    "y_debut": 2140,
+    "y_fin": 2320,
+    "largeur": 180
+   },
+   {
+    "n": 5,
+    "y_debut": 1960,
+    "y_fin": 2140,
+    "largeur": 180
+   },
+   {
+    "n": 6,
+    "y_debut": 1780,
+    "y_fin": 1960,
+    "largeur": 180
+   },
+   {
+    "n": 7,
+    "y_debut": 1600,
+    "y_fin": 1780,
+    "largeur": 180
+   },
+   {
+    "n": 8,
+    "y_debut": 1420,
+    "y_fin": 1600,
+    "largeur": 180
+   },
+   {
+    "n": 9,
+    "y_debut": 1240,
+    "y_fin": 1420,
+    "largeur": 180
+   },
+   {
+    "n": 10,
+    "y_debut": 1060,
+    "y_fin": 1240,
+    "largeur": 180
+   },
+   {
+    "n": 11,
+    "y_debut": 880,
+    "y_fin": 1060,
+    "largeur": 180
+   },
+   {
+    "n": 12,
+    "y_debut": 700,
+    "y_fin": 880,
+    "largeur": 180
+   },
+   {
+    "n": 13,
+    "y_debut": 520,
+    "y_fin": 700,
+    "largeur": 180
+   },
+   {
+    "n": 14,
+    "y_debut": 340,
+    "y_fin": 520,
+    "largeur": 180
+   },
+   {
+    "n": 15,
+    "y_debut": 160,
+    "y_fin": 340,
+    "largeur": 180
+   },
+   {
+    "n": 16,
+    "y_debut": 10,
+    "y_fin": 160,
+    "largeur": 150
+   }
+  ],
+  "pieces": [
+   {
+    "id": "S01-001",
+    "zone": "salon",
+    "rangee": 1,
+    "x": 10.0,
+    "y": 2680.0,
+    "longueur": 806.4,
+    "largeur": 150.0,
+    "lame_source": 1,
+    "decalage_dans_lame": 0,
+    "reprise_chute": false,
+    "coupes": [
+     "coupe en bout",
+     "refente à 150 mm"
+    ],
+    "polygone": [
+     [
+      816.4,
+      2680.0
+     ],
+     [
+      10.0,
+      2680.0
+     ],
+     [
+      10.0,
+      2830.0
+     ],
+     [
+      816.4,
+      2830.0
+     ]
+    ],
+    "rotation_texture": 0,
+    "surface_m2": 0.121,
+    "uv": [
+     [
+      0.7385,
+      0.0
+     ],
+     [
+      0.0,
+      0.0
+     ],
+     [
+      0.0,
+      0.8333
+     ],
+     [
+      0.7385,
+      0.8333
+     ]
+    ]
+   },
+   {
+    "id": "S01-002",
+    "zone": "salon",
+    "rangee": 1,
+    "x": 816.4,
+    "y": 2680.0,
+    "longueur": 1092,
+    "largeur": 150.0,
+    "lame_source": 2,
+    "decalage_dans_lame": 0,
+    "reprise_chute": false,
+    "coupes": [
+     "refente à 150 mm"
+    ],
+    "polygone": [
+     [
+      1908.4,
+      2680.0
+     ],
+     [
+      816.4,
+      2680.0
+     ],
+     [
+      816.4,
+      2830.0
+     ],
+     [
+      1908.4,
+      2830.0
+     ]
+    ],
+    "rotation_texture": 180,
+    "surface_m2": 0.1638,
+    "uv": [
+     [
+      0.0,
+      1.0
+     ],
+     [
+      1.0,
+      1.0
+     ],
+     [
+      1.0,
+      0.1667
+     ],
+     [
+      0.0,
+      0.1667
+     ]
+    ]
+   },
+   {
+    "id": "S01-003",
+    "zone": "salon",
+    "rangee": 1,
+    "x": 1908.4,
+    "y": 2680.0,
+    "longueur": 1092,
+    "largeur": 150.0,
+    "lame_source": 3,
+    "decalage_dans_lame": 0,
+    "reprise_chute": false,
+    "coupes": [
+     "refente à 150 mm"
+    ],
+    "polygone": [
+     [
+      3000.4,
+      2680.0
+     ],
+     [
+      1908.4,
+      2680.0
+     ],
+     [
+      1908.4,
+      2830.0
+     ],
+     [
+      3000.4,
+      2830.0
+     ]
+    ],
+    "rotation_texture": 0,
+    "surface_m2": 0.1638,
+    "uv": [
+     [
+      1.0,
+      0.0
+     ],
+     [
+      0.0,
+      0.0
+     ],
+     [
+      0.0,
+      0.8333
+     ],
+     [
+      1.0,
+      0.8333
+     ]
+    ]
+   },
+   {
+    "id": "S01-004",
+    "zone": "salon",
+    "rangee": 1,
+    "x": 3000.4,
+    "y": 2680.0,
+    "longueur": 792.1,
+    "largeur": 150.0,
+    "lame_source": 4,
+    "decalage_dans_lame": 0,
+    "reprise_chute": false,
+    "coupes": [
+     "coupe en bout",
+     "refente à 150 mm",
+     "encoche"
+    ],
+    "polygone": [
+     [
+      3792.5,
+      2680.0
+     ],
+     [
+      3000.4,
+      2680.0
+     ],
+     [
+      3000.4,
+      2830.0
+     ],
+     [
+      3740.0,
+      2830.0
+     ],
+     [
+      3740.0,
+      2774.0
+     ],
+     [
+      3792.5,
+      2774.0
+     ]
+    ],
+    "rotation_texture": 0,
+    "surface_m2": 0.1159,
+    "uv": [
+     [
+      0.7254,
+      0.0
+     ],
+     [
+      0.0,
+      0.0
+     ],
+     [
+      0.0,
+      0.8333
+     ],
+     [
+      0.6773,
+      0.8333
+     ],
+     [
+      0.6773,
+      0.5222
+     ],
+     [
+      0.7254,
+      0.5222
+     ]
+    ]
+   },
+   {
+    "id": "S02-005",
+    "zone": "salon",
+    "rangee": 2,
+    "x": 10.0,
+    "y": 2500.0,
+    "longueur": 1092,
+    "largeur": 180.0,
+    "lame_source": 5,
+    "decalage_dans_lame": 0,
+    "reprise_chute": false,
+    "coupes": [
+     "lame entière"
+    ],
+    "polygone": [
+     [
+      1102.0,
+      2680.0
+     ],
+     [
+      1102.0,
+      2500.0
+     ],
+     [
+      10.0,
+      2500.0
+     ],
+     [
+      10.0,
+      2680.0
+     ]
+    ],
+    "rotation_texture": 0,
+    "surface_m2": 0.1966,
+    "uv": [
+     [
+      1.0,
+      1.0
+     ],
+     [
+      1.0,
+      0.0
+     ],
+     [
+      0.0,
+      0.0
+     ],
+     [
+      0.0,
+      1.0
+     ]
+    ]
+   },
+   {
+    "id": "S02-006",
+    "zone": "salon",
+    "rangee": 2,
+    "x": 1102.0,
+    "y": 2500.0,
+    "longueur": 1092,
+    "largeur": 180.0,
+    "lame_source": 6,
+    "decalage_dans_lame": 0,
+    "reprise_chute": false,
+    "coupes": [
+     "lame entière"
+    ],
+    "polygone": [
+     [
+      1102.0,
+      2500.0
+     ],
+     [
+      1102.0,
+      2680.0
+     ],
+     [
+      2194.0,
+      2680.0
+     ],
+     [
+      2194.0,
+      2500.0
+     ]
+    ],
+    "rotation_texture": 0,
+    "surface_m2": 0.1966,
+    "uv": [
+     [
+      0.0,
+      0.0
+     ],
+     [
+      0.0,
+      1.0
+     ],
+     [
+      1.0,
+      1.0
+     ],
+     [
+      1.0,
+      0.0
+     ]
+    ]
+   },
+   {
+    "id": "S02-007",
+    "zone": "salon",
+    "rangee": 2,
+    "x": 2194.0,
+    "y": 2500.0,
+    "longueur": 1092,
+    "largeur": 180.0,
+    "lame_source": 7,
+    "decalage_dans_lame": 0,
+    "reprise_chute": false,
+    "coupes": [
+     "lame entière"
+    ],
+    "polygone": [
+     [
+      2194.0,
+      2500.0
+     ],
+     [
+      2194.0,
+      2680.0
+     ],
+     [
+      3286.0,
+      2680.0
+     ],
+     [
+      3286.0,
+      2500.0
+     ]
+    ],
+    "rotation_texture": 180,
+    "surface_m2": 0.1966,
+    "uv": [
+     [
+      1.0,
+      1.0
+     ],
+     [
+      1.0,
+      0.0
+     ],
+     [
+      0.0,
+      0.0
+     ],
+     [
+      0.0,
+      1.0
+     ]
+    ]
+   },
+   {
+    "id": "S02-008",
+    "zone": "salon",
+    "rangee": 2,
+    "x": 3286.0,
+    "y": 2500.0,
+    "longueur": 506.5,
+    "largeur": 180.0,
+    "lame_source": 8,
+    "decalage_dans_lame": 0,
+    "reprise_chute": false,
+    "coupes": [
+     "coupe en bout"
+    ],
+    "polygone": [
+     [
+      3792.5,
+      2500.0
+     ],
+     [
+      3286.0,
+      2500.0
+     ],
+     [
+      3286.0,
+      2680.0
+     ],
+     [
+      3792.5,
+      2680.0
+     ]
+    ],
+    "rotation_texture": 0,
+    "surface_m2": 0.0912,
+    "uv": [
+     [
+      0.4638,
+      0.0
+     ],
+     [
+      0.0,
+      0.0
+     ],
+     [
+      0.0,
+      1.0
+     ],
+     [
+      0.4638,
+      1.0
+     ]
+    ]
+   },
+   {
+    "id": "S03-009",
+    "zone": "salon",
+    "rangee": 3,
+    "x": 10.0,
+    "y": 2320.0,
+    "longueur": 582.5,
+    "largeur": 180.0,
+    "lame_source": 8,
+    "decalage_dans_lame": 509.5,
+    "reprise_chute": true,
+    "coupes": [
+     "coupe en bout"
+    ],
+    "polygone": [
+     [
+      592.5,
+      2500.0
+     ],
+     [
+      592.5,
+      2320.0
+     ],
+     [
+      10.0,
+      2320.0
+     ],
+     [
+      10.0,
+      2500.0
+     ]
+    ],
+    "rotation_texture": 0,
+    "surface_m2": 0.1048,
+    "uv": [
+     [
+      1.0,
+      1.0
+     ],
+     [
+      1.0,
+      0.0
+     ],
+     [
+      0.4666,
+      0.0
+     ],
+     [
+      0.4666,
+      1.0
+     ]
+    ]
+   },
+   {
+    "id": "S03-010",
+    "zone": "salon",
+    "rangee": 3,
+    "x": 592.5,
+    "y": 2320.0,
+    "longueur": 1092,
+    "largeur": 180.0,
+    "lame_source": 9,
+    "decalage_dans_lame": 0,
+    "reprise_chute": false,
+    "coupes": [
+     "lame entière"
+    ],
+    "polygone": [
+     [
+      592.5,
+      2320.0
+     ],
+     [
+      592.5,
+      2500.0
+     ],
+     [
+      1684.5,
+      2500.0
+     ],
+     [
+      1684.5,
+      2320.0
+     ]
+    ],
+    "rotation_texture": 0,
+    "surface_m2": 0.1966,
+    "uv": [
+     [
+      0.0,
+      0.0
+     ],
+     [
+      0.0,
+      1.0
+     ],
+     [
+      1.0,
+      1.0
+     ],
+     [
+      1.0,
+      0.0
+     ]
+    ]
+   },
+   {
+    "id": "S03-011",
+    "zone": "salon",
+    "rangee": 3,
+    "x": 1684.5,
+    "y": 2320.0,
+    "longueur": 1092,
+    "largeur": 180.0,
+    "lame_source": 10,
+    "decalage_dans_lame": 0,
+    "reprise_chute": false,
+    "coupes": [
+     "lame entière"
+    ],
+    "polygone": [
+     [
+      1684.5,
+      2320.0
+     ],
+     [
+      1684.5,
+      2500.0
+     ],
+     [
+      2776.5,
+      2500.0
+     ],
+     [
+      2776.5,
+      2320.0
+     ]
+    ],
+    "rotation_texture": 0,
+    "surface_m2": 0.1966,
+    "uv": [
+     [
+      0.0,
+      0.0
+     ],
+     [
+      0.0,
+      1.0
+     ],
+     [
+      1.0,
+      1.0
+     ],
+     [
+      1.0,
+      0.0
+     ]
+    ]
+   },
+   {
+    "id": "S03-012",
+    "zone": "salon",
+    "rangee": 3,
+    "x": 2776.5,
+    "y": 2320.0,
+    "longueur": 1016.0,
+    "largeur": 180.0,
+    "lame_source": 11,
+    "decalage_dans_lame": 0,
+    "reprise_chute": false,
+    "coupes": [
+     "coupe en bout"
+    ],
+    "polygone": [
+     [
+      3792.5,
+      2320.0
+     ],
+     [
+      2776.5,
+      2320.0
+     ],
+     [
+      2776.5,
+      2500.0
+     ],
+     [
+      3792.5,
+      2500.0
+     ]
+    ],
+    "rotation_texture": 0,
+    "surface_m2": 0.1829,
+    "uv": [
+     [
+      0.9304,
+      0.0
+     ],
+     [
+      0.0,
+      0.0
+     ],
+     [
+      0.0,
+      1.0
+     ],
+     [
+      0.9304,
+      1.0
+     ]
+    ]
+   },
+   {
+    "id": "S04-013",
+    "zone": "salon",
+    "rangee": 4,
+    "x": 10.0,
+    "y": 2140.0,
+    "longueur": 885.2,
+    "largeur": 180.0,
+    "lame_source": 12,
+    "decalage_dans_lame": 0,
+    "reprise_chute": false,
+    "coupes": [
+     "coupe en bout"
+    ],
+    "polygone": [
+     [
+      895.2,
+      2320.0
+     ],
+     [
+      895.2,
+      2140.0
+     ],
+     [
+      10.0,
+      2140.0
+     ],
+     [
+      10.0,
+      2320.0
+     ]
+    ],
+    "rotation_texture": 0,
+    "surface_m2": 0.1593,
+    "uv": [
+     [
+      0.8106,
+      1.0
+     ],
+     [
+      0.8106,
+      0.0
+     ],
+     [
+      0.0,
+      0.0
+     ],
+     [
+      0.0,
+      1.0
+     ]
+    ]
+   },
+   {
+    "id": "S04-014",
+    "zone": "salon",
+    "rangee": 4,
+    "x": 895.2,
+    "y": 2140.0,
+    "longueur": 1092,
+    "largeur": 180.0,
+    "lame_source": 13,
+    "decalage_dans_lame": 0,
+    "reprise_chute": false,
+    "coupes": [
+     "lame entière"
+    ],
+    "polygone": [
+     [
+      895.2,
+      2140.0
+     ],
+     [
+      895.2,
+      2320.0
+     ],
+     [
+      1987.2,
+      2320.0
+     ],
+     [
+      1987.2,
+      2140.0
+     ]
+    ],
+    "rotation_texture": 0,
+    "surface_m2": 0.1966,
+    "uv": [
+     [
+      0.0,
+      0.0
+     ],
+     [
+      0.0,
+      1.0
+     ],
+     [
+      1.0,
+      1.0
+     ],
+     [
+      1.0,
+      0.0
+     ]
+    ]
+   },
+   {
+    "id": "S04-015",
+    "zone": "salon",
+    "rangee": 4,
+    "x": 1987.2,
+    "y": 2140.0,
+    "longueur": 1092,
+    "largeur": 180.0,
+    "lame_source": 14,
+    "decalage_dans_lame": 0,
+    "reprise_chute": false,
+    "coupes": [
+     "lame entière"
+    ],
+    "polygone": [
+     [
+      1987.2,
+      2140.0
+     ],
+     [
+      1987.2,
+      2320.0
+     ],
+     [
+      3079.2,
+      2320.0
+     ],
+     [
+      3079.2,
+      2140.0
+     ]
+    ],
+    "rotation_texture": 180,
+    "surface_m2": 0.1966,
+    "uv": [
+     [
+      1.0,
+      1.0
+     ],
+     [
+      1.0,
+      0.0
+     ],
+     [
+      0.0,
+      0.0
+     ],
+     [
+      0.0,
+      1.0
+     ]
+    ]
+   },
+   {
+    "id": "S04-016",
+    "zone": "salon",
+    "rangee": 4,
+    "x": 3079.2,
+    "y": 2140.0,
+    "longueur": 713.3,
+    "largeur": 180.0,
+    "lame_source": 15,
+    "decalage_dans_lame": 0,
+    "reprise_chute": false,
+    "coupes": [
+     "coupe en bout"
+    ],
+    "polygone": [
+     [
+      3792.5,
+      2140.0
+     ],
+     [
+      3079.2,
+      2140.0
+     ],
+     [
+      3079.2,
+      2320.0
+     ],
+     [
+      3792.5,
+      2320.0
+     ]
+    ],
+    "rotation_texture": 0,
+    "surface_m2": 0.1284,
+    "uv": [
+     [
+      0.6532,
+      0.0
+     ],
+     [
+      0.0,
+      0.0
+     ],
+     [
+      0.0,
+      1.0
+     ],
+     [
+      0.6532,
+      1.0
+     ]
+    ]
+   },
+   {
+    "id": "S05-017",
+    "zone": "salon",
+    "rangee": 5,
+    "x": 10.0,
+    "y": 1960.0,
+    "longueur": 1092,
+    "largeur": 180.0,
+    "lame_source": 16,
+    "decalage_dans_lame": 0,
+    "reprise_chute": false,
+    "coupes": [
+     "lame entière"
+    ],
+    "polygone": [
+     [
+      1102.0,
+      2140.0
+     ],
+     [
+      1102.0,
+      1960.0
+     ],
+     [
+      10.0,
+      1960.0
+     ],
+     [
+      10.0,
+      2140.0
+     ]
+    ],
+    "rotation_texture": 180,
+    "surface_m2": 0.1966,
+    "uv": [
+     [
+      0.0,
+      0.0
+     ],
+     [
+      0.0,
+      1.0
+     ],
+     [
+      1.0,
+      1.0
+     ],
+     [
+      1.0,
+      0.0
+     ]
+    ]
+   },
+   {
+    "id": "S05-018",
+    "zone": "salon",
+    "rangee": 5,
+    "x": 1102.0,
+    "y": 1960.0,
+    "longueur": 1092,
+    "largeur": 180.0,
+    "lame_source": 17,
+    "decalage_dans_lame": 0,
+    "reprise_chute": false,
+    "coupes": [
+     "lame entière"
+    ],
+    "polygone": [
+     [
+      1102.0,
+      1960.0
+     ],
+     [
+      1102.0,
+      2140.0
+     ],
+     [
+      2194.0,
+      2140.0
+     ],
+     [
+      2194.0,
+      1960.0
+     ]
+    ],
+    "rotation_texture": 0,
+    "surface_m2": 0.1966,
+    "uv": [
+     [
+      0.0,
+      0.0
+     ],
+     [
+      0.0,
+      1.0
+     ],
+     [
+      1.0,
+      1.0
+     ],
+     [
+      1.0,
+      0.0
+     ]
+    ]
+   },
+   {
+    "id": "S05-019",
+    "zone": "salon",
+    "rangee": 5,
+    "x": 2194.0,
+    "y": 1960.0,
+    "longueur": 1092,
+    "largeur": 180.0,
+    "lame_source": 18,
+    "decalage_dans_lame": 0,
+    "reprise_chute": false,
+    "coupes": [
+     "lame entière"
+    ],
+    "polygone": [
+     [
+      2194.0,
+      1960.0
+     ],
+     [
+      2194.0,
+      2140.0
+     ],
+     [
+      3286.0,
+      2140.0
+     ],
+     [
+      3286.0,
+      1960.0
+     ]
+    ],
+    "rotation_texture": 0,
+    "surface_m2": 0.1966,
+    "uv": [
+     [
+      0.0,
+      0.0
+     ],
+     [
+      0.0,
+      1.0
+     ],
+     [
+      1.0,
+      1.0
+     ],
+     [
+      1.0,
+      0.0
+     ]
+    ]
+   },
+   {
+    "id": "S05-020",
+    "zone": "salon",
+    "rangee": 5,
+    "x": 3286.0,
+    "y": 1960.0,
+    "longueur": 506.5,
+    "largeur": 180.0,
+    "lame_source": 19,
+    "decalage_dans_lame": 0,
+    "reprise_chute": false,
+    "coupes": [
+     "coupe en bout",
+     "encoche"
+    ],
+    "polygone": [
+     [
+      3792.5,
+      2067.0
+     ],
+     [
+      3740.0,
+      2067.0
+     ],
+     [
+      3740.0,
+      1960.0
+     ],
+     [
+      3286.0,
+      1960.0
+     ],
+     [
+      3286.0,
+      2140.0
+     ],
+     [
+      3792.5,
+      2140.0
+     ]
+    ],
+    "rotation_texture": 180,
+    "surface_m2": 0.0856,
+    "uv": [
+     [
+      0.5362,
+      0.4056
+     ],
+     [
+      0.5842,
+      0.4056
+     ],
+     [
+      0.5842,
+      1.0
+     ],
+     [
+      1.0,
+      1.0
+     ],
+     [
+      1.0,
+      0.0
+     ],
+     [
+      0.5362,
+      0.0
+     ]
+    ]
+   },
+   {
+    "id": "S06-021",
+    "zone": "salon",
+    "rangee": 6,
+    "x": 10.0,
+    "y": 1780.0,
+    "longueur": 582.5,
+    "largeur": 180.0,
+    "lame_source": 19,
+    "decalage_dans_lame": 509.5,
+    "reprise_chute": true,
+    "coupes": [
+     "coupe en bout"
+    ],
+    "polygone": [
+     [
+      592.5,
+      1960.0
+     ],
+     [
+      592.5,
+      1780.0
+     ],
+     [
+      10.0,
+      1780.0
+     ],
+     [
+      10.0,
+      1960.0
+     ]
+    ],
+    "rotation_texture": 180,
+    "surface_m2": 0.1048,
+    "uv": [
+     [
+      0.0,
+      0.0
+     ],
+     [
+      0.0,
+      1.0
+     ],
+     [
+      0.5334,
+      1.0
+     ],
+     [
+      0.5334,
+      0.0
+     ]
+    ]
+   },
+   {
+    "id": "S06-022",
+    "zone": "salon",
+    "rangee": 6,
+    "x": 592.5,
+    "y": 1780.0,
+    "longueur": 1092,
+    "largeur": 180.0,
+    "lame_source": 20,
+    "decalage_dans_lame": 0,
+    "reprise_chute": false,
+    "coupes": [
+     "lame entière"
+    ],
+    "polygone": [
+     [
+      592.5,
+      1780.0
+     ],
+     [
+      592.5,
+      1960.0
+     ],
+     [
+      1684.5,
+      1960.0
+     ],
+     [
+      1684.5,
+      1780.0
+     ]
+    ],
+    "rotation_texture": 180,
+    "surface_m2": 0.1966,
+    "uv": [
+     [
+      1.0,
+      1.0
+     ],
+     [
+      1.0,
+      0.0
+     ],
+     [
+      0.0,
+      0.0
+     ],
+     [
+      0.0,
+      1.0
+     ]
+    ]
+   },
+   {
+    "id": "S06-023",
+    "zone": "salon",
+    "rangee": 6,
+    "x": 1684.5,
+    "y": 1780.0,
+    "longueur": 1092,
+    "largeur": 180.0,
+    "lame_source": 21,
+    "decalage_dans_lame": 0,
+    "reprise_chute": false,
+    "coupes": [
+     "lame entière"
+    ],
+    "polygone": [
+     [
+      1684.5,
+      1780.0
+     ],
+     [
+      1684.5,
+      1960.0
+     ],
+     [
+      2776.5,
+      1960.0
+     ],
+     [
+      2776.5,
+      1780.0
+     ]
+    ],
+    "rotation_texture": 0,
+    "surface_m2": 0.1966,
+    "uv": [
+     [
+      0.0,
+      0.0
+     ],
+     [
+      0.0,
+      1.0
+     ],
+     [
+      1.0,
+      1.0
+     ],
+     [
+      1.0,
+      0.0
+     ]
+    ]
+   },
+   {
+    "id": "S06-024",
+    "zone": "salon",
+    "rangee": 6,
+    "x": 2776.5,
+    "y": 1780.0,
+    "longueur": 963.5,
+    "largeur": 180.0,
+    "lame_source": 22,
+    "decalage_dans_lame": 0,
+    "reprise_chute": false,
+    "coupes": [
+     "coupe en bout"
+    ],
+    "polygone": [
+     [
+      3740.0,
+      1780.0
+     ],
+     [
+      2776.5,
+      1780.0
+     ],
+     [
+      2776.5,
+      1960.0
+     ],
+     [
+      3740.0,
+      1960.0
+     ]
+    ],
+    "rotation_texture": 0,
+    "surface_m2": 0.1734,
+    "uv": [
+     [
+      0.8823,
+      0.0
+     ],
+     [
+      0.0,
+      0.0
+     ],
+     [
+      0.0,
+      1.0
+     ],
+     [
+      0.8823,
+      1.0
+     ]
+    ]
+   },
+   {
+    "id": "S07-025",
+    "zone": "salon",
+    "rangee": 7,
+    "x": 10.0,
+    "y": 1600.0,
+    "longueur": 895.1,
+    "largeur": 180.0,
+    "lame_source": 23,
+    "decalage_dans_lame": 0,
+    "reprise_chute": false,
+    "coupes": [
+     "coupe en bout"
+    ],
+    "polygone": [
+     [
+      905.1,
+      1780.0
+     ],
+     [
+      905.1,
+      1600.0
+     ],
+     [
+      10.0,
+      1600.0
+     ],
+     [
+      10.0,
+      1780.0
+     ]
+    ],
+    "rotation_texture": 180,
+    "surface_m2": 0.1611,
+    "uv": [
+     [
+      0.1803,
+      0.0
+     ],
+     [
+      0.1803,
+      1.0
+     ],
+     [
+      1.0,
+      1.0
+     ],
+     [
+      1.0,
+      0.0
+     ]
+    ]
+   },
+   {
+    "id": "S07-026",
+    "zone": "salon",
+    "rangee": 7,
+    "x": 905.1,
+    "y": 1600.0,
+    "longueur": 1092,
+    "largeur": 180.0,
+    "lame_source": 24,
+    "decalage_dans_lame": 0,
+    "reprise_chute": false,
+    "coupes": [
+     "lame entière"
+    ],
+    "polygone": [
+     [
+      905.1,
+      1600.0
+     ],
+     [
+      905.1,
+      1780.0
+     ],
+     [
+      1997.1,
+      1780.0
+     ],
+     [
+      1997.1,
+      1600.0
+     ]
+    ],
+    "rotation_texture": 0,
+    "surface_m2": 0.1966,
+    "uv": [
+     [
+      0.0,
+      0.0
+     ],
+     [
+      0.0,
+      1.0
+     ],
+     [
+      1.0,
+      1.0
+     ],
+     [
+      1.0,
+      0.0
+     ]
+    ]
+   },
+   {
+    "id": "S07-027",
+    "zone": "salon",
+    "rangee": 7,
+    "x": 1997.1,
+    "y": 1600.0,
+    "longueur": 1092,
+    "largeur": 180.0,
+    "lame_source": 25,
+    "decalage_dans_lame": 0,
+    "reprise_chute": false,
+    "coupes": [
+     "lame entière"
+    ],
+    "polygone": [
+     [
+      1997.1,
+      1600.0
+     ],
+     [
+      1997.1,
+      1780.0
+     ],
+     [
+      3089.1,
+      1780.0
+     ],
+     [
+      3089.1,
+      1600.0
+     ]
+    ],
+    "rotation_texture": 0,
+    "surface_m2": 0.1966,
+    "uv": [
+     [
+      0.0,
+      0.0
+     ],
+     [
+      0.0,
+      1.0
+     ],
+     [
+      1.0,
+      1.0
+     ],
+     [
+      1.0,
+      0.0
+     ]
+    ]
+   },
+   {
+    "id": "S07-028",
+    "zone": "salon",
+    "rangee": 7,
+    "x": 3089.1,
+    "y": 1600.0,
+    "longueur": 650.9,
+    "largeur": 180.0,
+    "lame_source": 26,
+    "decalage_dans_lame": 0,
+    "reprise_chute": false,
+    "coupes": [
+     "coupe en bout"
+    ],
+    "polygone": [
+     [
+      3740.0,
+      1600.0
+     ],
+     [
+      3089.1,
+      1600.0
+     ],
+     [
+      3089.1,
+      1780.0
+     ],
+     [
+      3740.0,
+      1780.0
+     ]
+    ],
+    "rotation_texture": 180,
+    "surface_m2": 0.1172,
+    "uv": [
+     [
+      0.4039,
+      1.0
+     ],
+     [
+      1.0,
+      1.0
+     ],
+     [
+      1.0,
+      0.0
+     ],
+     [
+      0.4039,
+      0.0
+     ]
+    ]
+   },
+   {
+    "id": "S08-029",
+    "zone": "salon",
+    "rangee": 8,
+    "x": 10.0,
+    "y": 1420.0,
+    "longueur": 1092,
+    "largeur": 180.0,
+    "lame_source": 27,
+    "decalage_dans_lame": 0,
+    "reprise_chute": false,
+    "coupes": [
+     "lame entière"
+    ],
+    "polygone": [
+     [
+      1102.0,
+      1600.0
+     ],
+     [
+      1102.0,
+      1420.0
+     ],
+     [
+      10.0,
+      1420.0
+     ],
+     [
+      10.0,
+      1600.0
+     ]
+    ],
+    "rotation_texture": 180,
+    "surface_m2": 0.1966,
+    "uv": [
+     [
+      0.0,
+      0.0
+     ],
+     [
+      0.0,
+      1.0
+     ],
+     [
+      1.0,
+      1.0
+     ],
+     [
+      1.0,
+      0.0
+     ]
+    ]
+   },
+   {
+    "id": "S08-030",
+    "zone": "salon",
+    "rangee": 8,
+    "x": 1102.0,
+    "y": 1420.0,
+    "longueur": 1092,
+    "largeur": 180.0,
+    "lame_source": 28,
+    "decalage_dans_lame": 0,
+    "reprise_chute": false,
+    "coupes": [
+     "lame entière"
+    ],
+    "polygone": [
+     [
+      1102.0,
+      1420.0
+     ],
+     [
+      1102.0,
+      1600.0
+     ],
+     [
+      2194.0,
+      1600.0
+     ],
+     [
+      2194.0,
+      1420.0
+     ]
+    ],
+    "rotation_texture": 180,
+    "surface_m2": 0.1966,
+    "uv": [
+     [
+      1.0,
+      1.0
+     ],
+     [
+      1.0,
+      0.0
+     ],
+     [
+      0.0,
+      0.0
+     ],
+     [
+      0.0,
+      1.0
+     ]
+    ]
+   },
+   {
+    "id": "S08-031",
+    "zone": "salon",
+    "rangee": 8,
+    "x": 2194.0,
+    "y": 1420.0,
+    "longueur": 1092,
+    "largeur": 180.0,
+    "lame_source": 29,
+    "decalage_dans_lame": 0,
+    "reprise_chute": false,
+    "coupes": [
+     "lame entière"
+    ],
+    "polygone": [
+     [
+      2194.0,
+      1420.0
+     ],
+     [
+      2194.0,
+      1600.0
+     ],
+     [
+      3286.0,
+      1600.0
+     ],
+     [
+      3286.0,
+      1420.0
+     ]
+    ],
+    "rotation_texture": 0,
+    "surface_m2": 0.1966,
+    "uv": [
+     [
+      0.0,
+      0.0
+     ],
+     [
+      0.0,
+      1.0
+     ],
+     [
+      1.0,
+      1.0
+     ],
+     [
+      1.0,
+      0.0
+     ]
+    ]
+   },
+   {
+    "id": "S08-032",
+    "zone": "salon",
+    "rangee": 8,
+    "x": 3286.0,
+    "y": 1420.0,
+    "longueur": 454.0,
+    "largeur": 180.0,
+    "lame_source": 30,
+    "decalage_dans_lame": 0,
+    "reprise_chute": false,
+    "coupes": [
+     "coupe en bout"
+    ],
+    "polygone": [
+     [
+      3740.0,
+      1420.0
+     ],
+     [
+      3286.0,
+      1420.0
+     ],
+     [
+      3286.0,
+      1600.0
+     ],
+     [
+      3740.0,
+      1600.0
+     ]
+    ],
+    "rotation_texture": 180,
+    "surface_m2": 0.0817,
+    "uv": [
+     [
+      0.5842,
+      1.0
+     ],
+     [
+      1.0,
+      1.0
+     ],
+     [
+      1.0,
+      0.0
+     ],
+     [
+      0.5842,
+      0.0
+     ]
+    ]
+   },
+   {
+    "id": "S09-033",
+    "zone": "salon",
+    "rangee": 9,
+    "x": 10.0,
+    "y": 1240.0,
+    "longueur": 635.0,
+    "largeur": 180.0,
+    "lame_source": 30,
+    "decalage_dans_lame": 457.0,
+    "reprise_chute": true,
+    "coupes": [
+     "coupe en bout"
+    ],
+    "polygone": [
+     [
+      645.0,
+      1420.0
+     ],
+     [
+      645.0,
+      1240.0
+     ],
+     [
+      10.0,
+      1240.0
+     ],
+     [
+      10.0,
+      1420.0
+     ]
+    ],
+    "rotation_texture": 0,
+    "surface_m2": 0.1143,
+    "uv": [
+     [
+      1.0,
+      1.0
+     ],
+     [
+      1.0,
+      0.0
+     ],
+     [
+      0.4185,
+      0.0
+     ],
+     [
+      0.4185,
+      1.0
+     ]
+    ]
+   },
+   {
+    "id": "S09-034",
+    "zone": "salon",
+    "rangee": 9,
+    "x": 645.0,
+    "y": 1240.0,
+    "longueur": 1092,
+    "largeur": 180.0,
+    "lame_source": 31,
+    "decalage_dans_lame": 0,
+    "reprise_chute": false,
+    "coupes": [
+     "lame entière"
+    ],
+    "polygone": [
+     [
+      645.0,
+      1240.0
+     ],
+     [
+      645.0,
+      1420.0
+     ],
+     [
+      1737.0,
+      1420.0
+     ],
+     [
+      1737.0,
+      1240.0
+     ]
+    ],
+    "rotation_texture": 180,
+    "surface_m2": 0.1966,
+    "uv": [
+     [
+      1.0,
+      1.0
+     ],
+     [
+      1.0,
+      0.0
+     ],
+     [
+      0.0,
+      0.0
+     ],
+     [
+      0.0,
+      1.0
+     ]
+    ]
+   },
+   {
+    "id": "S09-035",
+    "zone": "salon",
+    "rangee": 9,
+    "x": 1737.0,
+    "y": 1240.0,
+    "longueur": 1092,
+    "largeur": 180.0,
+    "lame_source": 32,
+    "decalage_dans_lame": 0,
+    "reprise_chute": false,
+    "coupes": [
+     "lame entière"
+    ],
+    "polygone": [
+     [
+      1737.0,
+      1240.0
+     ],
+     [
+      1737.0,
+      1420.0
+     ],
+     [
+      2829.0,
+      1420.0
+     ],
+     [
+      2829.0,
+      1240.0
+     ]
+    ],
+    "rotation_texture": 0,
+    "surface_m2": 0.1966,
+    "uv": [
+     [
+      0.0,
+      0.0
+     ],
+     [
+      0.0,
+      1.0
+     ],
+     [
+      1.0,
+      1.0
+     ],
+     [
+      1.0,
+      0.0
+     ]
+    ]
+   },
+   {
+    "id": "S09-036",
+    "zone": "salon",
+    "rangee": 9,
+    "x": 2829.0,
+    "y": 1240.0,
+    "longueur": 911.0,
+    "largeur": 180.0,
+    "lame_source": 33,
+    "decalage_dans_lame": 0,
+    "reprise_chute": false,
+    "coupes": [
+     "coupe en bout"
+    ],
+    "polygone": [
+     [
+      3740.0,
+      1240.0
+     ],
+     [
+      2829.0,
+      1240.0
+     ],
+     [
+      2829.0,
+      1420.0
+     ],
+     [
+      3740.0,
+      1420.0
+     ]
+    ],
+    "rotation_texture": 180,
+    "surface_m2": 0.164,
+    "uv": [
+     [
+      0.1658,
+      1.0
+     ],
+     [
+      1.0,
+      1.0
+     ],
+     [
+      1.0,
+      0.0
+     ],
+     [
+      0.1658,
+      0.0
+     ]
+    ]
+   },
+   {
+    "id": "S10-037",
+    "zone": "salon",
+    "rangee": 10,
+    "x": 10.0,
+    "y": 1060.0,
+    "longueur": 941.9,
+    "largeur": 180.0,
+    "lame_source": 34,
+    "decalage_dans_lame": 0,
+    "reprise_chute": false,
+    "coupes": [
+     "coupe en bout"
+    ],
+    "polygone": [
+     [
+      951.9,
+      1240.0
+     ],
+     [
+      951.9,
+      1060.0
+     ],
+     [
+      10.0,
+      1060.0
+     ],
+     [
+      10.0,
+      1240.0
+     ]
+    ],
+    "rotation_texture": 180,
+    "surface_m2": 0.1695,
+    "uv": [
+     [
+      0.1375,
+      0.0
+     ],
+     [
+      0.1375,
+      1.0
+     ],
+     [
+      1.0,
+      1.0
+     ],
+     [
+      1.0,
+      0.0
+     ]
+    ]
+   },
+   {
+    "id": "S10-038",
+    "zone": "salon",
+    "rangee": 10,
+    "x": 951.9,
+    "y": 1060.0,
+    "longueur": 1092,
+    "largeur": 180.0,
+    "lame_source": 35,
+    "decalage_dans_lame": 0,
+    "reprise_chute": false,
+    "coupes": [
+     "lame entière"
+    ],
+    "polygone": [
+     [
+      951.9,
+      1060.0
+     ],
+     [
+      951.9,
+      1240.0
+     ],
+     [
+      2043.9,
+      1240.0
+     ],
+     [
+      2043.9,
+      1060.0
+     ]
+    ],
+    "rotation_texture": 0,
+    "surface_m2": 0.1966,
+    "uv": [
+     [
+      0.0,
+      0.0
+     ],
+     [
+      0.0,
+      1.0
+     ],
+     [
+      1.0,
+      1.0
+     ],
+     [
+      1.0,
+      0.0
+     ]
+    ]
+   },
+   {
+    "id": "S10-039",
+    "zone": "salon",
+    "rangee": 10,
+    "x": 2043.9,
+    "y": 1060.0,
+    "longueur": 1092,
+    "largeur": 180.0,
+    "lame_source": 36,
+    "decalage_dans_lame": 0,
+    "reprise_chute": false,
+    "coupes": [
+     "lame entière"
+    ],
+    "polygone": [
+     [
+      2043.9,
+      1060.0
+     ],
+     [
+      2043.9,
+      1240.0
+     ],
+     [
+      3135.9,
+      1240.0
+     ],
+     [
+      3135.9,
+      1060.0
+     ]
+    ],
+    "rotation_texture": 0,
+    "surface_m2": 0.1966,
+    "uv": [
+     [
+      0.0,
+      0.0
+     ],
+     [
+      0.0,
+      1.0
+     ],
+     [
+      1.0,
+      1.0
+     ],
+     [
+      1.0,
+      0.0
+     ]
+    ]
+   },
+   {
+    "id": "S10-040",
+    "zone": "salon",
+    "rangee": 10,
+    "x": 3135.9,
+    "y": 1060.0,
+    "longueur": 604.1,
+    "largeur": 180.0,
+    "lame_source": 37,
+    "decalage_dans_lame": 0,
+    "reprise_chute": false,
+    "coupes": [
+     "coupe en bout"
+    ],
+    "polygone": [
+     [
+      3740.0,
+      1060.0
+     ],
+     [
+      3135.9,
+      1060.0
+     ],
+     [
+      3135.9,
+      1240.0
+     ],
+     [
+      3740.0,
+      1240.0
+     ]
+    ],
+    "rotation_texture": 0,
+    "surface_m2": 0.1087,
+    "uv": [
+     [
+      0.5532,
+      0.0
+     ],
+     [
+      0.0,
+      0.0
+     ],
+     [
+      0.0,
+      1.0
+     ],
+     [
+      0.5532,
+      1.0
+     ]
+    ]
+   },
+   {
+    "id": "S11-041",
+    "zone": "salon",
+    "rangee": 11,
+    "x": 10.0,
+    "y": 880.0,
+    "longueur": 484.9,
+    "largeur": 180.0,
+    "lame_source": 37,
+    "decalage_dans_lame": 607.1,
+    "reprise_chute": true,
+    "coupes": [
+     "coupe en bout"
+    ],
+    "polygone": [
+     [
+      494.9,
+      1060.0
+     ],
+     [
+      494.9,
+      880.0
+     ],
+     [
+      10.0,
+      880.0
+     ],
+     [
+      10.0,
+      1060.0
+     ]
+    ],
+    "rotation_texture": 0,
+    "surface_m2": 0.0873,
+    "uv": [
+     [
+      1.0,
+      1.0
+     ],
+     [
+      1.0,
+      0.0
+     ],
+     [
+      0.556,
+      0.0
+     ],
+     [
+      0.556,
+      1.0
+     ]
+    ]
+   },
+   {
+    "id": "S11-042",
+    "zone": "salon",
+    "rangee": 11,
+    "x": 494.9,
+    "y": 880.0,
+    "longueur": 1092,
+    "largeur": 180.0,
+    "lame_source": 38,
+    "decalage_dans_lame": 0,
+    "reprise_chute": false,
+    "coupes": [
+     "lame entière"
+    ],
+    "polygone": [
+     [
+      494.9,
+      880.0
+     ],
+     [
+      494.9,
+      1060.0
+     ],
+     [
+      1586.9,
+      1060.0
+     ],
+     [
+      1586.9,
+      880.0
+     ]
+    ],
+    "rotation_texture": 180,
+    "surface_m2": 0.1966,
+    "uv": [
+     [
+      1.0,
+      1.0
+     ],
+     [
+      1.0,
+      0.0
+     ],
+     [
+      0.0,
+      0.0
+     ],
+     [
+      0.0,
+      1.0
+     ]
+    ]
+   },
+   {
+    "id": "S11-043",
+    "zone": "salon",
+    "rangee": 11,
+    "x": 1586.9,
+    "y": 880.0,
+    "longueur": 1092,
+    "largeur": 180.0,
+    "lame_source": 39,
+    "decalage_dans_lame": 0,
+    "reprise_chute": false,
+    "coupes": [
+     "lame entière"
+    ],
+    "polygone": [
+     [
+      1586.9,
+      880.0
+     ],
+     [
+      1586.9,
+      1060.0
+     ],
+     [
+      2678.9,
+      1060.0
+     ],
+     [
+      2678.9,
+      880.0
+     ]
+    ],
+    "rotation_texture": 0,
+    "surface_m2": 0.1966,
+    "uv": [
+     [
+      0.0,
+      0.0
+     ],
+     [
+      0.0,
+      1.0
+     ],
+     [
+      1.0,
+      1.0
+     ],
+     [
+      1.0,
+      0.0
+     ]
+    ]
+   },
+   {
+    "id": "S11-044",
+    "zone": "salon",
+    "rangee": 11,
+    "x": 2678.9,
+    "y": 880.0,
+    "longueur": 1061.1,
+    "largeur": 180.0,
+    "lame_source": 40,
+    "decalage_dans_lame": 0,
+    "reprise_chute": false,
+    "coupes": [
+     "coupe en bout"
+    ],
+    "polygone": [
+     [
+      3740.0,
+      880.0
+     ],
+     [
+      2678.9,
+      880.0
+     ],
+     [
+      2678.9,
+      1060.0
+     ],
+     [
+      3740.0,
+      1060.0
+     ]
+    ],
+    "rotation_texture": 0,
+    "surface_m2": 0.191,
+    "uv": [
+     [
+      0.9717,
+      0.0
+     ],
+     [
+      0.0,
+      0.0
+     ],
+     [
+      0.0,
+      1.0
+     ],
+     [
+      0.9717,
+      1.0
+     ]
+    ]
+   },
+   {
+    "id": "S12-045",
+    "zone": "salon",
+    "rangee": 12,
+    "x": 10.0,
+    "y": 700.0,
+    "longueur": 786.3,
+    "largeur": 180.0,
+    "lame_source": 41,
+    "decalage_dans_lame": 0,
+    "reprise_chute": false,
+    "coupes": [
+     "coupe en bout"
+    ],
+    "polygone": [
+     [
+      796.3,
+      880.0
+     ],
+     [
+      796.3,
+      700.0
+     ],
+     [
+      10.0,
+      700.0
+     ],
+     [
+      10.0,
+      880.0
+     ]
+    ],
+    "rotation_texture": 180,
+    "surface_m2": 0.1415,
+    "uv": [
+     [
+      0.2799,
+      0.0
+     ],
+     [
+      0.2799,
+      1.0
+     ],
+     [
+      1.0,
+      1.0
+     ],
+     [
+      1.0,
+      0.0
+     ]
+    ]
+   },
+   {
+    "id": "S12-046",
+    "zone": "salon",
+    "rangee": 12,
+    "x": 796.3,
+    "y": 700.0,
+    "longueur": 1092,
+    "largeur": 180.0,
+    "lame_source": 42,
+    "decalage_dans_lame": 0,
+    "reprise_chute": false,
+    "coupes": [
+     "lame entière"
+    ],
+    "polygone": [
+     [
+      796.3,
+      700.0
+     ],
+     [
+      796.3,
+      880.0
+     ],
+     [
+      1888.3,
+      880.0
+     ],
+     [
+      1888.3,
+      700.0
+     ]
+    ],
+    "rotation_texture": 180,
+    "surface_m2": 0.1966,
+    "uv": [
+     [
+      1.0,
+      1.0
+     ],
+     [
+      1.0,
+      0.0
+     ],
+     [
+      0.0,
+      0.0
+     ],
+     [
+      0.0,
+      1.0
+     ]
+    ]
+   },
+   {
+    "id": "S12-047",
+    "zone": "salon",
+    "rangee": 12,
+    "x": 1888.3,
+    "y": 700.0,
+    "longueur": 1092,
+    "largeur": 180.0,
+    "lame_source": 43,
+    "decalage_dans_lame": 0,
+    "reprise_chute": false,
+    "coupes": [
+     "lame entière"
+    ],
+    "polygone": [
+     [
+      1888.3,
+      700.0
+     ],
+     [
+      1888.3,
+      880.0
+     ],
+     [
+      2980.3,
+      880.0
+     ],
+     [
+      2980.3,
+      700.0
+     ]
+    ],
+    "rotation_texture": 180,
+    "surface_m2": 0.1966,
+    "uv": [
+     [
+      1.0,
+      1.0
+     ],
+     [
+      1.0,
+      0.0
+     ],
+     [
+      -0.0,
+      0.0
+     ],
+     [
+      -0.0,
+      1.0
+     ]
+    ]
+   },
+   {
+    "id": "S12-048",
+    "zone": "salon",
+    "rangee": 12,
+    "x": 2980.3,
+    "y": 700.0,
+    "longueur": 759.7,
+    "largeur": 180.0,
+    "lame_source": 44,
+    "decalage_dans_lame": 0,
+    "reprise_chute": false,
+    "coupes": [
+     "coupe en bout"
+    ],
+    "polygone": [
+     [
+      3740.0,
+      700.0
+     ],
+     [
+      2980.3,
+      700.0
+     ],
+     [
+      2980.3,
+      880.0
+     ],
+     [
+      3740.0,
+      880.0
+     ]
+    ],
+    "rotation_texture": 180,
+    "surface_m2": 0.1368,
+    "uv": [
+     [
+      0.3043,
+      1.0
+     ],
+     [
+      1.0,
+      1.0
+     ],
+     [
+      1.0,
+      0.0
+     ],
+     [
+      0.3043,
+      0.0
+     ]
+    ]
+   },
+   {
+    "id": "S13-049",
+    "zone": "salon",
+    "rangee": 13,
+    "x": 10.0,
+    "y": 520.0,
+    "longueur": 1092,
+    "largeur": 180.0,
+    "lame_source": 45,
+    "decalage_dans_lame": 0,
+    "reprise_chute": false,
+    "coupes": [
+     "lame entière"
+    ],
+    "polygone": [
+     [
+      1102.0,
+      700.0
+     ],
+     [
+      1102.0,
+      520.0
+     ],
+     [
+      10.0,
+      520.0
+     ],
+     [
+      10.0,
+      700.0
+     ]
+    ],
+    "rotation_texture": 180,
+    "surface_m2": 0.1966,
+    "uv": [
+     [
+      0.0,
+      0.0
+     ],
+     [
+      0.0,
+      1.0
+     ],
+     [
+      1.0,
+      1.0
+     ],
+     [
+      1.0,
+      0.0
+     ]
+    ]
+   },
+   {
+    "id": "S13-050",
+    "zone": "salon",
+    "rangee": 13,
+    "x": 1102.0,
+    "y": 520.0,
+    "longueur": 1092,
+    "largeur": 180.0,
+    "lame_source": 46,
+    "decalage_dans_lame": 0,
+    "reprise_chute": false,
+    "coupes": [
+     "lame entière"
+    ],
+    "polygone": [
+     [
+      1102.0,
+      520.0
+     ],
+     [
+      1102.0,
+      700.0
+     ],
+     [
+      2194.0,
+      700.0
+     ],
+     [
+      2194.0,
+      520.0
+     ]
+    ],
+    "rotation_texture": 0,
+    "surface_m2": 0.1966,
+    "uv": [
+     [
+      0.0,
+      0.0
+     ],
+     [
+      0.0,
+      1.0
+     ],
+     [
+      1.0,
+      1.0
+     ],
+     [
+      1.0,
+      0.0
+     ]
+    ]
+   },
+   {
+    "id": "S13-051",
+    "zone": "salon",
+    "rangee": 13,
+    "x": 2194.0,
+    "y": 520.0,
+    "longueur": 1092,
+    "largeur": 180.0,
+    "lame_source": 47,
+    "decalage_dans_lame": 0,
+    "reprise_chute": false,
+    "coupes": [
+     "lame entière"
+    ],
+    "polygone": [
+     [
+      2194.0,
+      520.0
+     ],
+     [
+      2194.0,
+      700.0
+     ],
+     [
+      3286.0,
+      700.0
+     ],
+     [
+      3286.0,
+      520.0
+     ]
+    ],
+    "rotation_texture": 180,
+    "surface_m2": 0.1966,
+    "uv": [
+     [
+      1.0,
+      1.0
+     ],
+     [
+      1.0,
+      0.0
+     ],
+     [
+      0.0,
+      0.0
+     ],
+     [
+      0.0,
+      1.0
+     ]
+    ]
+   },
+   {
+    "id": "S13-052",
+    "zone": "salon",
+    "rangee": 13,
+    "x": 3286.0,
+    "y": 520.0,
+    "longueur": 454.0,
+    "largeur": 180.0,
+    "lame_source": 48,
+    "decalage_dans_lame": 0,
+    "reprise_chute": false,
+    "coupes": [
+     "coupe en bout"
+    ],
+    "polygone": [
+     [
+      3740.0,
+      520.0
+     ],
+     [
+      3286.0,
+      520.0
+     ],
+     [
+      3286.0,
+      700.0
+     ],
+     [
+      3740.0,
+      700.0
+     ]
+    ],
+    "rotation_texture": 0,
+    "surface_m2": 0.0817,
+    "uv": [
+     [
+      0.4158,
+      0.0
+     ],
+     [
+      0.0,
+      0.0
+     ],
+     [
+      0.0,
+      1.0
+     ],
+     [
+      0.4158,
+      1.0
+     ]
+    ]
+   },
+   {
+    "id": "S14-053",
+    "zone": "salon",
+    "rangee": 14,
+    "x": 10.0,
+    "y": 340.0,
+    "longueur": 635.0,
+    "largeur": 180.0,
+    "lame_source": 48,
+    "decalage_dans_lame": 457.0,
+    "reprise_chute": true,
+    "coupes": [
+     "coupe en bout"
+    ],
+    "polygone": [
+     [
+      645.0,
+      520.0
+     ],
+     [
+      645.0,
+      340.0
+     ],
+     [
+      10.0,
+      340.0
+     ],
+     [
+      10.0,
+      520.0
+     ]
+    ],
+    "rotation_texture": 0,
+    "surface_m2": 0.1143,
+    "uv": [
+     [
+      1.0,
+      1.0
+     ],
+     [
+      1.0,
+      0.0
+     ],
+     [
+      0.4185,
+      0.0
+     ],
+     [
+      0.4185,
+      1.0
+     ]
+    ]
+   },
+   {
+    "id": "S14-054",
+    "zone": "salon",
+    "rangee": 14,
+    "x": 645.0,
+    "y": 340.0,
+    "longueur": 1092,
+    "largeur": 180.0,
+    "lame_source": 49,
+    "decalage_dans_lame": 0,
+    "reprise_chute": false,
+    "coupes": [
+     "lame entière"
+    ],
+    "polygone": [
+     [
+      645.0,
+      340.0
+     ],
+     [
+      645.0,
+      520.0
+     ],
+     [
+      1737.0,
+      520.0
+     ],
+     [
+      1737.0,
+      340.0
+     ]
+    ],
+    "rotation_texture": 0,
+    "surface_m2": 0.1966,
+    "uv": [
+     [
+      0.0,
+      0.0
+     ],
+     [
+      0.0,
+      1.0
+     ],
+     [
+      1.0,
+      1.0
+     ],
+     [
+      1.0,
+      0.0
+     ]
+    ]
+   },
+   {
+    "id": "S14-055",
+    "zone": "salon",
+    "rangee": 14,
+    "x": 1737.0,
+    "y": 340.0,
+    "longueur": 1092,
+    "largeur": 180.0,
+    "lame_source": 50,
+    "decalage_dans_lame": 0,
+    "reprise_chute": false,
+    "coupes": [
+     "lame entière"
+    ],
+    "polygone": [
+     [
+      1737.0,
+      340.0
+     ],
+     [
+      1737.0,
+      520.0
+     ],
+     [
+      2829.0,
+      520.0
+     ],
+     [
+      2829.0,
+      340.0
+     ]
+    ],
+    "rotation_texture": 0,
+    "surface_m2": 0.1966,
+    "uv": [
+     [
+      0.0,
+      0.0
+     ],
+     [
+      0.0,
+      1.0
+     ],
+     [
+      1.0,
+      1.0
+     ],
+     [
+      1.0,
+      0.0
+     ]
+    ]
+   },
+   {
+    "id": "S14-056",
+    "zone": "salon",
+    "rangee": 14,
+    "x": 2829.0,
+    "y": 340.0,
+    "longueur": 911.0,
+    "largeur": 180.0,
+    "lame_source": 51,
+    "decalage_dans_lame": 0,
+    "reprise_chute": false,
+    "coupes": [
+     "coupe en bout"
+    ],
+    "polygone": [
+     [
+      3740.0,
+      340.0
+     ],
+     [
+      2829.0,
+      340.0
+     ],
+     [
+      2829.0,
+      520.0
+     ],
+     [
+      3740.0,
+      520.0
+     ]
+    ],
+    "rotation_texture": 180,
+    "surface_m2": 0.164,
+    "uv": [
+     [
+      0.1658,
+      1.0
+     ],
+     [
+      1.0,
+      1.0
+     ],
+     [
+      1.0,
+      0.0
+     ],
+     [
+      0.1658,
+      0.0
+     ]
+    ]
+   },
+   {
+    "id": "S15-057",
+    "zone": "salon",
+    "rangee": 15,
+    "x": 10.0,
+    "y": 160.0,
+    "longueur": 940.5,
+    "largeur": 180.0,
+    "lame_source": 52,
+    "decalage_dans_lame": 0,
+    "reprise_chute": false,
+    "coupes": [
+     "coupe en bout"
+    ],
+    "polygone": [
+     [
+      950.5,
+      340.0
+     ],
+     [
+      950.5,
+      160.0
+     ],
+     [
+      10.0,
+      160.0
+     ],
+     [
+      10.0,
+      340.0
+     ]
+    ],
+    "rotation_texture": 0,
+    "surface_m2": 0.1693,
+    "uv": [
+     [
+      0.8613,
+      1.0
+     ],
+     [
+      0.8613,
+      0.0
+     ],
+     [
+      0.0,
+      0.0
+     ],
+     [
+      0.0,
+      1.0
+     ]
+    ]
+   },
+   {
+    "id": "S15-058",
+    "zone": "salon",
+    "rangee": 15,
+    "x": 950.5,
+    "y": 160.0,
+    "longueur": 1092,
+    "largeur": 180.0,
+    "lame_source": 53,
+    "decalage_dans_lame": 0,
+    "reprise_chute": false,
+    "coupes": [
+     "lame entière"
+    ],
+    "polygone": [
+     [
+      950.5,
+      160.0
+     ],
+     [
+      950.5,
+      340.0
+     ],
+     [
+      2042.5,
+      340.0
+     ],
+     [
+      2042.5,
+      160.0
+     ]
+    ],
+    "rotation_texture": 180,
+    "surface_m2": 0.1966,
+    "uv": [
+     [
+      1.0,
+      1.0
+     ],
+     [
+      1.0,
+      0.0
+     ],
+     [
+      0.0,
+      0.0
+     ],
+     [
+      0.0,
+      1.0
+     ]
+    ]
+   },
+   {
+    "id": "S15-059",
+    "zone": "salon",
+    "rangee": 15,
+    "x": 2042.5,
+    "y": 160.0,
+    "longueur": 1092,
+    "largeur": 180.0,
+    "lame_source": 54,
+    "decalage_dans_lame": 0,
+    "reprise_chute": false,
+    "coupes": [
+     "lame entière"
+    ],
+    "polygone": [
+     [
+      2042.5,
+      160.0
+     ],
+     [
+      2042.5,
+      340.0
+     ],
+     [
+      3134.5,
+      340.0
+     ],
+     [
+      3134.5,
+      160.0
+     ]
+    ],
+    "rotation_texture": 0,
+    "surface_m2": 0.1966,
+    "uv": [
+     [
+      0.0,
+      0.0
+     ],
+     [
+      0.0,
+      1.0
+     ],
+     [
+      1.0,
+      1.0
+     ],
+     [
+      1.0,
+      0.0
+     ]
+    ]
+   },
+   {
+    "id": "S15-060",
+    "zone": "salon",
+    "rangee": 15,
+    "x": 3134.5,
+    "y": 160.0,
+    "longueur": 605.5,
+    "largeur": 180.0,
+    "lame_source": 55,
+    "decalage_dans_lame": 0,
+    "reprise_chute": false,
+    "coupes": [
+     "coupe en bout"
+    ],
+    "polygone": [
+     [
+      3740.0,
+      160.0
+     ],
+     [
+      3134.5,
+      160.0
+     ],
+     [
+      3134.5,
+      340.0
+     ],
+     [
+      3740.0,
+      340.0
+     ]
+    ],
+    "rotation_texture": 0,
+    "surface_m2": 0.109,
+    "uv": [
+     [
+      0.5545,
+      0.0
+     ],
+     [
+      0.0,
+      0.0
+     ],
+     [
+      0.0,
+      1.0
+     ],
+     [
+      0.5545,
+      1.0
+     ]
+    ]
+   },
+   {
+    "id": "S16-061",
+    "zone": "salon",
+    "rangee": 16,
+    "x": 10.0,
+    "y": 10.0,
+    "longueur": 483.5,
+    "largeur": 150.0,
+    "lame_source": 55,
+    "decalage_dans_lame": 608.5,
+    "reprise_chute": true,
+    "coupes": [
+     "coupe en bout",
+     "refente à 150 mm"
+    ],
+    "polygone": [
+     [
+      493.5,
+      160.0
+     ],
+     [
+      493.5,
+      10.0
+     ],
+     [
+      10.0,
+      10.0
+     ],
+     [
+      10.0,
+      160.0
+     ]
+    ],
+    "rotation_texture": 0,
+    "surface_m2": 0.0725,
+    "uv": [
+     [
+      1.0,
+      0.8333
+     ],
+     [
+      1.0,
+      0.0
+     ],
+     [
+      0.5572,
+      0.0
+     ],
+     [
+      0.5572,
+      0.8333
+     ]
+    ]
+   },
+   {
+    "id": "S16-062",
+    "zone": "salon",
+    "rangee": 16,
+    "x": 493.5,
+    "y": 10.0,
+    "longueur": 1092,
+    "largeur": 150.0,
+    "lame_source": 56,
+    "decalage_dans_lame": 0,
+    "reprise_chute": false,
+    "coupes": [
+     "refente à 150 mm"
+    ],
+    "polygone": [
+     [
+      493.5,
+      160.0
+     ],
+     [
+      1585.5,
+      160.0
+     ],
+     [
+      1585.5,
+      10.0
+     ],
+     [
+      493.5,
+      10.0
+     ]
+    ],
+    "rotation_texture": 180,
+    "surface_m2": 0.1638,
+    "uv": [
+     [
+      1.0,
+      0.1667
+     ],
+     [
+      0.0,
+      0.1667
+     ],
+     [
+      0.0,
+      1.0
+     ],
+     [
+      1.0,
+      1.0
+     ]
+    ]
+   },
+   {
+    "id": "S16-063",
+    "zone": "salon",
+    "rangee": 16,
+    "x": 1585.5,
+    "y": 10.0,
+    "longueur": 1092,
+    "largeur": 150.0,
+    "lame_source": 57,
+    "decalage_dans_lame": 0,
+    "reprise_chute": false,
+    "coupes": [
+     "refente à 150 mm"
+    ],
+    "polygone": [
+     [
+      1585.5,
+      160.0
+     ],
+     [
+      2677.5,
+      160.0
+     ],
+     [
+      2677.5,
+      10.0
+     ],
+     [
+      1585.5,
+      10.0
+     ]
+    ],
+    "rotation_texture": 180,
+    "surface_m2": 0.1638,
+    "uv": [
+     [
+      1.0,
+      0.1667
+     ],
+     [
+      0.0,
+      0.1667
+     ],
+     [
+      0.0,
+      1.0
+     ],
+     [
+      1.0,
+      1.0
+     ]
+    ]
+   },
+   {
+    "id": "S16-064",
+    "zone": "salon",
+    "rangee": 16,
+    "x": 2677.5,
+    "y": 10.0,
+    "longueur": 1062.5,
+    "largeur": 150.0,
+    "lame_source": 58,
+    "decalage_dans_lame": 0,
+    "reprise_chute": false,
+    "coupes": [
+     "coupe en bout",
+     "refente à 150 mm"
+    ],
+    "polygone": [
+     [
+      3740.0,
+      10.0
+     ],
+     [
+      2677.5,
+      10.0
+     ],
+     [
+      2677.5,
+      160.0
+     ],
+     [
+      3740.0,
+      160.0
+     ]
+    ],
+    "rotation_texture": 180,
+    "surface_m2": 0.1594,
+    "uv": [
+     [
+      0.027,
+      1.0
+     ],
+     [
+      1.0,
+      1.0
+     ],
+     [
+      1.0,
+      0.1667
+     ],
+     [
+      0.027,
+      0.1667
+     ]
+    ]
+   },
+   {
+    "id": "E01-001",
+    "zone": "entree",
+    "rangee": 1,
+    "x": 3812.5,
+    "y": 2680.0,
+    "longueur": 352.4,
+    "largeur": 150.0,
+    "lame_source": 59,
+    "decalage_dans_lame": 0,
+    "reprise_chute": false,
+    "coupes": [
+     "coupe en bout",
+     "refente à 150 mm",
+     "encoche"
+    ],
+    "polygone": [
+     [
+      4164.9,
+      2680.0
+     ],
+     [
+      3812.5,
+      2680.0
+     ],
+     [
+      3812.5,
+      2774.0
+     ],
+     [
+      3830.0,
+      2774.0
+     ],
+     [
+      3830.0,
+      2830.0
+     ],
+     [
+      4164.9,
+      2830.0
+     ]
+    ],
+    "rotation_texture": 180,
+    "surface_m2": 0.0519,
+    "uv": [
+     [
+      0.6773,
+      1.0
+     ],
+     [
+      1.0,
+      1.0
+     ],
+     [
+      1.0,
+      0.4778
+     ],
+     [
+      0.984,
+      0.4778
+     ],
+     [
+      0.984,
+      0.1667
+     ],
+     [
+      0.6773,
+      0.1667
+     ]
+    ]
+   },
+   {
+    "id": "E01-002",
+    "zone": "entree",
+    "rangee": 1,
+    "x": 4164.9,
+    "y": 2680.0,
+    "longueur": 1092,
+    "largeur": 150.0,
+    "lame_source": 60,
+    "decalage_dans_lame": 0,
+    "reprise_chute": false,
+    "coupes": [
+     "refente à 150 mm"
+    ],
+    "polygone": [
+     [
+      5256.9,
+      2680.0
+     ],
+     [
+      4164.9,
+      2680.0
+     ],
+     [
+      4164.9,
+      2830.0
+     ],
+     [
+      5256.9,
+      2830.0
+     ]
+    ],
+    "rotation_texture": 0,
+    "surface_m2": 0.1638,
+    "uv": [
+     [
+      1.0,
+      0.0
+     ],
+     [
+      0.0,
+      0.0
+     ],
+     [
+      0.0,
+      0.8333
+     ],
+     [
+      1.0,
+      0.8333
+     ]
+    ]
+   },
+   {
+    "id": "E01-003",
+    "zone": "entree",
+    "rangee": 1,
+    "x": 5256.9,
+    "y": 2680.0,
+    "longueur": 1062.9,
+    "largeur": 150.0,
+    "lame_source": 61,
+    "decalage_dans_lame": 0,
+    "reprise_chute": false,
+    "coupes": [
+     "coupe en bout",
+     "refente à 150 mm",
+     "coupe en biais"
+    ],
+    "polygone": [
+     [
+      6319.8,
+      2680.0
+     ],
+     [
+      5256.9,
+      2680.0
+     ],
+     [
+      5256.9,
+      2830.0
+     ],
+     [
+      6310.6,
+      2830.0
+     ]
+    ],
+    "rotation_texture": 180,
+    "surface_m2": 0.1587,
+    "uv": [
+     [
+      0.0266,
+      1.0
+     ],
+     [
+      1.0,
+      1.0
+     ],
+     [
+      1.0,
+      0.1667
+     ],
+     [
+      0.0351,
+      0.1667
+     ]
+    ]
+   },
+   {
+    "id": "E02-004",
+    "zone": "entree",
+    "rangee": 2,
+    "x": 3812.5,
+    "y": 2500.0,
+    "longueur": 736.6,
+    "largeur": 180.0,
+    "lame_source": 59,
+    "decalage_dans_lame": 355.4,
+    "reprise_chute": true,
+    "coupes": [
+     "coupe en bout"
+    ],
+    "polygone": [
+     [
+      4549.1,
+      2680.0
+     ],
+     [
+      4549.1,
+      2500.0
+     ],
+     [
+      3812.5,
+      2500.0
+     ],
+     [
+      3812.5,
+      2680.0
+     ]
+    ],
+    "rotation_texture": 180,
+    "surface_m2": 0.1326,
+    "uv": [
+     [
+      -0.0,
+      0.0
+     ],
+     [
+      -0.0,
+      1.0
+     ],
+     [
+      0.6745,
+      1.0
+     ],
+     [
+      0.6745,
+      0.0
+     ]
+    ]
+   },
+   {
+    "id": "E02-005",
+    "zone": "entree",
+    "rangee": 2,
+    "x": 4549.1,
+    "y": 2500.0,
+    "longueur": 1092,
+    "largeur": 180.0,
+    "lame_source": 62,
+    "decalage_dans_lame": 0,
+    "reprise_chute": false,
+    "coupes": [
+     "lame entière"
+    ],
+    "polygone": [
+     [
+      4549.1,
+      2500.0
+     ],
+     [
+      4549.1,
+      2680.0
+     ],
+     [
+      5641.1,
+      2680.0
+     ],
+     [
+      5641.1,
+      2500.0
+     ]
+    ],
+    "rotation_texture": 180,
+    "surface_m2": 0.1966,
+    "uv": [
+     [
+      1.0,
+      1.0
+     ],
+     [
+      1.0,
+      0.0
+     ],
+     [
+      0.0,
+      0.0
+     ],
+     [
+      0.0,
+      1.0
+     ]
+    ]
+   },
+   {
+    "id": "E02-006",
+    "zone": "entree",
+    "rangee": 2,
+    "x": 5641.1,
+    "y": 2500.0,
+    "longueur": 689.9,
+    "largeur": 180.0,
+    "lame_source": 63,
+    "decalage_dans_lame": 0,
+    "reprise_chute": false,
+    "coupes": [
+     "coupe en bout",
+     "coupe en biais"
+    ],
+    "polygone": [
+     [
+      5641.1,
+      2500.0
+     ],
+     [
+      5641.1,
+      2680.0
+     ],
+     [
+      6319.8,
+      2680.0
+     ],
+     [
+      6330.9,
+      2500.0
+     ]
+    ],
+    "rotation_texture": 0,
+    "surface_m2": 0.1232,
+    "uv": [
+     [
+      0.0,
+      0.0
+     ],
+     [
+      0.0,
+      1.0
+     ],
+     [
+      0.6215,
+      1.0
+     ],
+     [
+      0.6317,
+      0.0
+     ]
+    ]
+   },
+   {
+    "id": "E03-007",
+    "zone": "entree",
+    "rangee": 3,
+    "x": 3812.5,
+    "y": 2320.0,
+    "longueur": 1064.8,
+    "largeur": 180.0,
+    "lame_source": 64,
+    "decalage_dans_lame": 0,
+    "reprise_chute": false,
+    "coupes": [
+     "coupe en bout"
+    ],
+    "polygone": [
+     [
+      4877.3,
+      2500.0
+     ],
+     [
+      4877.3,
+      2320.0
+     ],
+     [
+      3812.5,
+      2320.0
+     ],
+     [
+      3812.5,
+      2500.0
+     ]
+    ],
+    "rotation_texture": 0,
+    "surface_m2": 0.1917,
+    "uv": [
+     [
+      0.9751,
+      1.0
+     ],
+     [
+      0.9751,
+      0.0
+     ],
+     [
+      0.0,
+      0.0
+     ],
+     [
+      0.0,
+      1.0
+     ]
+    ]
+   },
+   {
+    "id": "E03-008",
+    "zone": "entree",
+    "rangee": 3,
+    "x": 4877.3,
+    "y": 2320.0,
+    "longueur": 1092,
+    "largeur": 180.0,
+    "lame_source": 65,
+    "decalage_dans_lame": 0,
+    "reprise_chute": false,
+    "coupes": [
+     "lame entière"
+    ],
+    "polygone": [
+     [
+      4877.3,
+      2320.0
+     ],
+     [
+      4877.3,
+      2500.0
+     ],
+     [
+      5969.3,
+      2500.0
+     ],
+     [
+      5969.3,
+      2320.0
+     ]
+    ],
+    "rotation_texture": 180,
+    "surface_m2": 0.1966,
+    "uv": [
+     [
+      1.0,
+      1.0
+     ],
+     [
+      1.0,
+      0.0
+     ],
+     [
+      0.0,
+      0.0
+     ],
+     [
+      0.0,
+      1.0
+     ]
+    ]
+   },
+   {
+    "id": "E03-009",
+    "zone": "entree",
+    "rangee": 3,
+    "x": 5969.3,
+    "y": 2320.0,
+    "longueur": 372.8,
+    "largeur": 180.0,
+    "lame_source": 63,
+    "decalage_dans_lame": 692.9,
+    "reprise_chute": true,
+    "coupes": [
+     "coupe en bout",
+     "coupe en biais"
+    ],
+    "polygone": [
+     [
+      5969.3,
+      2320.0
+     ],
+     [
+      5969.3,
+      2500.0
+     ],
+     [
+      6330.9,
+      2500.0
+     ],
+     [
+      6342.0,
+      2320.0
+     ]
+    ],
+    "rotation_texture": 180,
+    "surface_m2": 0.0661,
+    "uv": [
+     [
+      0.3655,
+      1.0
+     ],
+     [
+      0.3655,
+      0.0
+     ],
+     [
+      0.0343,
+      0.0
+     ],
+     [
+      0.0242,
+      1.0
+     ]
+    ]
+   },
+   {
+    "id": "E04-010",
+    "zone": "entree",
+    "rangee": 4,
+    "x": 3812.5,
+    "y": 2140.0,
+    "longueur": 367.1,
+    "largeur": 180.0,
+    "lame_source": 66,
+    "decalage_dans_lame": 0,
+    "reprise_chute": false,
+    "coupes": [
+     "coupe en bout"
+    ],
+    "polygone": [
+     [
+      4179.6,
+      2320.0
+     ],
+     [
+      4179.6,
+      2140.0
+     ],
+     [
+      3812.5,
+      2140.0
+     ],
+     [
+      3812.5,
+      2320.0
+     ]
+    ],
+    "rotation_texture": 180,
+    "surface_m2": 0.0661,
+    "uv": [
+     [
+      0.6638,
+      0.0
+     ],
+     [
+      0.6638,
+      1.0
+     ],
+     [
+      1.0,
+      1.0
+     ],
+     [
+      1.0,
+      0.0
+     ]
+    ]
+   },
+   {
+    "id": "E04-011",
+    "zone": "entree",
+    "rangee": 4,
+    "x": 4179.6,
+    "y": 2140.0,
+    "longueur": 1092,
+    "largeur": 180.0,
+    "lame_source": 67,
+    "decalage_dans_lame": 0,
+    "reprise_chute": false,
+    "coupes": [
+     "lame entière"
+    ],
+    "polygone": [
+     [
+      4179.6,
+      2140.0
+     ],
+     [
+      4179.6,
+      2320.0
+     ],
+     [
+      5271.6,
+      2320.0
+     ],
+     [
+      5271.6,
+      2140.0
+     ]
+    ],
+    "rotation_texture": 180,
+    "surface_m2": 0.1966,
+    "uv": [
+     [
+      1.0,
+      1.0
+     ],
+     [
+      1.0,
+      0.0
+     ],
+     [
+      0.0,
+      0.0
+     ],
+     [
+      0.0,
+      1.0
+     ]
+    ]
+   },
+   {
+    "id": "E04-012",
+    "zone": "entree",
+    "rangee": 4,
+    "x": 5271.6,
+    "y": 2140.0,
+    "longueur": 1081.6,
+    "largeur": 180.0,
+    "lame_source": 68,
+    "decalage_dans_lame": 0,
+    "reprise_chute": false,
+    "coupes": [
+     "coupe en bout",
+     "coupe en biais"
+    ],
+    "polygone": [
+     [
+      6353.1,
+      2140.0
+     ],
+     [
+      5271.6,
+      2140.0
+     ],
+     [
+      5271.6,
+      2320.0
+     ],
+     [
+      6342.0,
+      2320.0
+     ]
+    ],
+    "rotation_texture": 0,
+    "surface_m2": 0.1937,
+    "uv": [
+     [
+      0.9904,
+      0.0
+     ],
+     [
+      0.0,
+      0.0
+     ],
+     [
+      0.0,
+      1.0
+     ],
+     [
+      0.9802,
+      1.0
+     ]
+    ]
+   },
+   {
+    "id": "E05-013",
+    "zone": "entree",
+    "rangee": 5,
+    "x": 3812.5,
+    "y": 1960.0,
+    "longueur": 721.9,
+    "largeur": 180.0,
+    "lame_source": 66,
+    "decalage_dans_lame": 370.1,
+    "reprise_chute": true,
+    "coupes": [
+     "coupe en bout",
+     "encoche"
+    ],
+    "polygone": [
+     [
+      4534.4,
+      2140.0
+     ],
+     [
+      4534.4,
+      1960.0
+     ],
+     [
+      3830.0,
+      1960.0
+     ],
+     [
+      3830.0,
+      2067.0
+     ],
+     [
+      3812.5,
+      2067.0
+     ],
+     [
+      3812.5,
+      2140.0
+     ]
+    ],
+    "rotation_texture": 0,
+    "surface_m2": 0.1281,
+    "uv": [
+     [
+      1.0,
+      1.0
+     ],
+     [
+      1.0,
+      0.0
+     ],
+     [
+      0.3549,
+      0.0
+     ],
+     [
+      0.3549,
+      0.5944
+     ],
+     [
+      0.3389,
+      0.5944
+     ],
+     [
+      0.3389,
+      1.0
+     ]
+    ]
+   },
+   {
+    "id": "E05-014",
+    "zone": "entree",
+    "rangee": 5,
+    "x": 4534.4,
+    "y": 1960.0,
+    "longueur": 1092,
+    "largeur": 180.0,
+    "lame_source": 69,
+    "decalage_dans_lame": 0,
+    "reprise_chute": false,
+    "coupes": [
+     "lame entière"
+    ],
+    "polygone": [
+     [
+      4534.4,
+      1960.0
+     ],
+     [
+      4534.4,
+      2140.0
+     ],
+     [
+      5626.4,
+      2140.0
+     ],
+     [
+      5626.4,
+      1960.0
+     ]
+    ],
+    "rotation_texture": 180,
+    "surface_m2": 0.1966,
+    "uv": [
+     [
+      1.0,
+      1.0
+     ],
+     [
+      1.0,
+      0.0
+     ],
+     [
+      0.0,
+      0.0
+     ],
+     [
+      0.0,
+      1.0
+     ]
+    ]
+   },
+   {
+    "id": "E05-015",
+    "zone": "entree",
+    "rangee": 5,
+    "x": 5626.4,
+    "y": 1960.0,
+    "longueur": 737.8,
+    "largeur": 180.0,
+    "lame_source": 70,
+    "decalage_dans_lame": 0,
+    "reprise_chute": false,
+    "coupes": [
+     "coupe en bout",
+     "coupe en biais"
+    ],
+    "polygone": [
+     [
+      5626.4,
+      1960.0
+     ],
+     [
+      5626.4,
+      2140.0
+     ],
+     [
+      6353.1,
+      2140.0
+     ],
+     [
+      6364.2,
+      1960.0
+     ]
+    ],
+    "rotation_texture": 0,
+    "surface_m2": 0.1318,
+    "uv": [
+     [
+      0.0,
+      0.0
+     ],
+     [
+      0.0,
+      1.0
+     ],
+     [
+      0.6655,
+      1.0
+     ],
+     [
+      0.6756,
+      0.0
+     ]
+    ]
+   },
+   {
+    "id": "E06-016",
+    "zone": "entree",
+    "rangee": 6,
+    "x": 4444.0,
+    "y": 1780.0,
+    "longueur": 1046.6,
+    "largeur": 180.0,
+    "lame_source": 71,
+    "decalage_dans_lame": 0,
+    "reprise_chute": false,
+    "coupes": [
+     "coupe en bout"
+    ],
+    "polygone": [
+     [
+      5490.6,
+      1960.0
+     ],
+     [
+      5490.6,
+      1780.0
+     ],
+     [
+      4444.0,
+      1780.0
+     ],
+     [
+      4444.0,
+      1960.0
+     ]
+    ],
+    "rotation_texture": 0,
+    "surface_m2": 0.1884,
+    "uv": [
+     [
+      0.9584,
+      1.0
+     ],
+     [
+      0.9584,
+      0.0
+     ],
+     [
+      0.0,
+      0.0
+     ],
+     [
+      0.0,
+      1.0
+     ]
+    ]
+   },
+   {
+    "id": "E06-017",
+    "zone": "entree",
+    "rangee": 6,
+    "x": 5490.6,
+    "y": 1780.0,
+    "longueur": 884.8,
+    "largeur": 180.0,
+    "lame_source": 72,
+    "decalage_dans_lame": 0,
+    "reprise_chute": false,
+    "coupes": [
+     "coupe en bout",
+     "coupe en biais"
+    ],
+    "polygone": [
+     [
+      5490.6,
+      1780.0
+     ],
+     [
+      5490.6,
+      1960.0
+     ],
+     [
+      6364.2,
+      1960.0
+     ],
+     [
+      6375.3,
+      1780.0
+     ]
+    ],
+    "rotation_texture": 0,
+    "surface_m2": 0.1583,
+    "uv": [
+     [
+      0.0,
+      0.0
+     ],
+     [
+      0.0,
+      1.0
+     ],
+     [
+      0.8,
+      1.0
+     ],
+     [
+      0.8102,
+      0.0
+     ]
+    ]
+   },
+   {
+    "id": "E07-018",
+    "zone": "entree",
+    "rangee": 7,
+    "x": 4444.0,
+    "y": 1650.0,
+    "longueur": 351.2,
+    "largeur": 130.0,
+    "lame_source": 70,
+    "decalage_dans_lame": 740.8,
+    "reprise_chute": true,
+    "coupes": [
+     "coupe en bout",
+     "refente à 130 mm"
+    ],
+    "polygone": [
+     [
+      4795.2,
+      1780.0
+     ],
+     [
+      4795.2,
+      1650.0
+     ],
+     [
+      4444.0,
+      1650.0
+     ],
+     [
+      4444.0,
+      1780.0
+     ]
+    ],
+    "rotation_texture": 0,
+    "surface_m2": 0.0457,
+    "uv": [
+     [
+      1.0,
+      0.7222
+     ],
+     [
+      1.0,
+      0.0
+     ],
+     [
+      0.6784,
+      0.0
+     ],
+     [
+      0.6784,
+      0.7222
+     ]
+    ]
+   },
+   {
+    "id": "E07-019",
+    "zone": "entree",
+    "rangee": 7,
+    "x": 4795.2,
+    "y": 1650.0,
+    "longueur": 1092,
+    "largeur": 130.0,
+    "lame_source": 73,
+    "decalage_dans_lame": 0,
+    "reprise_chute": false,
+    "coupes": [
+     "refente à 130 mm"
+    ],
+    "polygone": [
+     [
+      4795.2,
+      1780.0
+     ],
+     [
+      5887.2,
+      1780.0
+     ],
+     [
+      5887.2,
+      1650.0
+     ],
+     [
+      4795.2,
+      1650.0
+     ]
+    ],
+    "rotation_texture": 180,
+    "surface_m2": 0.142,
+    "uv": [
+     [
+      1.0,
+      0.2778
+     ],
+     [
+      0.0,
+      0.2778
+     ],
+     [
+      0.0,
+      1.0
+     ],
+     [
+      1.0,
+      1.0
+     ]
+    ]
+   },
+   {
+    "id": "E07-020",
+    "zone": "entree",
+    "rangee": 7,
+    "x": 5887.2,
+    "y": 1650.0,
+    "longueur": 496.2,
+    "largeur": 130.0,
+    "lame_source": 74,
+    "decalage_dans_lame": 0,
+    "reprise_chute": false,
+    "coupes": [
+     "coupe en bout",
+     "refente à 130 mm",
+     "coupe en biais"
+    ],
+    "polygone": [
+     [
+      5887.2,
+      1780.0
+     ],
+     [
+      6375.3,
+      1780.0
+     ],
+     [
+      6383.4,
+      1650.0
+     ],
+     [
+      5887.2,
+      1650.0
+     ]
+    ],
+    "rotation_texture": 0,
+    "surface_m2": 0.064,
+    "uv": [
+     [
+      0.0,
+      0.7222
+     ],
+     [
+      0.447,
+      0.7222
+     ],
+     [
+      0.4544,
+      0.0
+     ],
+     [
+      0.0,
+      0.0
+     ]
+    ]
+   }
+  ]
+ },
+ "carrelage": {
+  "regles": {
+   "joint": 4,
+   "joint_peripherique": 3,
+   "depart": "carreaux entiers contre le seuil de porte ; joint centré sur l'axe de la porte (x = 5644)",
+   "rotation": "aucune, veinage du travertin dans le même sens",
+   "non_pose": "sous le receveur, la gaine et le muret"
+  },
+  "grille_x": [
+   4430.0,
+   5038.0,
+   5646.0,
+   6254.0
+  ],
+  "grille_y": [
+   963,
+   355,
+   -253
+  ],
+  "pieces": [
+   {
+    "id": "C11-01",
+    "rangee": 1,
+    "colonne": 1,
+    "x": 4437.0,
+    "y": 963.0,
+    "largeur": 597.0,
+    "hauteur": 604.0,
+    "type": "coupe droite",
+    "polygone": [
+     [
+      5034.0,
+      963.0
+     ],
+     [
+      4437.0,
+      963.0
+     ],
+     [
+      4437.0,
+      1567.0
+     ],
+     [
+      5034.0,
+      1567.0
+     ]
+    ],
+    "position_dans_carreau": [
+     7.0,
+     0.0
+    ],
+    "rotation": 0,
+    "surface_m2": 0.3606,
+    "carreau_source": 5,
+    "position_decoupe": [
+     0,
+     0
+    ],
+    "uv": [
+     [
+      0.9884,
+      0.0
+     ],
+     [
+      0.0,
+      0.0
+     ],
+     [
+      0.0,
+      1.0
+     ],
+     [
+      0.9884,
+      1.0
+     ]
+    ]
+   },
+   {
+    "id": "C12-02",
+    "rangee": 1,
+    "colonne": 2,
+    "x": 5038.0,
+    "y": 963.0,
+    "largeur": 604.0,
+    "hauteur": 604.0,
+    "type": "carreau entier",
+    "polygone": [
+     [
+      5642.0,
+      963.0
+     ],
+     [
+      5038.0,
+      963.0
+     ],
+     [
+      5038.0,
+      1567.0
+     ],
+     [
+      5642.0,
+      1567.0
+     ]
+    ],
+    "position_dans_carreau": [
+     0.0,
+     0.0
+    ],
+    "rotation": 0,
+    "surface_m2": 0.3648,
+    "carreau_source": 1,
+    "position_decoupe": [
+     0,
+     0
+    ],
+    "uv": [
+     [
+      1.0,
+      0.0
+     ],
+     [
+      0.0,
+      0.0
+     ],
+     [
+      0.0,
+      1.0
+     ],
+     [
+      1.0,
+      1.0
+     ]
+    ]
+   },
+   {
+    "id": "C13-03",
+    "rangee": 1,
+    "colonne": 3,
+    "x": 5646.0,
+    "y": 963.0,
+    "largeur": 604.0,
+    "hauteur": 604.0,
+    "type": "carreau entier",
+    "polygone": [
+     [
+      6250.0,
+      963.0
+     ],
+     [
+      5646.0,
+      963.0
+     ],
+     [
+      5646.0,
+      1567.0
+     ],
+     [
+      6250.0,
+      1567.0
+     ]
+    ],
+    "position_dans_carreau": [
+     0.0,
+     0.0
+    ],
+    "rotation": 0,
+    "surface_m2": 0.3648,
+    "carreau_source": 2,
+    "position_decoupe": [
+     0,
+     0
+    ],
+    "uv": [
+     [
+      1.0,
+      0.0
+     ],
+     [
+      0.0,
+      0.0
+     ],
+     [
+      0.0,
+      1.0
+     ],
+     [
+      1.0,
+      1.0
+     ]
+    ]
+   },
+   {
+    "id": "C14-04",
+    "rangee": 1,
+    "colonne": 4,
+    "x": 6254.0,
+    "y": 963.0,
+    "largeur": 342.0,
+    "hauteur": 604.0,
+    "type": "coupe droite",
+    "polygone": [
+     [
+      6596.0,
+      1567.0
+     ],
+     [
+      6596.0,
+      963.0
+     ],
+     [
+      6254.0,
+      963.0
+     ],
+     [
+      6254.0,
+      1567.0
+     ]
+    ],
+    "position_dans_carreau": [
+     0.0,
+     0.0
+    ],
+    "rotation": 0,
+    "surface_m2": 0.2066,
+    "carreau_source": 7,
+    "position_decoupe": [
+     0,
+     0
+    ],
+    "uv": [
+     [
+      0.5662,
+      1.0
+     ],
+     [
+      0.5662,
+      0.0
+     ],
+     [
+      0.0,
+      0.0
+     ],
+     [
+      0.0,
+      1.0
+     ]
+    ]
+   },
+   {
+    "id": "C21-05",
+    "rangee": 2,
+    "colonne": 1,
+    "x": 4437.0,
+    "y": 807.0,
+    "largeur": 597.0,
+    "hauteur": 152.0,
+    "type": "coupe en L / encoche",
+    "polygone": [
+     [
+      5034.0,
+      959.0
+     ],
+     [
+      5034.0,
+      807.0
+     ],
+     [
+      4793.0,
+      807.0
+     ],
+     [
+      4793.0,
+      876.0
+     ],
+     [
+      4437.0,
+      876.0
+     ],
+     [
+      4437.0,
+      959.0
+     ]
+    ],
+    "position_dans_carreau": [
+     7.0,
+     452.0
+    ],
+    "rotation": 0,
+    "surface_m2": 0.0662,
+    "carreau_source": 6,
+    "position_decoupe": [
+     0,
+     351.0
+    ],
+    "uv": [
+     [
+      0.9884,
+      0.8328
+     ],
+     [
+      0.9884,
+      0.5811
+     ],
+     [
+      0.5894,
+      0.5811
+     ],
+     [
+      0.5894,
+      0.6954
+     ],
+     [
+      0.0,
+      0.6954
+     ],
+     [
+      0.0,
+      0.8328
+     ]
+    ]
+   },
+   {
+    "id": "C22-06",
+    "rangee": 2,
+    "colonne": 2,
+    "x": 5038.0,
+    "y": 355.0,
+    "largeur": 604.0,
+    "hauteur": 604.0,
+    "type": "coupe en L / encoche",
+    "polygone": [
+     [
+      5038.0,
+      959.0
+     ],
+     [
+      5642.0,
+      959.0
+     ],
+     [
+      5642.0,
+      355.0
+     ],
+     [
+      5608.0,
+      355.0
+     ],
+     [
+      5608.0,
+      393.0
+     ],
+     [
+      5527.0,
+      393.0
+     ],
+     [
+      5527.0,
+      355.0
+     ],
+     [
+      5327.0,
+      355.0
+     ],
+     [
+      5327.0,
+      807.0
+     ],
+     [
+      5038.0,
+      807.0
+     ]
+    ],
+    "position_dans_carreau": [
+     0.0,
+     0.0
+    ],
+    "rotation": 0,
+    "surface_m2": 0.2311,
+    "carreau_source": 3,
+    "position_decoupe": [
+     0,
+     0
+    ],
+    "uv": [
+     [
+      0.0,
+      1.0
+     ],
+     [
+      1.0,
+      1.0
+     ],
+     [
+      1.0,
+      0.0
+     ],
+     [
+      0.9437,
+      0.0
+     ],
+     [
+      0.9437,
+      0.0629
+     ],
+     [
+      0.8096,
+      0.0629
+     ],
+     [
+      0.8096,
+      0.0
+     ],
+     [
+      0.4785,
+      0.0
+     ],
+     [
+      0.4785,
+      0.7483
+     ],
+     [
+      0.0,
+      0.7483
+     ]
+    ]
+   },
+   {
+    "id": "C23-07",
+    "rangee": 2,
+    "colonne": 3,
+    "x": 5646.0,
+    "y": 355.0,
+    "largeur": 604.0,
+    "hauteur": 604.0,
+    "type": "carreau entier",
+    "polygone": [
+     [
+      5646.0,
+      355.0
+     ],
+     [
+      5646.0,
+      959.0
+     ],
+     [
+      6250.0,
+      959.0
+     ],
+     [
+      6250.0,
+      355.0
+     ]
+    ],
+    "position_dans_carreau": [
+     0.0,
+     0.0
+    ],
+    "rotation": 0,
+    "surface_m2": 0.3648,
+    "carreau_source": 4,
+    "position_decoupe": [
+     0,
+     0
+    ],
+    "uv": [
+     [
+      0.0,
+      0.0
+     ],
+     [
+      0.0,
+      1.0
+     ],
+     [
+      1.0,
+      1.0
+     ],
+     [
+      1.0,
+      0.0
+     ]
+    ]
+   },
+   {
+    "id": "C24-08",
+    "rangee": 2,
+    "colonne": 4,
+    "x": 6254.0,
+    "y": 355.0,
+    "largeur": 342.0,
+    "hauteur": 604.0,
+    "type": "coupe droite",
+    "polygone": [
+     [
+      6254.0,
+      355.0
+     ],
+     [
+      6254.0,
+      959.0
+     ],
+     [
+      6596.0,
+      959.0
+     ],
+     [
+      6596.0,
+      355.0
+     ]
+    ],
+    "position_dans_carreau": [
+     0.0,
+     0.0
+    ],
+    "rotation": 0,
+    "surface_m2": 0.2066,
+    "carreau_source": 8,
+    "position_decoupe": [
+     0,
+     0
+    ],
+    "uv": [
+     [
+      0.0,
+      0.0
+     ],
+     [
+      0.0,
+      1.0
+     ],
+     [
+      0.5662,
+      1.0
+     ],
+     [
+      0.5662,
+      0.0
+     ]
+    ]
+   },
+   {
+    "id": "C32-09",
+    "rangee": 3,
+    "colonne": 2,
+    "x": 5608.0,
+    "y": 3.0,
+    "largeur": 34.0,
+    "hauteur": 348.0,
+    "type": "coupe droite",
+    "polygone": [
+     [
+      5642.0,
+      351.0
+     ],
+     [
+      5642.0,
+      3.0
+     ],
+     [
+      5608.0,
+      3.0
+     ],
+     [
+      5608.0,
+      351.0
+     ]
+    ],
+    "position_dans_carreau": [
+     570.0,
+     256.0
+    ],
+    "rotation": 0,
+    "surface_m2": 0.0118,
+    "carreau_source": 8,
+    "position_decoupe": [
+     345.0,
+     0
+    ],
+    "uv": [
+     [
+      0.6275,
+      0.5762
+     ],
+     [
+      0.6275,
+      0.0
+     ],
+     [
+      0.5712,
+      0.0
+     ],
+     [
+      0.5712,
+      0.5762
+     ]
+    ]
+   },
+   {
+    "id": "C32-10",
+    "rangee": 3,
+    "colonne": 2,
+    "x": 5327.0,
+    "y": 7.1,
+    "largeur": 200.0,
+    "hauteur": 343.9,
+    "type": "coupe en biais",
+    "polygone": [
+     [
+      5527.0,
+      351.0
+     ],
+     [
+      5527.0,
+      202.3
+     ],
+     [
+      5327.0,
+      7.1
+     ],
+     [
+      5327.0,
+      351.0
+     ]
+    ],
+    "position_dans_carreau": [
+     289.0,
+     260.1
+    ],
+    "rotation": 0,
+    "surface_m2": 0.0493,
+    "carreau_source": 7,
+    "position_decoupe": [
+     345.0,
+     0
+    ],
+    "uv": [
+     [
+      0.9023,
+      0.5694
+     ],
+     [
+      0.9023,
+      0.3232
+     ],
+     [
+      0.5712,
+      0.0
+     ],
+     [
+      0.5712,
+      0.5694
+     ]
+    ]
+   },
+   {
+    "id": "C33-11",
+    "rangee": 3,
+    "colonne": 3,
+    "x": 5646.0,
+    "y": 3.0,
+    "largeur": 604.0,
+    "hauteur": 348.0,
+    "type": "coupe droite",
+    "polygone": [
+     [
+      5646.0,
+      351.0
+     ],
+     [
+      6250.0,
+      351.0
+     ],
+     [
+      6250.0,
+      3.0
+     ],
+     [
+      5646.0,
+      3.0
+     ]
+    ],
+    "position_dans_carreau": [
+     0.0,
+     256.0
+    ],
+    "rotation": 0,
+    "surface_m2": 0.2102,
+    "carreau_source": 6,
+    "position_decoupe": [
+     0,
+     0
+    ],
+    "uv": [
+     [
+      0.0,
+      0.5762
+     ],
+     [
+      1.0,
+      0.5762
+     ],
+     [
+      1.0,
+      0.0
+     ],
+     [
+      0.0,
+      0.0
+     ]
+    ]
+   },
+   {
+    "id": "C34-12",
+    "rangee": 3,
+    "colonne": 4,
+    "x": 6254.0,
+    "y": 3.0,
+    "largeur": 342.0,
+    "hauteur": 348.0,
+    "type": "coupe droite",
+    "polygone": [
+     [
+      6254.0,
+      351.0
+     ],
+     [
+      6596.0,
+      351.0
+     ],
+     [
+      6596.0,
+      3.0
+     ],
+     [
+      6254.0,
+      3.0
+     ]
+    ],
+    "position_dans_carreau": [
+     0.0,
+     256.0
+    ],
+    "rotation": 0,
+    "surface_m2": 0.119,
+    "carreau_source": 9,
+    "position_decoupe": [
+     0,
+     0
+    ],
+    "uv": [
+     [
+      0.0,
+      0.5762
+     ],
+     [
+      0.5662,
+      0.5762
+     ],
+     [
+      0.5662,
+      0.0
+     ],
+     [
+      0.0,
+      0.0
+     ]
+    ]
+   }
+  ]
+ },
+ "quantites": {
+  "parquet": {
+   "surface_posee_m2": 13.35,
+   "salon_m2": 10.56,
+   "entree_m2": 2.79,
+   "lames_consommees": 74,
+   "lames_salon": 58,
+   "lames_entree": 16,
+   "morceaux_poses": 84,
+   "chute_pct": 8.2
+  },
+  "carrelage": {
+   "surface_posee_m2": 2.58,
+   "carreaux_consommes": 9,
+   "morceaux_poses": 12,
+   "chute_pct": 21.3
+  },
+  "bottes": 12,
+  "lames_achetees": 84,
+  "lames_de_reserve": 10,
+  "budget_parquet": 886.08,
+  "bottes_minimum": 11,
+  "budget_parquet_minimum": 812.24,
+  "note_bottes": "Le minimum théorique suffit juste ; une botte de plus est conseillée pour le tri d'aspect (qualité campagne), une coupe ratée et des lames de réparation.",
+  "cartons": 3,
+  "carreaux_achetes": 12,
+  "carreaux_de_reserve": 3,
+  "budget_carrelage": 109.05
+ }
+}
