@@ -47,3 +47,11 @@ Dans la zone orange, du dessus du meuble haut (211,5, mesuré) au plafond, de la
 jonction des portes du meuble haut), soit 15 cm (choix) avant la bouche d'aération (position estimée sur photo). 59,55 × 48 cm de
 façade, porte relevable, profondeur réglable dans la page (35 par défaut = meuble haut, proxy ; 20 à 59). Côté gauche : ~15 cm entre
 la bouche (+15 d'air) et le mur long, trop étroit pour un placard. Hauteur : 48,5 dans le modèle contre « 56 » dicté, à relever.
+
+## 3. Capot pliant (option retenue avec une autre session, 08/12)
+
+Page de référence : `references/mur_kitchenette_capot_pliant.html` (reçue du propriétaire). Repris dans la zone, version A sans rallonge
+avec panneau mural : Optimo 19 L (46,2 × 27,9 × 31,8, fiche produit) posé à 143 cm dos au mur, caisson 74 × 45 collé côté kitchenette
+(y 91,25 → 165,25), capot pliant qui le cache fermé, relevé contre le mur en cuisson ; table 60 × 58 sur consoles Häfele, dessus à 89,5,
+centrée sous le caisson. Options « Capot pliant · fermé (retenu) » et « Capot pliant · cuisson » ; les anciennes restent pour mémoire.
+Leur repère concorde avec le nôtre (mur 87,5, placard 62,5 × 53, découpe de porte identique) : x_page = 127,25 − y, z_page = 375 − x.

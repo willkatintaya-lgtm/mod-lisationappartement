@@ -134,6 +134,49 @@ def encastre(z):
     return b
 
 
+# ------------------------------------------------------------------ capot pliant (option retenue avec une autre session, page « Mur de la kitchenette »)
+# Repère de cette page : x le long du mur (kitchenette à gauche), y vers le haut, z depuis le mur. Ici : y = 127,25 − x, X = 375 − z.
+# Repris tel quel : version A (sans rallonge), avec panneau mural. Four Moulinex Optimo 19 L : 46,2 × 27,9 × 31,8 (fiche produit).
+CP = dict(bx0=-38.0, bw=74.0, y0=143.0, h=32.0, prof=45.0, panneau=(2.0, 3.8, 36.0, 211.5), table=(60.0, 58.0, 2.6), four=(46.2, 27.9, 31.8, 8.2))
+yy = lambda x: 127.25 - x
+XX = lambda zz: X_MUR - zz
+
+
+def capot(etat):
+    """etat : 'ferme' (capot fermé, table repliée) ou 'cuisson' (capot relevé contre le mur, table ouverte)."""
+    b = []
+    add = lambda nom, poly, z0, z1, c="#e3cfa6": b.append(dict(nom=nom, poly=poly, z0=round(z0, 2), z1=round(z1, 2), couleur=c))
+    bx0, bx1 = CP["bx0"], CP["bx0"] + CP["bw"]
+    ya, yb = yy(bx1), yy(bx0)                                   # 91,25 → 165,25
+    pz0, pz1, ph0, ph1 = CP["panneau"]
+    add("Panneau mural (contreplaqué)", rect(XX(pz1), yy(48.5), XX(pz0), yb), ph0, ph1)
+    t0, yt = CP["y0"], CP["y0"] + CP["h"]
+    add("Tablette du four", rect(XX(CP["prof"]), ya, XX(pz1), yb), t0 - 1.8, t0)
+    add("Joue gauche", rect(XX(CP["prof"]), yb - 1.8, XX(pz1), yb), t0, yt)
+    add("Joue droite", rect(XX(CP["prof"]), ya, XX(pz1), ya + 1.8), t0, yt)
+    add("Bande fixe (charnière du capot)", rect(XX(5.9), ya, XX(pz1), yb), yt, yt + 1.8)
+    fl, fh, fp, foz = CP["four"]
+    yc = (ya + yb) / 2
+    add("Mini-four Optimo 19 L (46,2 × 27,9 × 31,8)", rect(XX(foz + fp), yc - fl / 2, XX(foz), yc + fl / 2), t0, t0 + fh, "#c9cdd1")
+    add("Mini-four : vitre", rect(XX(foz + fp) - 0.3, yc - fl / 2 + 11, XX(foz + fp), yc + fl / 2 - 3), t0 + 4, t0 + 23, "#2b2f33")
+    if etat == "ferme":
+        add("Capot fermé : dessus", rect(XX(CP["prof"]), ya, XX(5.9), yb), yt, yt + 1.8)
+        add("Capot fermé : façade", rect(XX(CP["prof"]) - 1.8, ya, XX(CP["prof"]), yb), t0 - 1.8, yt + 1.8)
+    else:   # dessus relevé contre le mur, façade repliée dessus
+        L = CP["prof"] - 5.9
+        add("Capot relevé contre le mur", rect(XX(5.9 + 3.6), ya, XX(5.9), yb), yt + 1.8, yt + 1.8 + L)
+    tl, tp, te = CP["table"]
+    ty0, ty1 = yy(bx0 + CP["bw"] / 2 + tl / 2), yy(bx0 + CP["bw"] / 2 - tl / 2)
+    if etat == "ferme":
+        add("Table repliée (60 × 58)", rect(XX(pz1 + 2.9 + te), ty0, XX(pz1 + 2.9), ty1), 89.5 - tp, 89.5, "#c9a578")
+    else:
+        add("Table ouverte (60 × 58, dessus à 89,5)", rect(XX(pz1 + 2.9 + tp), ty0, XX(pz1 + 2.9), ty1), 89.5 - te, 89.5, "#c9a578")
+    for dy in (-22, 22):
+        yb_ = (ty0 + ty1) / 2 + dy
+        add("Console Häfele", rect(XX(pz1 + 2.9), yb_ - 1.4, XX(pz1), yb_ + 1.4), 89.5 - te - 17, 89.5 - te, "#8a8f94")
+    return b
+
+
 # ------------------------------------------------------------------ rangement au-dessus du meuble haut (zone orange)
 # Mur du fond x = 435 ; niche y 165,5 (cloison du placard, à droite face à la kitchenette) → 284 (mur long, à gauche).
 BOUCHE_Y0 = 240.25                                          # proxy : bord droit de la bouche d'aération, position estimée sur photo
@@ -205,7 +248,17 @@ def main():
     for u in (uc1, uc2):
         u["o"], u["lg"], u["prof"] = [X_MUR, PL_Y0], PL_Y1 - PL_Y0, 1
     couper_cloison(Z, [("encastre_haut", zc1, zc1 + NICHE_H), ("encastre_bas", zc2, zc2 + NICHE_H)])
-    for u, boites in ((ub, bb), (ua, ba), (uc1, bc1), (uc2, bc2)):
+    ucf, bcf = unite("capot_ferme", "Colonne du mini-four", "Capot pliant · fermé (retenu)",
+                     "Option retenue avec l'autre session (page « Mur de la kitchenette ») : Optimo 19 L posé à 143 cm dos au mur, caisson 74 × 45, "
+                     "capot qui le cache entièrement. Table 60 × 58 repliée. Version A (sans rallonge), avec panneau mural.", capot("ferme"), True, 31.5)
+    ucc, bcc = unite("capot_cuisson", "Colonne du mini-four", "Capot pliant · cuisson",
+                     "Même meuble pendant la cuisson : capot relevé contre le mur, rien au-dessus du four, table ouverte à 89,5 cm (58 cm de profondeur).",
+                     capot("cuisson"), False, 86.9)
+    for u in (ucf, ucc):
+        u["o"], u["lg"], u["prof"] = [X_MUR, yy(CP["bx0"] + CP["bw"])], CP["bw"], CP["prof"]
+    for u in (ub,):
+        u["retenu"] = False
+    for u, boites in ((ucf, bcf), (ucc, bcc), (ub, bb), (ua, ba), (uc1, bc1), (uc2, bc2)):
         for b in boites:
             Z["solides"].append(dict(b, cat="agencement", groupe=u["cle"], tex=None, trous=[], cuve=None, forme=None))
     rh = rangement_haut()
@@ -216,14 +269,16 @@ def main():
                boites=[dict(poly=b["poly"], z0=b["z0"], z1=b["z1"]) for b in rh], reglable=True, pmin=20, pmax=59)
     for b in rh:
         Z["solides"].append(dict(b, cat="agencement", groupe="rangement_haut", tex=None, trous=[], cuve=None, forme=None))
-    Z["agencement"] = [ub, ua, uc1, uc2, urh]
+    Z["agencement"] = [ucf, ucc, ub, ua, uc1, uc2, urh]
 
     passage = round(Y0 - Y_PORTE, 1)
     Z["zone"]["ag_titre"] = "Projets de la kitchenette"
     Z["zone"]["ag_texte"] = ("Mini-four Moulinex OX484100 (56,4 × 36,4 × 40,4 cm, fiche revendeur), sur le mur du placard ou encastré, air autour à confirmer dans la notice. "
                              "Rangement au-dessus du meuble haut, côté droit. Chaque élément s'affiche ou se masque.")
     Z["zone"]["ag_notes"] = [
-        '<span class="etroit">Les versions « encastré » ne valent pas pour l\'OX484100 : c\'est un four posable, qui doit avoir de l\'air libre tout autour. '
+        "Capot pliant (retenu) : repris de la page « Mur de la kitchenette » ; table dépliée jusqu'à 61 cm du mur, caisson à 45 cm. "
+        "La porte de la pièce, telle que modélisée (charnières côté opposé à ce mur), ne touche pas la table : 20 cm de marge.",
+        '<span class="etroit">Anciennes options gardées pour mémoire. Les versions « encastré » ne valent pas pour l\'OX484100 : c\'est un four posable, qui doit avoir de l\'air libre tout autour. '
         'Les colonnes à niche ouverte restent limites pour la même raison. À refaire avec un four encastrable, après vérification de la cloison, des câbles et de l\'électricité.</span>',
         f"Rangement du haut : {fr(round(RH_Y1 - Y_NICHE, 1))} × {fr(round(HAUT_Z1 - HAUT_Z0, 1))} cm de façade. La hauteur suit le modèle (48,5 sous plafond) ; ta dictée disait « 56 » : "
         f"<span class=\"etroit\">7 cm d'écart à relever</span>. Position de la bouche estimée sur photo.",
