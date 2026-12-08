@@ -245,6 +245,7 @@ def page(Z, autonome):
     if Z["zone"]["cle"] == "lavabo":   # panneau des options du lavabo : modele/zone_lavabo.py
         import zone_lavabo
         modele = zone_lavabo.injecter(modele)
+    modele = modele.replace("/*__MOTEUR__*/", "const MOT = null;")   # pas de mobilier animé dans une zone
     return modele.replace("/*__DONNEES__*/null", json.dumps(Z, ensure_ascii=False).replace("</", "<\\/"))
 
 

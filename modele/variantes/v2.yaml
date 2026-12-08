@@ -8,6 +8,7 @@ sans_vantail: ["Porte pièce principale", "Porte SDB"]   # l'ouverture reste, le
 mobilier_sans: ["rangement", "bureau2"]                 # meubles de la page « Lit-canapé hybride » retirés (bureau2 : la table de cuisine rabattable, remplacée par la table de la kitchenette)
 page:   # la page de la variante, une fois les choix validés (8 décembre 2026)
   fige: [rangements, portes]   # validé : posé tel quel, plus de réglage dans la page (rangements à leur profondeur et dans l'option retenues, portes battantes)
+  avec: [mobilier_anime, capot_anime]   # capot du four et sa table rejoués d'après la page de la kitchenette (modele/mecanisme_capot.js) ; armoire-lit, canapé et bureau animés par le calcul de la page « Lit-canapé hybride » (modele/moteur_mobilier.js)
   sans: [lit_plafond, variantes, fiches, ecarts, cotes, zones_liste]   # blocs retirés de la page (les fiches et les cotes restent dans le dépôt)
 zones:   # zones isolées travaillées à part (modele/zones.py) : leurs choix sont reportés dans la maquette (modele/integrer_zones.py).
   # page : la page publiée de la zone ; ouvert : ce qui n'est pas encore tranché ou reste à mesurer. L'ordre compte : là où deux

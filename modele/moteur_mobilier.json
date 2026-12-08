@@ -1,0 +1,557 @@
+{
+ "tailles": {
+  "flanc_g": [
+   8,
+   45,
+   189
+  ],
+  "flanc_haut_g": [
+   8,
+   40.8,
+   11.5
+  ],
+  "flanc_d": [
+   8,
+   45,
+   189
+  ],
+  "flanc_haut_d": [
+   8,
+   40.8,
+   11.5
+  ],
+  "dessus_meuble": [
+   209,
+   45,
+   3.5
+  ],
+  "fond_meuble": [
+   209,
+   1,
+   143
+  ],
+  "traverse_rail": [
+   209,
+   2,
+   8
+  ],
+  "chariot_rail_g": [
+   12,
+   3.6,
+   4.4
+  ],
+  "chariot_rail_d": [
+   12,
+   3.6,
+   4.4
+  ],
+  "rail_mural": [
+   373,
+   3.2,
+   6
+  ],
+  "butee_rail_bout": [
+   2,
+   4,
+   7
+  ],
+  "butee_rail_amovible": [
+   2,
+   4,
+   6
+  ],
+  "roulette_g_ar": [
+   3,
+   8,
+   8
+  ],
+  "roulette_g_av": [
+   3,
+   8,
+   8
+  ],
+  "taquet_canape_g": [
+   0.8,
+   8,
+   2
+  ],
+  "levier_roulettes_g": [
+   2.4,
+   1.4,
+   12
+  ],
+  "roulette_d_ar": [
+   3,
+   8,
+   8
+  ],
+  "roulette_d_av": [
+   3,
+   8,
+   8
+  ],
+  "taquet_canape_d": [
+   0.8,
+   8,
+   2
+  ],
+  "levier_roulettes_d": [
+   2.4,
+   1.4,
+   12
+  ],
+  "flanc_avant_g": [
+   8,
+   9,
+   58
+  ],
+  "coulisse_h_g": [
+   0.6,
+   12,
+   3
+  ],
+  "coulisse_v_g": [
+   0.6,
+   3,
+   20
+  ],
+  "flanc_avant_d": [
+   8,
+   9,
+   58
+  ],
+  "coulisse_h_d": [
+   0.6,
+   12,
+   3
+  ],
+  "coulisse_v_d": [
+   0.6,
+   3,
+   20
+  ],
+  "facade_lit": [
+   208,
+   146,
+   1.9
+  ],
+  "longeron_mur": [
+   208,
+   3.5,
+   28
+  ],
+  "longeron_pied": [
+   208,
+   3.5,
+   28
+  ],
+  "traverse_g": [
+   3.5,
+   139,
+   28
+  ],
+  "traverse_d": [
+   3.5,
+   139,
+   28
+  ],
+  "sommier": [
+   201,
+   139,
+   2
+  ],
+  "matelas": [
+   200,
+   140,
+   18
+  ],
+  "pied_lit_g": [
+   3,
+   3,
+   31
+  ],
+  "pied_lit_d": [
+   3,
+   3,
+   31
+  ],
+  "pied_lit_tete_g": [
+   3,
+   3,
+   31
+  ],
+  "pied_lit_tete_d": [
+   3,
+   3,
+   31
+  ],
+  "chariot_g": [
+   1.6,
+   6,
+   9
+  ],
+  "chariot_d": [
+   1.6,
+   6,
+   9
+  ],
+  "canape_caisson_dossier": [
+   181,
+   12,
+   44
+  ],
+  "canape_dossier": [
+   179,
+   10,
+   41
+  ],
+  "canape_socle": [
+   181,
+   31,
+   26
+  ],
+  "canape_assise": [
+   180,
+   30,
+   18
+  ],
+  "canape_avant_gigogne": [
+   180,
+   24,
+   18
+  ],
+  "gigogne_pied_g": [
+   3,
+   18,
+   26
+  ],
+  "gigogne_pied_d": [
+   3,
+   18,
+   26
+  ],
+  "ergot_canape_g": [
+   0.8,
+   2,
+   2
+  ],
+  "ergot_canape_d": [
+   0.8,
+   2,
+   2
+  ],
+  "accoudoir_g": [
+   13,
+   43,
+   64
+  ],
+  "accoudoir_d": [
+   13,
+   43,
+   64
+  ],
+  "bureau_caisson": [
+   11.5,
+   64,
+   55
+  ],
+  "bureau_bandeau": [
+   2.5,
+   64,
+   7
+  ],
+  "bureau_abattant": [
+   2.5,
+   64,
+   48
+  ],
+  "bureau_barre": [
+   1.5,
+   61,
+   1.5
+  ],
+  "bureau_fente": [
+   1.5,
+   30,
+   0.2
+  ],
+  "bureau_verin_g": [
+   17.778146697561027,
+   1.5,
+   1.5
+  ],
+  "bureau_verin_d": [
+   17.778146697561027,
+   1.5,
+   1.5
+  ]
+ },
+ "groupes": {
+  "flanc_g": "meuble",
+  "flanc_haut_g": "meuble",
+  "flanc_d": "meuble",
+  "flanc_haut_d": "meuble",
+  "dessus_meuble": "meuble",
+  "fond_meuble": "meuble",
+  "traverse_rail": "meuble",
+  "chariot_rail_g": "meca",
+  "chariot_rail_d": "meca",
+  "rail_mural": "mur",
+  "butee_rail_bout": "mur",
+  "butee_rail_amovible": "mur",
+  "roulette_g_ar": "meca",
+  "roulette_g_av": "meca",
+  "taquet_canape_g": "meca",
+  "levier_roulettes_g": "meca",
+  "roulette_d_ar": "meca",
+  "roulette_d_av": "meca",
+  "taquet_canape_d": "meca",
+  "levier_roulettes_d": "meca",
+  "flanc_avant_g": "meuble",
+  "coulisse_h_g": "meca",
+  "coulisse_v_g": "meca",
+  "flanc_avant_d": "meuble",
+  "coulisse_h_d": "meca",
+  "coulisse_v_d": "meca",
+  "facade_lit": "lit",
+  "longeron_mur": "lit",
+  "longeron_pied": "lit",
+  "traverse_g": "lit",
+  "traverse_d": "lit",
+  "sommier": "lit",
+  "matelas": "lit",
+  "pied_lit_g": "lit",
+  "pied_lit_d": "lit",
+  "pied_lit_tete_g": "lit",
+  "pied_lit_tete_d": "lit",
+  "chariot_g": "meca",
+  "chariot_d": "meca",
+  "canape_caisson_dossier": "canape",
+  "canape_dossier": "canape",
+  "canape_socle": "canape",
+  "canape_assise": "canape",
+  "canape_avant_gigogne": "canape",
+  "gigogne_pied_g": "canape",
+  "gigogne_pied_d": "canape",
+  "ergot_canape_g": "canape",
+  "ergot_canape_d": "canape",
+  "accoudoir_g": "canape",
+  "accoudoir_d": "canape",
+  "bureau_caisson": "bureau",
+  "bureau_bandeau": "bureau",
+  "bureau_abattant": "bureau",
+  "bureau_barre": "bureau_vis",
+  "bureau_fente": "bureau_vis",
+  "bureau_verin_g": "bureau_vis",
+  "bureau_verin_d": "bureau_vis"
+ },
+ "variables": [
+  "accoudoir_g",
+  "accoudoir_d",
+  "bureau_verin_g",
+  "bureau_verin_d"
+ ],
+ "p": {
+  "ceiling": 267,
+  "mw": 140,
+  "ml": 200,
+  "mt": 18,
+  "panel": 3.5,
+  "panelMeca": 8,
+  "D": 45,
+  "backP": 1,
+  "topClear": 2,
+  "Bd": 28,
+  "facade": 1.9,
+  "slat": 9,
+  "legSec": 3,
+  "headLegs": true,
+  "sofaFoot": 3.5,
+  "sofaFootD": 3.2,
+  "feltT": 0.5,
+  "tqGap": 0.2,
+  "gapMin": 2,
+  "mech": "coulisse",
+  "zuLow": 31,
+  "yFront": 1,
+  "cPin": [
+   4,
+   4
+  ],
+  "cSplit": 0.6,
+  "railTravel": 999,
+  "railH": 6,
+  "railD": 3.2,
+  "castD": 8,
+  "castLift": 0.8,
+  "wallLen": 375,
+  "roomD": 284,
+  "pianoW": 146.1,
+  "pianoH": 92.7,
+  "pianoD": 45.9,
+  "benchOut": 9,
+  "benchW": 76,
+  "benchD": 35,
+  "benchH": 50,
+  "benchPlayGap": 15,
+  "playClear": 60,
+  "piano": false,
+  "pianoRX": 22.95,
+  "pianoRY": 159.05,
+  "pianoYaw": 90,
+  "pianoRot": true,
+  "railMinTravel": 20,
+  "slideDef": 30,
+  "desk": true,
+  "deskWall": "gauche",
+  "deskPos": 68.35,
+  "deskZ0": 72.5,
+  "deskFinish": "rangement",
+  "deskW": 64,
+  "deskHt": 55,
+  "deskD": 14,
+  "deskOpen": 62,
+  "deskKg": 12,
+  "deskT": 1.5,
+  "deskR": 8,
+  "leafT": 2.5,
+  "deskBand": 7,
+  "deskBar": 1.5,
+  "deskBarUp": 12,
+  "deskBarBack": 3,
+  "slotW": 30,
+  "slotD": 1.5,
+  "strutD": 1.5,
+  "deskZone": 120,
+  "window": true,
+  "winY0": 47,
+  "windowW": 128.5,
+  "windowH": 160,
+  "windowSill": 78,
+  "sillLen": 140,
+  "sillD": 13,
+  "sillT": 2.5,
+  "radiator": true,
+  "radX": 20,
+  "radW": 80,
+  "radH": 60,
+  "radD": 10,
+  "radZ0": 12,
+  "table": true,
+  "tableRX": 142.5,
+  "tableRY": 190,
+  "tableYaw": 0,
+  "tableH": 36,
+  "tableLen": 95,
+  "kitW": 118.5,
+  "kitD": 60,
+  "ctrD": 59,
+  "ctrT": 2.9,
+  "ctrTop": 89.5,
+  "sinkW": 47,
+  "sinkD": 43.5,
+  "hobW": 51,
+  "hobD": 28.8,
+  "tileH": 60.5,
+  "lowH": 86.6,
+  "shelfZ0": 151,
+  "shelfH": 60.5,
+  "shelfD": 30,
+  "smallWall": 87,
+  "doorW": 74,
+  "doorH": 204,
+  "desk2": false,
+  "desk2Wall": "droite",
+  "desk2Pos": 162,
+  "desk2Z0": 87,
+  "oven": false,
+  "ovenW": 50,
+  "ovenD": 40,
+  "ovenH": 30,
+  "ovenZ0": 151,
+  "ovenPos": 162,
+  "tv": false,
+  "tvRX": 142.5,
+  "tvRY": 266.5,
+  "tvYaw": 0,
+  "tvcW": 160,
+  "tvcD": 35,
+  "tvcH": 55,
+  "tvcKg": 30,
+  "tvcT": 1.9,
+  "tvcTop": 2.5,
+  "tvcPlinth": 5,
+  "tvcBack": 0.8,
+  "tvcIn": 29.5,
+  "tvW": 123.1,
+  "tvHs": 78.5,
+  "tvDs": 26.9,
+  "tvH": 71.7,
+  "tvD": 8.4,
+  "tvKg": 16.5,
+  "tvVesa": [
+   40,
+   30
+  ],
+  "wallStore": true,
+  "wsD": 35,
+  "wsTop": 258,
+  "wsBand": 260,
+  "wsX0": 60,
+  "wsCols": [
+   [
+    60,
+    40,
+    0
+   ],
+   [
+    100,
+    75,
+    0
+   ],
+   [
+    175,
+    90,
+    0
+   ],
+   [
+    265,
+    110,
+    95,
+    160,
+    28.2
+   ]
+  ],
+  "tvStandW": 48,
+  "blkBase": 26,
+  "blkCush": 18,
+  "houseC": 12,
+  "backTC": 10,
+  "backHC": 41,
+  "flapD": 24,
+  "armC": 13,
+  "armCup": 20
+ },
+ "repere": {
+  "wallR": 262.5,
+  "roomD": 284
+ },
+ "table": [
+  30,
+  0,
+  -190
+ ],
+ "rail": {
+  "course": 133,
+  "positions": [
+   30,
+   133,
+   0
+  ],
+  "noms": [
+   "Par défaut",
+   "Cuisine dégagée",
+   "Côté cuisine"
+  ]
+ }
+}

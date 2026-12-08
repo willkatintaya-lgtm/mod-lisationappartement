@@ -474,7 +474,8 @@ def construire(p):
             "long_court": ((x_k - a["entree_long_avance"], 0), x_ent_bas1 - en["porte_entree_largeur"] - a["entree_long_marge_porte"]),
             # coin entre l'ouverture de la salle de bain et le mur de la porte d'entrée, hors du débattement de celle-ci
             "cles": ((x_porte_sdb1 + a["entree_cles_retrait"], y_ent), x_ent_bas1 + (x_ent_haut1 - x_ent_bas1) * (y_ent - 18) / y_ent - 0.5),
-            "sdb": ((x_k, y_ent), x_porte_sdb0 - a["entree_sdb_retrait"])})
+            "sdb": ((x_k, y_ent), x_porte_sdb0 - a["entree_sdb_retrait"]),
+            "tele_min": pp["radiateur_dist_angle"] + pp["radiateur_largeur"] + 2, "tele_max": L - pp["porte_largeur"]})
         for u in geo["agencement"]:   # dans une famille d'options, une seule est retenue : celle de la variante, sinon celle par défaut
             if u.get("famille"):
                 u["retenu"] = u["cle"] == retenues[u["famille"]] if u["famille"] in retenues else u["defaut"]
@@ -557,6 +558,8 @@ def agencer(a, lieux):
     lg, pr, ht = a["tele_longueur"], a["tele_profondeur"], a["tele_hauteur"]
     m, b, enc = meuble_fixe("tele", "Meuble télé", "Meuble bas (deux portes, deux tiroirs), télé 55 pouces sur ses pieds, enceintes. Rien au-dessus ni sur les côtés.",
                             (a["tele_debut"], 0), (1, 0), (0, 1), lg, pr, ht)
+    # Dans la page, il glisse le long de son mur : entre le radiateur (2 cm de jeu) et la porte de la pièce ouverte à plat contre le mur
+    m["glisse"] = [round(lieux["tele_min"] - a["tele_debut"], 1), round(lieux["tele_max"] - a["tele_debut"] - lg, 1)]
     zf = ht - 2.5                                                    # sous le plateau de 2,5
     b("Socle", 0, lg, 0, pr - 3, 0, zs, SOCLE)
     facades(b, 0, 90, pr, [(zs, zf, "double", "Placard bas", "d")], T)
@@ -975,11 +978,46 @@ def scene_3d(geo, table):
     return data
 
 
+def moteur_mobilier():
+    """Le calcul des mécanismes de la page « Lit-canapé hybride », extrait tel quel du source pour être embarqué dans la maquette :
+    paramètres et cinématique (du bloc DEFAULTS jusqu'aux modes), enchaînement des étapes (step), canapé libre (freeTransform).
+    Rend le code d'un objet MOT ; les pièces elles-mêmes viennent de modele/moteur_mobilier.js."""
+    lignes = (ICI.parent / "mobilier" / "source" / "lit-canape-hybride.html").read_text().split("\n")
+    debut = next(i for i, l in enumerate(lignes) if l.startswith("const DEFAULTS"))
+    fin = next(i for i, l in enumerate(lignes) if l.startswith("const $ = id"))
+
+    def fonction(nom):   # une fonction du source, de son en-tête à l'accolade qui la ferme
+        i = next(i for i, l in enumerate(lignes) if l.startswith(f"function {nom}("))
+        texte, niveau = [], 0
+        for l in lignes[i:]:
+            texte.append(l)
+            niveau += l.count("{") - l.count("}")
+            if niveau == 0:
+                return "\n".join(texte)
+        raise SystemExit(f"Moteur du mobilier : fonction {nom} mal délimitée dans le source")
+    meta = json.loads((ICI / "moteur_mobilier.json").read_text())
+    code = "\n".join([
+        "const MOT = (() => {", "\n".join(lignes[debut:fin]),
+        f"const p = {{...DEFAULTS, ...{json.dumps(meta['p'], ensure_ascii=False)}}}, reduce = false;",
+        "let st = {...MODES(derive(p)).salon}, tg = {...st}, free = {dx: 0, dy: 0, rot: 0}, freeT = {dx: 0, dy: 0, rot: 0}, freeEff = {dx: 0, rot: 0};",
+        fonction("bedPhase"), fonction("step"), fonction("freeTransform"),
+        "return { p, derive, parts, MODES, bounds, step, freeTransform, get st() { return st; }, set st(v) { st = v; }, get tg() { return tg; }, set tg(v) { tg = v; },",
+        "  get free() { return free; }, set free(v) { free = v; }, get freeT() { return freeT; }, set freeT(v) { freeT = v; }, get freeEff() { return freeEff; } };",
+        "})();"]).replace("</script", "<\\/script")
+    return code, {k: meta[k] for k in ("tailles", "groupes", "variables", "repere", "rail", "table")}
+
+
 def vue_3d(data):
     (SORTIES / "scene.json").write_text(json.dumps(data, ensure_ascii=False))  # lu par rendu_blender.py
     modele = (ICI / "vue3d_modele.html").read_text()
     if VARIANTE and data.get("titre"):
         modele = modele.replace("Maquette de l'appartement</title>", data["titre"] + "</title>").replace("<h1>Maquette de l'appartement</h1>", f"<h1>{data['titre']}</h1>")
+    moteur = "const MOT = null;"
+    if data.get("page") and "mobilier_anime" in (data["page"].get("avec") or []) and (ICI / "moteur_mobilier.json").exists():
+        moteur, data["moteur"] = moteur_mobilier()
+    if data.get("page") and "capot_anime" in (data["page"].get("avec") or []) and (SORTIES / "mecanismes" / "capot_pistes.json").exists():
+        data["mecanismes"] = {"capot": {"gltf": "mecanismes/capot.json", "pistes": "mecanismes/capot_pistes.json"}}   # modele/mecanisme_capot.js
+    modele = modele.replace("/*__MOTEUR__*/", moteur)
     (SORTIES / "vue3d.html").write_text(modele.replace("/*__DONNEES__*/null", json.dumps(data, ensure_ascii=False)))
 
 

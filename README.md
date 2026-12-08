@@ -195,6 +195,25 @@ Une incohérence reste ouverte à la frontière de deux zones : la porte de douc
 (ouverture de 84,3 cm, non confirmée), la zone lavabo dit que cette cloison fait 55 cm. La maquette garde les deux tels
 quels ; il faut mesurer la cloison et l'ouverture de la douche avant toute commande.
 
+## Mécanismes et meubles déplaçables (page de `v2`)
+
+La page de `v2` ne montre plus des poses fixes : elle rejoue les mécanismes des pages d'origine du propriétaire.
+
+- **Armoire-lit, canapé, bureau** : `generer.py` extrait de `mobilier/source/lit-canape-hybride.html` le calcul lui-même
+  (paramètres, cinématique, enchaînement des étapes et ses messages) et l'embarque dans la page (objet `MOT`). Les pièces
+  viennent de `sorties/mobilier/pieces.json`, exportées une fois à plat par `node modele/moteur_mobilier.js`. Modes salon,
+  salle à manger et nuit animés ; l'armoire roule sur son rail (curseur, trois positions, ou en l'attrapant) ; le canapé sorti,
+  le bureau et la table Levante se déplacent en les attrapant ; l'abattant du bureau s'ouvre.
+- **Capot du mini-four et table de la kitchenette** : `node modele/mecanisme_capot.js` fait tourner la page de la kitchenette
+  et enregistre, pas à pas, la position de chaque pièce pendant l'ouverture du capot et de la table
+  (`sorties/v2/mecanismes/capot.json` et `capot_pistes.json`). La page rejoue ces positions (boutons du bloc « Mécanismes »).
+- **Meuble télé** : il glisse le long de son mur, entre le radiateur et la porte ouverte (`glisse` de son rangement).
+- Blender, le plan et l'IFC gardent l'état de repos : mode salon, armoire à sa position par défaut, capot fermé.
+
+Ces réglages se déclarent dans `modele/variantes/v2.yaml`, clé `page` : `avec` (mobilier animé, capot animé), `fige` (ce qui
+est validé et n'a plus de réglage : rangements, portes) et `sans` (blocs retirés de la page : lit au plafond, variantes,
+fiches, écarts, cotes). Les choix arrêtés dans une zone s'y notent avec `tranche` (douche : barre haute, tablettes sur le pan coupé).
+
 ## Valider des choix dans la page
 
 Dans le bloc « Aménagement », **Valider ces choix** garde ce qui est affiché comme référence : rangements (affichés ou non,
