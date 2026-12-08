@@ -1079,7 +1079,7 @@ def vue_3d(data):
         import objets
         data["objets"] = {}
         for cle, o in var_objets().items():
-            objets.embarquer(o["source"], SORTIES / "objets" / (cle + ".json"))
+            objets.embarquer(o["source"], SORTIES / "objets" / (cle + ".json"), sans=tuple(o.get("sans") or ()), sans_textures=bool(o.get("sans_textures")))
             d = data["objets"][cle] = dict({k: v for k, v in o.items() if k != "source"}, fichier=f"objets/{cle}.json")
             if o.get("remplace"):   # une pose par objet remplacé (« Plafonnier », « Suspension ») : à l'aplomb de sa première pièce
                 poses = {}
@@ -1087,6 +1087,14 @@ def vue_3d(data):
                     if re.search(o["remplace"], x["nom"]) and x.get("forme"):
                         poses.setdefault(x["nom"].split(" (")[0], [round(v, 1) for v in x["forme"]["c"][:2]])
                 d["poses"] = list(poses.values())
+            if o.get("niche"):   # l'emplacement à remplir : celui du volume nommé ; la hauteur libre s'arrête sous ce qui est encastré au-dessus (la plaque)
+                v = next(x for x in data["solides"] if x.get("poly") and re.search(o["niche"], x["nom"]))
+                bb = lambda x: [min(q[0] for q in x["poly"]), min(q[1] for q in x["poly"]), max(q[0] for q in x["poly"]), max(q[1] for q in x["poly"])]
+                n = bb(v)
+                dessus = [x["z0"] for x in data["solides"] if x is not v and x.get("poly") and not x.get("forme") and x.get("cat") == "mobilier" and 40 < x["z0"] < v["z1"]
+                          and bb(x)[0] < n[2] - 1 and bb(x)[2] > n[0] + 1 and bb(x)[1] < n[3] - 1 and bb(x)[3] > n[1] + 1 and not re.search(o.get("remplace") or "^$", x["nom"])]
+                d["niche"] = [round(t, 1) for t in n] + [v["z0"], v["z1"]]
+                d["hauteur"] = round(min(dessus + [v["z1"]]), 1)
     modele = modele.replace("/*__MOTEUR__*/", moteur)
     (SORTIES / "vue3d.html").write_text(modele.replace("/*__DONNEES__*/null", json.dumps(data, ensure_ascii=False)))
 

@@ -13,14 +13,26 @@ RACINE = Path(__file__).resolve().parent.parent / "objets"
 TYPES = {".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".png": "image/png"}
 
 
-def embarquer(source, sortie):
-    """source : chemin du .gltf sous objets/ ; sortie : fichier JSON à écrire."""
+def embarquer(source, sortie, sans=(), sans_textures=False):
+    """source : chemin du .gltf sous objets/ ; sortie : fichier JSON à écrire.
+    sans : noms de nœuds à retirer de la scène (avec leurs enfants) ; sans_textures : matières en couleur unie."""
     src = RACINE / source
     g = json.loads(src.read_text())
     assert len(g.get("buffers", [])) == 1, "un seul tampon attendu"
     tampon = bytearray((src.parent / Path(g["buffers"][0]["uri"]).name).read_bytes())
+    if sans:   # nœuds retirés : ils ne sont plus rattachés à rien
+        retires = {i for i, n in enumerate(g["nodes"]) if n.get("name") in sans}
+        for n in g["nodes"]:
+            if "children" in n:
+                n["children"] = [c for c in n["children"] if c not in retires]
+        for sc in g.get("scenes", []):
+            sc["nodes"] = [c for c in sc["nodes"] if c not in retires]
     for m in g.get("materials", []):
         m.pop("normalTexture", None)
+        m.pop("extensions", None)   # transmission, intensité d'émission : la page s'en passe (verre en simple transparence)
+        if sans_textures:
+            m.get("pbrMetallicRoughness", {}).pop("baseColorTexture", None)
+    g.pop("extensionsUsed", None); g.pop("extensionsRequired", None)
     # textures encore utilisées (couleur) : elles seules sont gardées, renumérotées
     gardees = []
     for m in g.get("materials", []):

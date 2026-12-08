@@ -39,6 +39,19 @@ objets:
     portes: ["Porte battante de la pièce principale", "Porte battante de la salle de bain"]
     largeur: 77.5
     hauteur: 206.9
+  frigo:   # réfrigérateur intégrable Schneider SCRF880S-D (54 × 87,5 × 54) avec sa porte décor (« clips », 59,4 × 83,7) : à la place du
+    # volume sous la plaque. L'emplacement fait 58,9 de large et 85,1 de haut sous le caisson de la plaque : le modèle est
+    # resserré pour y tenir (largeur × 0,99, hauteur × 0,97). Le meuble et le plan de travail de l'archive ne sont pas repris.
+    # La porte décor prend la couleur des meubles du projet ; la porte s'ouvre (charnières côté colonne du four, 90°).
+    source: frigo/Schneider_SCRF880S-D.gltf
+    nom: "Réfrigérateur"
+    remplace: "^(Réfrigérateur \\(sous la plaque\\)|Poignée barre \\(réfrigérateur\\))$"
+    niche: "^Réfrigérateur \\(sous la plaque\\)$"
+    face: [-1, 0]            # la façade regarde vers −x (la pièce)
+    sans: [Meuble_niche]
+    sans_textures: true
+    modele: {largeur: 59.4, hauteur: 87.5, profondeur: 56.8, devant: 7.8}   # cm ; devant : de l'origine du modèle à la face de la porte décor
+    ouverture: 90
 sols: calepinage   # sols finis : parquet (pièce principale, entrée) et carrelage (salle de bain) d'après sols/source/calepinage_studio.json (modele/sols.py)
 page:   # la page de la variante, une fois les choix validés (8 décembre 2026)
   fige: [rangements, portes]   # validé : posé tel quel, plus de réglage dans la page (rangements à leur profondeur et dans l'option retenues, portes battantes)

@@ -1,0 +1,56 @@
+Schneider SCRF880S-D – réfrigérateur table top intégrable 116 L, blanc – modèle 3D
+==================================================================================
+
+SOURCES : fiche Boulanger / BUT, notice Schneider SCRF880S-D (schéma "Dimensions du
+produit et de la niche", "Description de l'appareil", montage des charnières à
+glissières), 3 photos produit (frigo ouvert à vide, photo d'ambiance avec aliments,
+porte fermée). La page Conforama bloque les robots : rien n'a pu en être extrait.
+
+COTES
+- Appareil : L 540 x H 875 x P 540 mm (caisson 490 + porte 50)
+- Porte : 819 mm de haut, socle de ventilation 38-40 mm dessous, capot 14 mm dessus
+- Niche d'encastrement (notice) : 560 x 560 mm, hauteur 878 à 885 mm (modèle : 880)
+- Volume : 116 L (réfrigérateur 100 L + congélateur 4 étoiles 16 L)
+Cotes intérieures estimées d'après les photos (cuve ~454 x 720 x 455 mm).
+
+CE QUI EST MODÉLISÉ (objets nommés, groupes séparés)
+Refrigerateur
+  Caisson tôle blanche, cuve ABS à angles arrondis, nervures de support,
+  capot, socle + grille, pieds réglables, charnières (côté droit, porte réversible)
+  2 clayettes en verre trempé avec profils (dont celle sous le congélateur)
+  Couvercle de bac à légumes en verre, évacuation de dégivrage
+  Boîtier de thermostat électronique (écran, voyants 1-5) + éclairage LED
+  Compartiment congélateur : coque, évaporateur givré, abattant à poignée
+    -> groupe "Abattant_congelateur" (pivot sur son axe vertical droit)
+  Bac à légumes transparent -> groupe "Bac_a_legumes" (coulisse vers l'avant, +Z)
+  Porte : tôle, joint magnétique, contre-porte, 3 balconnets transparents à bande
+    chromée (dont le balconnet bouteilles), ferrures de glissières
+    -> groupe "Porte_refrigerateur" (pivot sur l'axe des charnières)
+Meuble_niche : côtés de meuble chêne 18 mm, fond ventilé, plan de travail pierre,
+  plinthe à grille de ventilation, embases de charnières invisibles
+Porte_decor_bois : porte de meuble en chêne clair 18 mm (594 x 837 mm), charnières
+  invisibles Ø 35, rails de glissières qui reçoivent les ferrures de la porte du frigo
+  (le panneau décor n'est PAS fourni avec le frigo : c'est la porte de votre cuisine)
+Aliments (comme sur la photo d'ambiance) : oeufs sur plateau, 2 bocaux, carafe de
+  lait, bouteille d'eau, bol d'herbes, bocal de chocolat, bol de myrtilles, pot de
+  yaourt, fenouils, salade, poireau ; au congélateur : bac à glaçons, petits pois.
+
+ANIMER / ÉDITER
+Ouvrir la porte : tourner "Porte_refrigerateur" ET "Porte_decor_bois" autour de
+l'axe vertical (même angle, jusqu'à ~110°). Ouvrir le congélateur : tourner
+"Abattant_congelateur". Tirer le bac : déplacer "Bac_a_legumes" vers l'avant.
+Version non encastrée : masquer "Meuble_niche" et "Porte_decor_bois".
+Origine : au sol, centre de la façade de l'appareil (z = 0 = façade du caisson).
+
+QUEL FICHIER OUVRIR ?
+.glb       glTF binaire tout-en-un (verre, transparences, textures). LE PLUS
+           UNIVERSEL : visionneuse 3D Windows, Blender, Unity, Unreal, web. Mètres.
+gltf/      Même chose en version texte (.gltf + .bin + textures).
+obj/       Wavefront OBJ + .mtl + textures (SketchUp, 3ds Max, Revit, C4D). Mètres.
+.fbx       Autodesk (textures intégrées) : 3ds Max, Maya, Unity, Unreal. Mètres.
+.usdz      Apple : aperçu et réalité augmentée sur iPhone/iPad/Mac. Mètres.
+.blend     Fichier source Blender 5.x (textures incluses).
+_mm.stl    Impression 3D / CAO, sans couleur. Millimètres.
+_mm.3mf    Impression 3D moderne, par pièces. Millimètres.
+.ply       Maillage avec couleurs par sommet (MeshLab). Mètres.
+Source/    Scripts Python qui génèrent le modèle et les textures.

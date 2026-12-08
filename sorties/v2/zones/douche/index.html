@@ -164,8 +164,8 @@
   #outils3d label.ligne output { color: #e7ebee; }
   /* mode « Informations » : un point rouge sur chaque objet qui a une fiche ; il grossit sous le pointeur */
   #points-info { position: absolute; inset: 0; z-index: 21; pointer-events: none; overflow: hidden; }
-  .point-info { position: absolute; width: 14px; height: 14px; margin: -7px 0 0 -7px; padding: 0; border-radius: 50%; background: #e0201b; border: 2px solid #ffffff; box-shadow: 0 0 0 1px rgba(0, 0, 0, .4); cursor: pointer; pointer-events: auto; transition: transform .12s ease, box-shadow .12s ease; }
-  .point-info:hover, .point-info:focus-visible { transform: scale(1.75); box-shadow: 0 0 0 1px rgba(0, 0, 0, .5), 0 0 0 5px rgba(224, 32, 27, .35); outline: none; }
+  .point-info { position: absolute; width: 9px; height: 9px; margin: -4.5px 0 0 -4.5px; padding: 0; border-radius: 50%; background: #e0201b; border: 1.5px solid #ffffff; box-shadow: 0 0 0 1px rgba(0, 0, 0, .4); cursor: pointer; pointer-events: auto; transition: transform .12s ease, box-shadow .12s ease; }
+  .point-info:hover, .point-info:focus-visible { transform: scale(2); box-shadow: 0 0 0 1px rgba(0, 0, 0, .5), 0 0 0 5px rgba(224, 32, 27, .35); outline: none; }
   @media (prefers-reduced-motion: reduce) { .point-info { transition: none; } }
   /* menu pause (Échap) : comme un jeu, aux couleurs de la barre d'outils */
   #pause { position: absolute; inset: 0; z-index: 70; background: rgba(10, 12, 14, .74); display: flex; align-items: center; justify-content: center; animation: voile .18s ease; }
@@ -5312,7 +5312,14 @@ const PORTES = D.solides.filter(o => o.cat === "porte" && o.charniere).map(o => 
 // Objets 3D fournis (D.objets) : la suspension à la place des lampes, le bloc-porte à la place des portes battantes nommées.
 // Le bloc-porte garde le sens prévu : charnières du côté de p.h, ouverture du côté du débattement ; il est retourné en miroir s'il le faut.
 const OBJ = D.objets || {}, gLampes = new THREE.Group(), gPortesObj = new THREE.Group(); scene.add(gLampes, gPortesObj);
-const OBJETS = { lampe: false, remplace: OBJ.lampe && OBJ.lampe.remplace ? new RegExp(OBJ.lampe.remplace) : null };
+const REMPLACES = Object.values(OBJ).filter(o => o.remplace).map(o => ({ o, re: new RegExp(o.remplace) }));   // volumes du modèle effacés quand l'objet 3D est chargé (o.pret)
+const gFrigo = new THREE.Group(); scene.add(gFrigo);
+const FRIGO = { val: 0, cible: 0, portes: [], max: Math.PI / 2 };   // porte du réfrigérateur : 0 fermée → 1 ouverte
+function animerFrigo(dt) {
+  if (FRIGO.val === FRIGO.cible) return;
+  const e = FRIGO.cible - FRIGO.val, pas = 1.5 * dt; FRIGO.val = Math.abs(e) <= pas ? FRIGO.cible : FRIGO.val + Math.sign(e) * pas;
+  for (const n of FRIGO.portes) n.rotation.y = FRIGO.val * FRIGO.max;   // la porte de l'appareil et son panneau décor, du même angle
+}
 const coupePortes = new THREE.Plane(new THREE.Vector3(0, -1, 0), 99);   // les portes sont coupées avec les murs
 function chargerObjets() {
   if (!THREE.GLTFLoader) return;
@@ -5320,7 +5327,25 @@ function chargerObjets() {
     g.scene.traverse(o => { if (!o.isMesh) return; o.userData.nom = OBJ.lampe.nom; o.castShadow = !/Globe/.test(o.name);
       if (/Globe/.test(o.name)) { o.material = o.material.clone(); o.material.emissive = new THREE.Color(0xfff1cf); o.material.emissiveIntensity = 0.5; } });   // globes allumés
     OBJ.lampe.poses.forEach(([x, y], i) => { const c = i ? g.scene.clone(true) : g.scene; c.position.copy(V(x, y, D.H)); gLampes.add(c); });
-    OBJETS.lampe = true; construireFixe();
+    OBJ.lampe.pret = true; construireFixe();
+  });
+  if (OBJ.frigo && OBJ.frigo.niche) new THREE.GLTFLoader().load(OBJ.frigo.fichier, g => {
+    // Posé dans son emplacement, façade au nu des meubles voisins ; resserré s'il le faut pour y tenir (jamais agrandi).
+    const o = OBJ.frigo, [x0, y0, x1, y1, z0] = o.niche, f = o.face, M = o.modele, enX = Math.abs(f[0]) > 0.5, larg = enX ? y1 - y0 : x1 - x0, prof = enX ? x1 - x0 : y1 - y0;
+    const sx = Math.min(1, larg / M.largeur), sy = Math.min(1, (o.hauteur - z0) / M.hauteur), sz = Math.min(1, prof / M.profondeur);
+    const F = new THREE.Vector3(f[0], 0, -f[1]), X = new THREE.Vector3(F.z, 0, -F.x), k = (enX ? x1 - x0 : y1 - y0) / 2 - M.devant * sz;
+    g.scene.matrixAutoUpdate = false;
+    g.scene.matrix.copy(new THREE.Matrix4().makeBasis(X.multiplyScalar(sx), new THREE.Vector3(0, sy, 0), F.clone().multiplyScalar(sz)).setPosition(V((x0 + x1) / 2 + f[0] * k, (y0 + y1) / 2 + f[1] * k, z0)));
+    const pal = D.palette || {}, decor = g.scene.getObjectByName("Porte_decor_bois"), porte = g.scene.getObjectByName("Porte_refrigerateur");
+    g.scene.traverse(m => { if (!m.isMesh) return;
+      if (m.material.name === "Chene_clair") { m.material = m.material.clone(); m.material.map = null; m.material.color.set(pal.bois || "#b08d62"); m.material.roughness = 0.75; }   // le panneau décor : la couleur des meubles du projet
+      for (const mat of [].concat(m.material)) { mat.metalness = Math.min(mat.metalness, 0.3); if (mat.transparent) mat.depthWrite = false; }
+      m.castShadow = m.receiveShadow = !m.material.transparent; m.userData = { nom: o.nom, frigo: true }; });
+    // une poignée barre sur le panneau décor, comme celles des meubles voisins : côté opposé aux charnières
+    const barre = new THREE.Mesh(new THREE.BoxGeometry(0.012 / sx, 0.12 / sy, 0.016 / sz), materiau({ couleur: pal.poignee || "#3f3a33", cat: "mobilier" }));
+    barre.position.set(-0.297 + 0.07 / sx - decor.position.x, 0.66 / sy, 0.086 - decor.position.z); barre.userData = { nom: o.nom, frigo: true }; barre.castShadow = true; decor.add(barre);
+    FRIGO.portes = [decor, porte]; FRIGO.max = (o.ouverture || 90) * Math.PI / 180; for (const n of FRIGO.portes) n.rotation.y = FRIGO.val * FRIGO.max;
+    gFrigo.add(g.scene); o.pret = true; construireFixe();
   });
   if (OBJ.porte) new THREE.GLTFLoader().load(OBJ.porte.fichier, g => {
     const haut = new THREE.Vector3(0, 1, 0), murC = (D.solides.find(o => o.cat === "mur") || {}).couleur || "#f3f0e9";
@@ -5446,7 +5471,7 @@ function construireFixe() {
   for (const o of D.solides) {
     const sol = o.cat === "sol" || o.cat === "dalle" || o.cat === "debattement";
     if (o.cat === "porte" && o.charniere) continue;   // porte battante : voir construirePortes
-    if (OBJETS.lampe && OBJETS.remplace.test(o.nom)) continue;   // lampe remplacée par son objet 3D
+    if (REMPLACES.some(q => q.o.pret && q.re.test(o.nom))) continue;   // remplacé par un objet 3D (lampe, réfrigérateur)
     if (o.cat === "agencement") continue;             // rangements du projet : voir construireAgencement
     if (porteMasquee(o)) continue;                    // débattement d'une porte au choix non retenue
     if (o.volet && PZ) continue;                      // volets de la porte de douche : voir dessinerPorteZone
@@ -7056,11 +7081,16 @@ function aimanter(p) {  // un point de mesure s'accroche aux angles des murs et 
   return mieux;
 }
 function dessinerMesure() {
-  if (mesure.trait) { scene.remove(mesure.trait); mesure.trait.geometry.dispose(); mesure.trait = null; }
+  if (mesure.trait) { scene.remove(mesure.trait); mesure.trait.traverse(o => { if (o.geometry) o.geometry.dispose(); }); mesure.trait = null; }
   scene.remove(mesure.texte);
   if (mesure.points.length < 2) return;
   const [a, b] = mesure.points;
-  mesure.trait = new THREE.Line(new THREE.BufferGeometry().setFromPoints([V(a[0], a[1], 3), V(b[0], b[1], 3)]), matTrait); mesure.trait.renderOrder = 9;
+  {   // un trait épais (un cylindre de 4 cm, visible de loin) et ses deux bouts
+    const A = V(a[0], a[1], 3), B = V(b[0], b[1], 3), d = B.clone().sub(A), l = d.length(), mat = new THREE.MeshBasicMaterial({ color: new THREE.Color("#d42a1e").convertSRGBToLinear(), depthTest: false, toneMapped: false });   // rouge franc, lisible sur le parquet
+    mesure.trait = new THREE.Group();
+    if (l > 1e-4) { const c = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, l, 10), mat); c.position.copy(A).addScaledVector(d, 0.5); c.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.clone().normalize()); c.renderOrder = 9; mesure.trait.add(c); }
+    for (const P of [A, B]) { const s = new THREE.Mesh(new THREE.SphereGeometry(0.04, 12, 8), mat); s.position.copy(P); s.renderOrder = 9; mesure.trait.add(s); }
+  }
   mesure.texte.ecrire(fr(Math.hypot(b[0] - a[0], b[1] - a[1])), "", "#1d2329"); mesure.texte.position.copy(V((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, 14));
   scene.add(mesure.trait, mesure.texte);
 }
@@ -7080,7 +7110,7 @@ toile.addEventListener("pointerdown", e => {
   if (mesure.actif) return;
   const touche = rayon.intersectObjects(gMeubles.children, true).filter(t => t.object.userData.id)[0];
   if (!touche && ANIM && ANIM.pret && gAnim.visible) {   // meuble sur mesure : on l'attrape pour le déplacer (armoire : le long de son rail)
-    const t = rayon.intersectObjects(gAnim.children, true).find(h => h.object.userData.groupeAnim && visibleDansScene(h.object) && h.point.y <= coupeMob.constant + 1e-3), p = pointSol();
+    const t = rayon.intersectObjects(gAnim.children, true).find(h => h.object.userData.groupeAnim && h.object.userData.groupeAnim !== "mur" && visibleDansScene(h.object) && h.point.y <= coupeMob.constant + 1e-3), p = pointSol();   // pas le rail au mur
     const devant = premierFixe(), ug = devant && devant.object.userData.agencement && (!t || devant.distance < t.distance) ? AG.find(u => u.cle === devant.object.userData.agencement && u.glisse) : null;
     if (ug && p) { geste = { type: "glisse", u: ug, p0: p, dec0: ug.dec || 0, x: e.clientX, y: e.clientY }; controle.enabled = false; toile.setPointerCapture(e.pointerId); return; }
     if (t && p && (!devant || devant.distance >= t.distance - 1e-6)) {
@@ -7219,7 +7249,7 @@ const estDans = (o, g) => { for (let a = o; a; a = a.parent) if (a === g) return
 function cibleSous(dmax) {   // l'objet sous le rayon courant, classé par nature ; dmax en mètres
   // Les groupes cachés quand la lumière calculée est affichée (fixe, rangements, mobilier, meuble du four) comptent quand même :
   // ils ont la même géométrie. Seule la visibilité des pièces à l'intérieur d'un groupe est regardée.
-  const racines = [gPortes, gPortesObj, gFixe, gAg, gMeubles].concat(PZ ? [PZ.g] : [], MECA ? [MECA.g] : [], ANIM ? [gAnim] : []);
+  const racines = [gPortes, gPortesObj, gFrigo, gFixe, gAg, gMeubles].concat(PZ ? [PZ.g] : [], MECA ? [MECA.g] : [], ANIM ? [gAnim] : []);
   const vuDans = o => { for (let a = o; a && !racines.includes(a); a = a.parent) if (!a.visible) return false; return true; };
   for (const h of rayon.intersectObjects(racines, true)) {
     const o = h.object;
@@ -7227,8 +7257,10 @@ function cibleSous(dmax) {   // l'objet sous le rayon courant, classé par natur
     if (dmax && h.distance > dmax) return null;
     const u = o.userData, base = { distance: h.distance, nom: u.nom || "" };
     if (u.porte) return { ...base, type: "porte", porte: u.porte, cle: "porte:" + u.porte.o.nom };
+    if (u.frigo) return { ...base, type: "frigo", cle: "frigo" };
     if (PZ && estDans(o, PZ.g)) return { ...base, type: "douche", cle: "douche" };
     if (MECA && estDans(o, MECA.g)) return u.role === "table" ? { ...base, type: "tablek", cle: "tablek" } : u.role === "four" ? { ...base, type: "four", cle: "four" } : { ...base, type: "info", cle: "" };
+    if (u.groupeAnim === "mur") return { ...base, type: "info", cle: "" };   // le rail au mur : on ne l'attrape pas, il ne propose rien
     if (u.groupeAnim) { const t = u.groupeAnim === "table" ? "table" : u.groupeAnim.startsWith("bureau") ? "bureau" : "armoire"; return { ...base, type: t, cle: t }; }
     if (u.agencement) { const a = AG.find(x => x.cle === u.agencement); return a && a.glisse ? { ...base, type: "glisse", u: a, cle: "ag:" + a.cle } : { ...base, type: "info", cle: "" }; }
     if (u.option) { const g = GRZ.findIndex(x => x.choix.some(c => c.cle === u.option)); if (g >= 0) return { ...base, type: "option", groupe: g, cle: "option:" + g }; }
@@ -7243,6 +7275,7 @@ function ficheDe(c) {
   const clic = id => () => $(id).click();
   if (c.type === "config") return { titre: "Configuration", actions: CONFIGS.map(k => ({ t: k.nom, actif: configEnPlace(k), f: () => { appliquerConfig(k); setTimeout(fermerManip, 0); } })) };
   if (c.type === "porte") { const p = c.porte; return { titre: p.o.nom, direct: { t: p.cible ? "Fermer" : "Ouvrir", f: () => basculerPorte(p) } }; }
+  if (c.type === "frigo") return { titre: OBJ.frigo.nom, info: true, direct: { t: FRIGO.cible ? "Fermer" : "Ouvrir", f: () => { FRIGO.cible = FRIGO.cible ? 0 : 1; } } };
   if (c.type === "douche") return { titre: "Porte de douche", direct: { t: PZ.cible ? "Fermer" : "Ouvrir", f: () => PZ.bouton.click() } };
   if (c.type === "option") { const g = GRZ[c.groupe], i = c.groupe, cles = g.choix.map(x => x.cle), suivant = cles[(cles.indexOf(OPTZ[i]) + 1) % cles.length];
     return { titre: g.titre, info: true, direct: { t: "Changer", f: () => { const b = (BOUTONS_OPT[i] || []).find(([k]) => k === suivant); if (b) b[1].click(); } } }; }
@@ -7354,6 +7387,7 @@ function reinitialiser() {   // « Valeurs par défaut » : tout revient comme �
   selection = null; selRetenu = null; poserAg(null);
   for (const q of PORTES) { q.angle = q.cible = 0; q.o.poly = q.ferme.map(v => [...v]); if (q.ouvrant) q.ouvrant.rotation.y = 0; }
   for (const q of PLIANTES) q.cible = 0;
+  FRIGO.val = FRIGO.cible = 0; for (const n of FRIGO.portes) n.rotation.y = 0;
   if (PZ && PZ.cible) PZ.bouton.click();
   if (isFinite(+c.coupe)) { if (interieur) coupeAvant = +c.coupe; else $("coupe").value = +c.coupe; $("coupe-val").textContent = $("coupe").value + " cm"; }
   construireFixe(); poserMob(c.mobilier); majMobilier();
@@ -7436,6 +7470,7 @@ function appliquerConfig(c) {
   const m = c.mobilier;
   for (const q of PORTES.concat(PLIANTES)) if (q.cible) basculerPorte(q);   // portes fermées
   if (PZ && PZ.cible) PZ.bouton.click();
+  FRIGO.cible = 0;
   if (isFinite(+c.coupe)) { if (interieur) coupeAvant = +c.coupe; else { $("coupe").value = +c.coupe; $("coupe").dispatchEvent(new Event("input")); } }
   if (MECA && m.meca) for (const k of ["capot", "table"]) if (!!MECA.cible[k] !== !!m.meca[k]) $("meca-" + k).click();
   if (!ANIM || !ANIM.pret) return;
@@ -7461,6 +7496,7 @@ function ciblesInfo() {   // les objets qui ont une fiche, avec les pièces qui 
   for (const u of AG) if (u.glisse && montre(u)) ajoute({ type: "glisse", u, cle: "ag:" + u.cle }, gAg.children.filter(m => m.userData.agencement === u.cle));
   if (MECA && MECA.pret && MECA.g.visible) { const g = { four: [], table: [] }; MECA.g.traverse(o => { if (o.isMesh && g[o.userData.role] && visibleDansScene(o)) g[o.userData.role].push(o); });
     ajoute({ type: "four", cle: "four" }, g.four); ajoute({ type: "tablek", cle: "tablek" }, g.table); }
+  if (OBJ.frigo && OBJ.frigo.pret) { const o = []; gFrigo.traverse(m => { if (m.isMesh) o.push(m); }); ajoute({ type: "frigo", cle: "frigo" }, o); }
   GRZ.forEach((gr, i) => { const o = []; gFixe.traverse(m => { if (m.isMesh && m.userData.option && gr.choix.some(c => c.cle === m.userData.option)) o.push(m); }); ajoute({ type: "option", groupe: i, cle: "option:" + i }, o); });
   return L;
 }
@@ -7498,9 +7534,9 @@ if (PRO) {
   // messages : seulement la mesure en cours et les verrous des mécanismes, quelques secondes ; plus de commentaire des mouvements
   const msg = Object.assign(document.createElement("div"), { id: "pro-msg", hidden: true }); document.querySelector(".vue").append(msg);
   let fin = 0; const dire = (t, duree) => { msg.textContent = t; msg.hidden = !t; clearTimeout(fin); if (t && duree) fin = setTimeout(() => { msg.hidden = true; }, duree); };
-  new MutationObserver(() => { if (mesure.actif) dire($("selection").textContent); }).observe($("selection"), { childList: true, characterData: true, subtree: true });
+  new MutationObserver(() => { if (mesure.actif) dire(mesure.points.length >= 2 ? "" : "Cliquer deux points sur le sol"); }).observe($("selection"), { childList: true, characterData: true, subtree: true });   // la distance s'écrit près du trait, pas ici
   new MutationObserver(() => { const t = $("mob-etat").textContent; if (/^Verrou/.test(t)) dire(t, 4000); }).observe($("mob-etat"), { childList: true, characterData: true, subtree: true });
-  $("mesurer").addEventListener("click", () => setTimeout(() => dire(mesure.actif ? "Mesure : clique deux points sur le sol." : ""), 0));
+  $("mesurer").addEventListener("click", () => setTimeout(() => dire(mesure.actif ? "Cliquer deux points sur le sol" : ""), 0));
   // survol : l'étiquette suit le pointeur (hors visite, hors mesure, hors glisser)
   toile.addEventListener("pointermove", e => {
     if (!etiquettesActives() || mesure.actif || geste && geste.type !== "clic" || UI.epingle || fige() || e.pointerType === "touch") return;
@@ -7519,9 +7555,14 @@ if (PRO) {
   bi.onclick = () => { OUT.info = !OUT.info; if (OUT.info && mesure.actif) $("mesurer").click(); fermerCtx(); majOutils(); };
   be.onclick = () => { OUT.etiq = !OUT.etiq; try { localStorage.setItem("pro-etiquettes", OUT.etiq ? "oui" : "non"); } catch (e) {} cacherEtiquette(); majOutils(); };
   $("mesurer").addEventListener("click", () => setTimeout(() => { if (mesure.actif && OUT.info) { OUT.info = false; majOutils(); } }, 0));
-  outils.append($("coupe").parentNode, $("mesurer"), bi, be); document.querySelector(".vue").append(outils); majOutils();
+  const jauge = $("coupe").parentNode, bq = Object.assign(document.createElement("button"), { id: "pro-coupe", textContent: "Coupe des murs" });   // la jauge ne s'affiche qu'à la demande
+  for (const n of [...jauge.childNodes]) if (n.nodeType === 3) n.remove();
+  $("coupe").setAttribute("aria-label", "Hauteur de coupe des murs"); bq.setAttribute("aria-expanded", "false"); jauge.hidden = true;
+  bq.onclick = () => { const o = bq.getAttribute("aria-expanded") !== "true"; bq.setAttribute("aria-expanded", String(o)); bq.setAttribute("aria-pressed", String(o)); jauge.hidden = !o; };
+  outils.append(jauge, bq, $("mesurer"), bi, be); document.querySelector(".vue").append(outils); majOutils();
   const visiteUi = () => { const v = vueCourante(); fermerPause(); outils.hidden = v === "visite";
-    for (const e of [$("coupe").parentNode, bi, be]) e.hidden = v !== "3d";
+    for (const e of [bq, bi, be]) e.hidden = v !== "3d";
+    jauge.hidden = v !== "3d" || bq.getAttribute("aria-expanded") !== "true";
     if (v !== "3d" && OUT.info) { OUT.info = false; majOutils(); }
     if (v === "visite" && mesure.actif) $("mesurer").click();
     if (v !== "visite") fermerManip(); cacherEtiquette(); };
@@ -7547,7 +7588,7 @@ let dernier = performance.now();
 (function boucle(t) {
   requestAnimationFrame(boucle);
   const maintenant = t || performance.now(), dt = Math.min(0.05, (maintenant - dernier) / 1000); dernier = maintenant;
-  if (!arret()) { animerPortes(dt); animerPliantes(dt); animerPorteZone(dt); animerMobilier(dt); animerMeca(dt); animerLitsMuraux(dt); animerLevantes(dt); animerLitsPlafond(dt); }   // pause, fenêtre d'information : tout s'arrête
+  if (!arret()) { animerPortes(dt); animerPliantes(dt); animerPorteZone(dt); animerMobilier(dt); animerMeca(dt); animerFrigo(dt); animerLitsMuraux(dt); animerLevantes(dt); animerLitsPlafond(dt); }   // pause, fenêtre d'information : tout s'arrête
   if (interieur) pasVisite(dt); else if (!fige()) controle.update();
   rendu.render(scene, camera);
   if (PRO) majPointsInfo(maintenant);

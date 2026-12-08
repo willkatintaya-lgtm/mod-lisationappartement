@@ -236,7 +236,8 @@ ajout de meubles).
   (flèches ou souris), chaque ligne ouvre son texte. La liste vient de `page.informations` dans la variante
   (`[{titre, texte}]`) ; tant qu'elle n'y est pas, des lignes « X » sans texte. Au doigt, le petit bouton pause à droite
   de la barre remplace `Échap`.
-- **Outils de la vue 3D**, réunis en bas à droite de la vue (`#outils3d`) : coupe des murs, « Mesurer », « Informations »,
+- **Outils de la vue 3D**, réunis en bas à droite de la vue (`#outils3d`) : « Coupe des murs » (un bouton qui déplie sa jauge), « Mesurer »
+  (trait épais, distance écrite près du trait), « Informations »,
   « Étiquettes ». « Informations » pose un point rouge sur chaque objet qui a une fiche (`ciblesInfo`, `majPointsInfo`) ; le
   point grossit sous le pointeur, un clic ouvre la fiche. « Étiquettes » affiche ou non l'étiquette au survol (le double-clic
   ouvre toujours « Manipuler »). En vue 2D : seulement « Mesurer », aucune étiquette. En visite à pied : aucun de ces outils,
@@ -275,6 +276,12 @@ Deux modèles reçus du propriétaire, posés par la page de `v2` à la place de
   tenir et le dessus est comblé sur 8 cm — **en vrai, ce bloc demande une ouverture de 77,5 de large**. Le sens du projet
   est gardé (charnières côté mur long pour la pièce principale, côté porte d'entrée pour la salle de bain ; ouverture vers
   la pièce) : le modèle, « poussant gauche », est retourné en miroir quand il le faut, la poignée suit.
+
+- `objets/frigo/` : réfrigérateur intégrable Schneider SCRF880S-D avec sa porte décor, à la place du volume sous la plaque
+  de cuisson. Le meuble et le plan de travail de l'archive ne sont pas repris. L'emplacement fait 58,9 de large et 85,1 de
+  haut sous le caisson de la plaque : le modèle est resserré pour y tenir (largeur × 0,99, hauteur × 0,97). La porte décor
+  prend la couleur des meubles et reçoit une poignée barre ; la porte s'ouvre et se referme (double-clic ou `O`), charnières
+  côté colonne du four.
 
 `modele/objets.py` réunit chaque glTF en un seul fichier (`sorties/v2/objets/*.json`) ; la page les charge (`chargerObjets`).
 Le plan, l'IFC et Blender gardent les anciens volumes tant qu'ils ne sont pas refaits.
