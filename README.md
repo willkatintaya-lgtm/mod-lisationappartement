@@ -230,19 +230,15 @@ ajout de meubles).
   deux objets distincts.
 - **Plus d'informations** ouvre une fenêtre en portrait qui arrête la maquette. Elle est vide pour l'instant.
 - **Toutes les fenêtres se ferment par une petite croix encadrée** (ou `Échap`), qui remonte d'un niveau.
-- **`Échap` met en pause**, comme dans un jeu, aux couleurs de la barre d'outils : « Reprendre », « Informations ».
-  « Informations » ouvre une liste qui défile (flèches ou souris), chaque ligne ouvre son texte. La liste vient de
-  `page.informations` dans la variante (`[{titre, texte}]`) ; tant qu'elle n'y est pas, des lignes « X » sans texte.
-  Au doigt, le petit bouton pause à droite de la barre remplace `Échap`.
-- **Lit déplié, l'armoire ne roule pas** (ni en la glissant, ni autrement). « Déplacer l'armoire » la referme d'abord
-  (canapé rangé) et ne la redéplie pas.
-- **« Configuration »** (à droite de la barre) propose trois dispositions du mobilier : Salle à manger, Salon, Chambre
-  (`page.configurations` dans la variante, relevées dans la page le 8 décembre 2026). Le mobilier s'y rend par ses mécanismes :
-  si l'armoire doit rouler, elle se referme, roule, puis prend le mode demandé ; les portes se ferment, les murs reviennent
-  entiers. Un point marque la configuration en place. La page s'ouvre toujours en « Salon » (`configuration_defaut`), murs entiers,
-  quoi qu'il ait été enregistré. Le plan, l'IFC et Blender gardent les positions de base de `modele/mobilier_place.json`.
-- Les noms des pièces ne sont plus posés sur la maquette.
-- **La barre d'outils** ne porte plus que les vues, la mesure et la coupe des murs : la case « Noms » et le tiroir
+- **`Échap` met la vue en pause**, comme dans un jeu, aux couleurs de la barre d'outils (qui reste utilisable) : « Reprendre »,
+  « Configuration » (les trois dispositions), « Informations », « Valeurs par défaut » (tout revient comme à l'ouverture :
+  configuration de départ, portes fermées, murs entiers ; `reinitialiser`). « Informations » ouvre une liste qui défile
+  (flèches ou souris), chaque ligne ouvre son texte. La liste vient de `page.informations` dans la variante
+  (`[{titre, texte}]`) ; tant qu'elle n'y est pas, des lignes « X » sans texte. Au doigt, le petit bouton pause à droite
+  de la barre remplace `Échap`.
+- **Table basse** : « Hauteur » et « Rallonges » ouvrent chacun leur panneau. **En visite à pied**, le bureau et le meuble
+  télé ne se déplacent pas (on les déplace en vue 3D) et la coupe des murs n'est pas affichée.
+- **La barre d'outils** ne porte plus que les vues (« Vue 3D », « Vue 2D », « Visite à pied »), la mesure et la coupe des murs : le titre, la case « Noms » et le tiroir
   « Composition » (ajout de meubles, meubles posés, validation) ont été retirés de cette page.
 - **Dans la visite à pied**, seuls les murs arrêtent le marcheur : on traverse les meubles et les portes fermées. La mesure
   n'y est pas proposée ; les flèches sont petites, en bas à gauche. Aucun message d'explication ne s'affiche en bas d'écran.
