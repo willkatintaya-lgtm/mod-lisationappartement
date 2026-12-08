@@ -1,0 +1,35 @@
+KRANBALK – suspension IKEA, beige (réf. 905.494.05) – modèle 3D
+=================================================================
+
+Dimensions (fiche IKEA) : hauteur 37 cm, largeur 49 cm, globes Ø 13 cm.
+Modèle : 49,0 × 37,7 × 37,0 cm. Origine = point de fixation au plafond
+(centre du dessus de la rosace) : la lampe "pend" sous l'origine.
+
+Pièces (objets séparés et nommés) : Rosace, Manchon_haut, Tige_centrale,
+Bague_1-3, Bras_1-3, Coupelle_1-3, Globe_1-3.
+Matériaux : Acier_laque_beige (#B5AE9A, mat) et Verre_opale_blanc (#F3F3F0).
+
+Modélisé d'après les photos et cotes publiées par IKEA ; les cotes non
+publiées (rosace Ø 11 cm, bras Ø 3,8 cm, tige Ø 1,4 cm, écart entre bras
+6,3 cm) sont estimées à partir des photos.
+
+
+QUEL FICHIER OUVRIR ?
+---------------------
+.glb      glTF binaire, un seul fichier avec couleurs. LE PLUS UNIVERSEL :
+          Windows (Visionneuse 3D), sites web, Blender, three.js, Unity,
+          Unreal, Sketchfab... Unités : mètres.
+gltf/     Même chose en version "texte" (.gltf + .bin à garder ensemble).
+.obj+.mtl Wavefront OBJ, le grand classique (SketchUp, 3ds Max, Cinema 4D,
+          Blender...). Garder le .mtl à côté (couleurs). Unités : mètres.
+.fbx      Autodesk FBX : 3ds Max, Maya, Unity, Unreal, Cinema 4D. Mètres.
+.usdz     Apple / Pixar USD : aperçu sur iPhone/iPad/Mac et réalité
+          augmentée (AR Quick Look), Reality Composer. Mètres.
+.blend    Fichier source Blender (version 5.x), éditable.
+_mm.stl   STL pour impression 3D / CAO (Fusion 360, Cura, PrusaSlicer...).
+          Une seule couleur (le STL ne gère pas les couleurs). Millimètres.
+_mm.3mf   3MF, format moderne d'impression 3D (Bambu Studio, PrusaSlicer,
+          Windows Print 3D), garde les pièces. Millimètres.
+.ply      Maillage avec couleurs par sommet (MeshLab, CloudCompare). Mètres.
+
+Source/   Scripts Python (Blender bpy) qui ont généré le modèle.

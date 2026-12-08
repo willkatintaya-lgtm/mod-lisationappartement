@@ -239,8 +239,8 @@ ajout de meubles).
 - **« Configuration »** (à droite de la barre) propose trois dispositions du mobilier : Salle à manger, Salon, Chambre
   (`page.configurations` dans la variante, relevées dans la page le 8 décembre 2026). Le mobilier s'y rend par ses mécanismes :
   si l'armoire doit rouler, elle se referme, roule, puis prend le mode demandé ; les portes se ferment, les murs reviennent
-  entiers. Un point marque la configuration en place. « Salon » est l'état de départ d'une page où rien n'est enregistré
-  (`configuration_defaut`). Le plan, l'IFC et Blender gardent les positions de base de `modele/mobilier_place.json`.
+  entiers. Un point marque la configuration en place. La page s'ouvre toujours en « Salon » (`configuration_defaut`), murs entiers,
+  quoi qu'il ait été enregistré. Le plan, l'IFC et Blender gardent les positions de base de `modele/mobilier_place.json`.
 - Les noms des pièces ne sont plus posés sur la maquette.
 - **La barre d'outils** ne porte plus que les vues, la mesure et la coupe des murs : la case « Noms » et le tiroir
   « Composition » (ajout de meubles, meubles posés, validation) ont été retirés de cette page.
@@ -262,6 +262,21 @@ table de la kitchenette est en bois foncé. `poignees: barres` pose des barres v
 `radiateur_piece: lara` remplace le convecteur de la pièce principale par le radiateur à inertie de la salle de bain,
 `entree_long_niche: 0` remplace la niche du rangement du mur long par une porte (la niche du rangement à clés reste).
 Les rendus Blender et l'éclairage calculé de la visite n'ont pas été refaits depuis : ils montrent encore les anciennes couleurs.
+
+### Objets 3D fournis (`objets/`)
+
+Deux modèles reçus du propriétaire, posés par la page de `v2` à la place des volumes du modèle (clé `objets` de la variante) :
+
+- `objets/kranbalk/` : suspension IKEA KRANBALK beige (49 × 37 cm, trois globes), à l'emplacement du plafonnier de la pièce
+  principale et de la suspension de l'entrée ;
+- `objets/porte_postformee/` : bloc-porte postformé 204 × 73 marron foncé (hors tout 206,9 × 77,5), pour les deux portes
+  intérieures. Les ouvertures du modèle font 73 et 70 de large sur 215 de haut : le bloc est resserré en largeur pour y
+  tenir et le dessus est comblé sur 8 cm — **en vrai, ce bloc demande une ouverture de 77,5 de large**. Le sens du projet
+  est gardé (charnières côté mur long pour la pièce principale, côté porte d'entrée pour la salle de bain ; ouverture vers
+  la pièce) : le modèle, « poussant gauche », est retourné en miroir quand il le faut, la poignée suit.
+
+`modele/objets.py` réunit chaque glTF en un seul fichier (`sorties/v2/objets/*.json`) ; la page les charge (`chargerObjets`).
+Le plan, l'IFC et Blender gardent les anciens volumes tant qu'ils ne sont pas refaits.
 
 ## Sols, lavabo, toilettes (variante `v2`)
 

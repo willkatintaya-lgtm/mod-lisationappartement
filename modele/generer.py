@@ -7,6 +7,7 @@ Repère : x vers la droite (mur de la fenêtre en x=0), y vers le haut du croqui
 """
 import json
 import math
+import re
 import sys
 from pathlib import Path
 
@@ -1060,6 +1061,10 @@ def moteur_mobilier():
     return code, {k: meta[k] for k in ("tailles", "groupes", "variables", "repere", "rail", "table", "lvp")}
 
 
+def var_objets():
+    return yaml.safe_load((ICI / "variantes" / f"{VARIANTE}.yaml").read_text()).get("objets") or {}
+
+
 def vue_3d(data):
     (SORTIES / "scene.json").write_text(json.dumps(data, ensure_ascii=False))  # lu par rendu_blender.py
     modele = (ICI / "vue3d_modele.html").read_text()
@@ -1070,6 +1075,18 @@ def vue_3d(data):
         moteur, data["moteur"] = moteur_mobilier()
     if data.get("page") and "capot_anime" in (data["page"].get("avec") or []) and (SORTIES / "mecanismes" / "capot_pistes.json").exists():
         data["mecanismes"] = {"capot": {"gltf": "mecanismes/capot.json", "pistes": "mecanismes/capot_pistes.json"}}   # modele/mecanisme_capot.js
+    if VARIANTE and var_objets():   # objets 3D fournis (objets/) : la page les pose à la place des volumes du modèle
+        import objets
+        data["objets"] = {}
+        for cle, o in var_objets().items():
+            objets.embarquer(o["source"], SORTIES / "objets" / (cle + ".json"))
+            d = data["objets"][cle] = dict({k: v for k, v in o.items() if k != "source"}, fichier=f"objets/{cle}.json")
+            if o.get("remplace"):   # une pose par objet remplacé (« Plafonnier », « Suspension ») : à l'aplomb de sa première pièce
+                poses = {}
+                for x in data["solides"]:
+                    if re.search(o["remplace"], x["nom"]) and x.get("forme"):
+                        poses.setdefault(x["nom"].split(" (")[0], [round(v, 1) for v in x["forme"]["c"][:2]])
+                d["poses"] = list(poses.values())
     modele = modele.replace("/*__MOTEUR__*/", moteur)
     (SORTIES / "vue3d.html").write_text(modele.replace("/*__DONNEES__*/null", json.dumps(data, ensure_ascii=False)))
 

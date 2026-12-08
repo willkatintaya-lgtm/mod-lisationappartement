@@ -1,0 +1,43 @@
+Bloc-porte acoustique postformé H.204 x l.73 cm, poussant gauche – modèle 3D
+(Leroy Merlin réf. 63025025, fabricant Chauvat) – finition marron foncé
+==========================================================================
+
+COTES (fiche Leroy Merlin / fiche technique Chauvat)
+- Vantail : 204 x 73 cm, épaisseur 40 mm, à recouvrement (lèvre de 16 mm)
+- Bloc-porte hors tout : 206,9 x 77,5 cm
+- Huisserie bois : section 72 x 45 mm (cloison de 72 mm)
+- 3 paumelles côté gauche (vu du côté poussant), serrure à clé à encastrer,
+  joint isophonique sur l'huisserie
+Estimé d'après les photos : position et dessin des 2 panneaux (panneau haut
+cintré "chapeau de gendarme"), profil de moulure (~6 mm de creux), béquille.
+
+POIGNÉE
+La porte est vendue sans poignée. Modélisée : béquille ronde noir mat sur
+rosace Ø 52 mm + rosace à clé (entrée clé L), axe à 40 mm du chant,
+poignée à 105 cm du sol, entraxe 70 mm, des deux côtés.
+
+COULEUR
+Vantail ET huisserie : marron foncé #4A3528, peinture satinée avec grain bois
+embossé (textures bois_couleur.jpg + bois_normal.jpg).
+
+REPÈRE
+Origine = au sol, au centre de la baie, au milieu de l'épaisseur de cloison.
+Côté poussant = +Z (glTF/three.js). La porte ouvre vers -Z.
+Le vantail et sa quincaillerie sont rangés sous l'objet "Ouvrant", dont
+le point de pivot est sur l'axe des paumelles : faites-le tourner autour de
+l'axe vertical pour ouvrir la porte (jusqu'à ~95°).
+
+QUEL FICHIER OUVRIR ?
+.glb       glTF binaire, tout-en-un avec textures. LE PLUS UNIVERSEL
+           (visionneuse 3D Windows, Blender, Unity, Unreal, web). Mètres.
+gltf/      Même chose en version texte (.gltf + .bin + textures .jpg).
+obj/       Wavefront OBJ + .mtl + textures : SketchUp, 3ds Max, C4D,
+           Blender, Revit (import). Garder les fichiers ensemble. Mètres.
+.fbx       Autodesk (textures intégrées) : 3ds Max, Maya, Unity, Unreal. Mètres.
+.usdz      Apple : aperçu et réalité augmentée sur iPhone/iPad/Mac. Mètres.
+.blend     Fichier source Blender 5.x (textures incluses).
+_mm.stl    Impression 3D / CAO, sans couleur. Millimètres.
+_mm.3mf    Impression 3D moderne (Bambu, Prusa), par pièces. Millimètres.
+.ply       Maillage avec couleurs par sommet (MeshLab). Mètres.
+
+Source/    Scripts Python qui ont généré le modèle et les textures.

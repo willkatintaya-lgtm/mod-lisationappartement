@@ -618,12 +618,51 @@ const PORTES = D.solides.filter(o => o.cat === "porte" && o.charniere).map(o => 
   while (delta > Math.PI) delta -= 2 * Math.PI; while (delta < -Math.PI) delta += 2 * Math.PI;
   return { o, h, delta, angle: 0, cible: 0, ferme: o.poly.map(q => [...q]), pivot: null };
 });
+// Objets 3D fournis (D.objets) : la suspension à la place des lampes, le bloc-porte à la place des portes battantes nommées.
+// Le bloc-porte garde le sens prévu : charnières du côté de p.h, ouverture du côté du débattement ; il est retourné en miroir s'il le faut.
+const OBJ = D.objets || {}, gLampes = new THREE.Group(), gPortesObj = new THREE.Group(); scene.add(gLampes, gPortesObj);
+const OBJETS = { lampe: false, remplace: OBJ.lampe && OBJ.lampe.remplace ? new RegExp(OBJ.lampe.remplace) : null };
+const coupePortes = new THREE.Plane(new THREE.Vector3(0, -1, 0), 99);   // les portes sont coupées avec les murs
+function chargerObjets() {
+  if (!THREE.GLTFLoader) return;
+  if (OBJ.lampe && (OBJ.lampe.poses || []).length) new THREE.GLTFLoader().load(OBJ.lampe.fichier, g => {
+    g.scene.traverse(o => { if (!o.isMesh) return; o.userData.nom = OBJ.lampe.nom; o.castShadow = !/Globe/.test(o.name);
+      if (/Globe/.test(o.name)) { o.material = o.material.clone(); o.material.emissive = new THREE.Color(0xfff1cf); o.material.emissiveIntensity = 0.5; } });   // globes allumés
+    OBJ.lampe.poses.forEach(([x, y], i) => { const c = i ? g.scene.clone(true) : g.scene; c.position.copy(V(x, y, D.H)); gLampes.add(c); });
+    OBJETS.lampe = true; construireFixe();
+  });
+  if (OBJ.porte) new THREE.GLTFLoader().load(OBJ.porte.fichier, g => {
+    const haut = new THREE.Vector3(0, 1, 0), murC = (D.solides.find(o => o.cat === "mur") || {}).couleur || "#f3f0e9";
+    const voulues = PORTES.filter(p => OBJ.porte.portes.includes(p.o.nom)), copies = voulues.map((p, i) => i ? g.scene.clone(true) : g.scene);   // copiées avant d'y attacher les portes
+    for (const [i, p] of voulues.entries()) {
+      const sc = copies[i], F = p.ferme, cx = F.reduce((a, q) => a + q[0], 0) / F.length, cy = F.reduce((a, q) => a + q[1], 0) / F.length;
+      // le long de la porte : son grand côté, orienté des charnières vers le bord libre
+      let L = [0, 0]; F.forEach((q, i) => { const w = F[(i + 1) % F.length], e = [w[0] - q[0], w[1] - q[1]]; if (Math.hypot(...e) > Math.hypot(...L)) L = e; });
+      const larg = Math.hypot(...L), u = [L[0] / larg, L[1] / larg]; if ((cx - p.h[0]) * u[0] + (cy - p.h[1]) * u[1] < 0) { u[0] = -u[0]; u[1] = -u[1]; }
+      const sg = Math.sign(p.delta) || 1, U = new THREE.Vector3(u[0], 0, -u[1]), N = new THREE.Vector3(-u[1] * sg, 0, -u[0] * sg);   // N : le côté où la porte s'ouvre
+      const pose = k => new THREE.Matrix4().makeBasis(U.clone().multiplyScalar(k), haut, N.clone().negate()).setPosition(V(cx, cy, 0));
+      sc.matrixAutoUpdate = false; sc.matrix.copy(pose(larg / OBJ.porte.largeur));   // resserré en largeur pour tenir dans l'ouverture
+      sc.traverse(o => { if (!o.isMesh) return; o.userData = { nom: p.o.nom, porte: p }; o.castShadow = o.receiveShadow = true;
+        for (const m of [].concat(o.material)) { m.clippingPlanes = [coupePortes]; m.clipShadows = true; m.metalness = Math.min(m.metalness, 0.3); } });
+      // au-dessus du bloc, l'ouverture est plus haute : comblée à la couleur du mur
+      const lin = D.solides.find(o => o.cat === "mur" && o.poly && o.z0 >= p.o.z1 - 1 && dedans([cx, cy], o.poly)), ep = lin ? Math.min(...[0, 1].map(k => Math.max(...lin.poly.map(q => q[k])) - Math.min(...lin.poly.map(q => q[k])))) : 7;
+      const h = p.o.z1 - OBJ.porte.hauteur, groupe = new THREE.Group(); groupe.add(sc);
+      if (h > 0.5) { const mat = materiau({ couleur: murC, cat: "mur" }).clone(); mat.clippingPlanes = [coupePortes];
+        const c = new THREE.Mesh(new THREE.BoxGeometry(larg / 100, h / 100, ep / 100), mat); c.matrixAutoUpdate = false; c.matrix.copy(pose(1).multiply(new THREE.Matrix4().makeTranslation(0, (OBJ.porte.hauteur + h / 2) / 100, 0)));
+        c.userData.nom = "Dessus de porte comblé"; c.castShadow = c.receiveShadow = true; groupe.add(c); }
+      p.ouvrant = sc.getObjectByName("Ouvrant"); p.objet = groupe; p.ouvrant.rotation.y = Math.abs(p.angle); gPortesObj.add(groupe);
+    }
+    construireFixe();
+  });
+}
 function tourner(poly, h, a) { const c = Math.cos(a), si = Math.sin(a); return poly.map(([x, y]) => [h[0] + (x - h[0]) * c - (y - h[1]) * si, h[1] + (x - h[0]) * si + (y - h[1]) * c]); }
 function construirePortes() {
-  const coupe = +$("coupe").value;
+  const coupe = +$("coupe").value; coupePortes.constant = coupe / 100 + 1e-4;
   while (gPortes.children.length) { const g = gPortes.children.pop(); g.children.forEach(m => m.geometry.dispose()); }
   for (const p of PORTES) {
+    if (p.objet) p.objet.visible = !porteMasquee(p.o);
     if (porteMasquee(p.o)) { p.pivot = null; p.angle = p.cible = 0; p.o.poly = p.ferme.map(q => [...q]); continue; }   // porte au choix non retenue
+    if (p.objet) { p.pivot = null; continue; }   // remplacée par son objet 3D
     const pivot = new THREE.Group(); pivot.position.copy(V(p.h[0], p.h[1], 0)); pivot.rotation.y = p.angle;
     const m = new THREE.Mesh(prisme(p.ferme.map(([x, y]) => [x - p.h[0], y - p.h[1]]), p.o.z0, Math.min(p.o.z1, coupe)), materiau(p.o));
     m.userData = { nom: p.o.nom, porte: p }; m.castShadow = m.receiveShadow = true; pivot.add(m); gPortes.add(pivot); p.pivot = pivot;
@@ -636,7 +675,7 @@ const gPli = new THREE.Group(); scene.add(gPli);
 const PLIANTES = (D.portes_pliantes || []).map(d => ({ d, pliante: true, o: { nom: d.nom }, angle: 0, cible: 0, pleine: Math.PI / 2, visible: CHOIX[d.cle] === "pliante", noeuds: null, racine: null,
   obstacle: { nom: d.nom, poly: d.ferme, z0: d.z0, z1: d.z1, cat: "porte" } }));
 const boitesPortes = () => PLIANTES.filter(p => p.visible).map(p => p.obstacle).concat(PORTES.filter(p => p.o.choix && !porteMasquee(p.o)).map(p => p.o));
-const ciblesPortes = () => gPortes.children.concat(gPli.children.filter(c => c.visible));
+const ciblesPortes = () => gPortes.children.concat(gPli.children.filter(c => c.visible), gPortesObj.children.filter(c => c.visible));
 function porteSous() {   // première porte sous le rayon ; une porte pliante coupée par le plan de coupe ne compte pas au-dessus de lui
   return rayon.intersectObjects(ciblesPortes(), true).find(h => h.object.userData.porte && (!h.object.userData.porte.pliante || h.point.y <= coupeMob.constant + 1e-3));
 }
@@ -706,6 +745,7 @@ function animerPortes(dt) {
     const pas = 2.6 * dt, ecart = p.cible - p.angle;
     p.angle = Math.abs(ecart) <= pas ? p.cible : p.angle + Math.sign(ecart) * pas;
     if (p.pivot) p.pivot.rotation.y = p.angle;
+    if (p.ouvrant) p.ouvrant.rotation.y = Math.abs(p.angle);
     if (p.angle === p.cible) { p.o.poly = tourner(p.ferme, p.h, p.angle); dessinerMeubles(); }   // la porte ouverte devient l'obstacle
   }
 }
@@ -715,6 +755,7 @@ function construireFixe() {
   for (const o of D.solides) {
     const sol = o.cat === "sol" || o.cat === "dalle" || o.cat === "debattement";
     if (o.cat === "porte" && o.charniere) continue;   // porte battante : voir construirePortes
+    if (OBJETS.lampe && OBJETS.remplace.test(o.nom)) continue;   // lampe remplacée par son objet 3D
     if (o.cat === "agencement") continue;             // rangements du projet : voir construireAgencement
     if (porteMasquee(o)) continue;                    // débattement d'une porte au choix non retenue
     if (o.volet && PZ) continue;                      // volets de la porte de douche : voir dessinerPorteZone
@@ -1680,10 +1721,11 @@ async function ecrire() {
   catch (e) { annoncer("Enregistré sur cet appareil seulement (l'enregistrement partagé a été refusé)."); }
   ecriture = false; if (enAttente) { enAttente = false; ecrire(); }
 }
+const CONFIG_DEPART = D.page && D.page.configurations ? D.page.configurations.find(k => k.cle === D.page.configuration_defaut) || null : null;
 async function charger() {
   selection = null; selRetenu = null; meubles = lireLocal(); retenus = lireRetenusLocal(); poserAg(lireAgLocal());
   { let e = null; try { e = JSON.parse(localStorage.getItem(PREFIXE + "mobilier-" + variante) || "null"); } catch (err) {}
-    if (!e && D.page && D.page.configurations) { const c = D.page.configurations.find(k => k.cle === D.page.configuration_defaut); if (c) e = c.mobilier; }   // rien d'enregistré : la configuration de départ
+    if (CONFIG_DEPART) e = CONFIG_DEPART.mobilier;   // la page s'ouvre toujours dans sa configuration de départ
     poserMob(e); }
   majMobilier();
   if (!base) { annoncer("Enregistré sur cet appareil seulement."); if (baseConnue) migrerLitMural(); return; }
@@ -1693,7 +1735,7 @@ async function charger() {
     if (cible !== variante) return;
     const d = doc.exists ? doc.data() : null;
     if (d && Array.isArray(d.meubles)) { meubles = assainir(d.meubles); }
-    retenus = assainirRetenus(d ? d.retenus : null); if (d && d.agencement) poserAg(d.agencement); if (d && d.mobilier) poserMob(d.mobilier); majMobilier();
+    retenus = assainirRetenus(d ? d.retenus : null); if (d && d.agencement) poserAg(d.agencement); if (d && d.mobilier && !CONFIG_DEPART) poserMob(d.mobilier); majMobilier();
     let neuf = false; try { neuf = localStorage.getItem(cleLocale()) === null; } catch (e) {}
     if (!d && neuf && valide) appliquerValide(valide);   // rien d'enregistré pour cette variante : on part des choix validés
     annoncer("Enregistré.");
@@ -2477,7 +2519,7 @@ const estDans = (o, g) => { for (let a = o; a; a = a.parent) if (a === g) return
 function cibleSous(dmax) {   // l'objet sous le rayon courant, classé par nature ; dmax en mètres
   // Les groupes cachés quand la lumière calculée est affichée (fixe, rangements, mobilier, meuble du four) comptent quand même :
   // ils ont la même géométrie. Seule la visibilité des pièces à l'intérieur d'un groupe est regardée.
-  const racines = [gPortes, gFixe, gAg, gMeubles].concat(PZ ? [PZ.g] : [], MECA ? [MECA.g] : [], ANIM ? [gAnim] : []);
+  const racines = [gPortes, gPortesObj, gFixe, gAg, gMeubles].concat(PZ ? [PZ.g] : [], MECA ? [MECA.g] : [], ANIM ? [gAnim] : []);
   const vuDans = o => { for (let a = o; a && !racines.includes(a); a = a.parent) if (!a.visible) return false; return true; };
   for (const h of rayon.intersectObjects(racines, true)) {
     const o = h.object;
@@ -2728,6 +2770,8 @@ if (PRO) {
 // =================================================================== démarrage
 couleurFond(); construireFixe(); nommerPieces(); cadrer(); vue3d(); charger(); majCoupeMob(); majMobilier(); if (!FIGE.has("portes")) chargerPliantes();
 if (MECA) chargerMeca();
+chargerObjets();
+if (CONFIG_DEPART && isFinite(+CONFIG_DEPART.coupe)) { $("coupe").value = +CONFIG_DEPART.coupe; $("coupe").dispatchEvent(new Event("input")); }   // murs de la configuration de départ
 {   // page épurée : ce qui est validé n'a plus de réglage, ce qui ne sert plus n'est plus affiché
   const cacher = (cle, ...ids) => { if (SANS.has(cle) || FIGE.has(cle)) for (const id of ids) { const e = id.startsWith(".") ? document.querySelector(id) : $(id); if (e) e.hidden = true; } };
   cacher("rangements", "bloc-agencement"); cacher("portes", "bloc-pliantes"); cacher("lit_plafond", "bloc-lit-plafond");

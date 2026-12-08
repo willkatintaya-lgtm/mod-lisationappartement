@@ -23,6 +23,22 @@ habillage:
     - ["^(Panneau mural|Tasseau du panneau)", blanc]   # cache derrière le four et la table
     - ["^(Tablette du four|Joue (gauche|droite)|Bande fixe|Capot)", bois]                 # meuble du four
     - ["^(Table repliée|Table ouverte|Plaid)", bois_fonce]                                # table de la kitchenette : marron
+# Objets 3D fournis par le propriétaire le 8 décembre 2026 (dossier objets/, réunis en un fichier par modele/objets.py). La page
+# les pose à la place des volumes du modèle ; le plan, l'IFC et Blender gardent ces volumes tant qu'ils ne sont pas refaits.
+objets:
+  lampe:   # suspension IKEA KRANBALK beige (49 × 37 cm, trois globes) : à la place du plafonnier de la pièce principale et de la suspension de l'entrée
+    source: kranbalk/KRANBALK.gltf
+    nom: "Suspension KRANBALK"
+    remplace: "^(Plafonnier|Suspension) \\("
+  porte:   # bloc-porte postformé 204 × 73 marron foncé (Leroy Merlin 63025025), hors tout 206,9 × 77,5 : les deux portes intérieures.
+    # Les ouvertures du modèle font 73 et 70 de large sur 215 de haut : le bloc est resserré en largeur pour y tenir et le dessus
+    # est comblé (8 cm). Le sens du projet est gardé (charnières et côté d'ouverture de « portes » ci-dessous) : le modèle,
+    # « poussant gauche », est retourné en miroir quand il le faut, la poignée suit.
+    source: porte_postformee/Porte_postformee_204x73.gltf
+    nom: "Bloc-porte postformé"
+    portes: ["Porte battante de la pièce principale", "Porte battante de la salle de bain"]
+    largeur: 77.5
+    hauteur: 206.9
 sols: calepinage   # sols finis : parquet (pièce principale, entrée) et carrelage (salle de bain) d'après sols/source/calepinage_studio.json (modele/sols.py)
 page:   # la page de la variante, une fois les choix validés (8 décembre 2026)
   fige: [rangements, portes]   # validé : posé tel quel, plus de réglage dans la page (rangements à leur profondeur et dans l'option retenues, portes battantes)
@@ -32,8 +48,8 @@ page:   # la page de la variante, une fois les choix validés (8 décembre 2026)
   reference: 2
   recalage: {tele: -2, bureau: -18, table: [-46, 6]}
   # Les trois configurations relevées dans la page le 8 décembre 2026 (bouton temporaire « Enregistrer les modes », base de la
-  # page : configurations/salle-a-manger, salon, chambre). Le bouton « Configuration » les remet en place ; « salon » est l'état
-  # de départ d'une page où rien n'est encore enregistré. mobilier : même forme que l'état gardé par la page (etatMob) —
+  # page : configurations/salle-a-manger, salon, chambre). Le bouton « Configuration » les remet en place ; la page s'ouvre
+  # toujours en « salon » (configuration_defaut), quoi qu'il ait été enregistré. mobilier : même forme que l'état gardé par la page (etatMob) —
   # slide : armoire, en cm depuis sa butée côté cuisine ; decBureau et table : écarts en cm depuis les positions de base (reference 2).
   # Dans les trois : portes fermées, capot du four et table de la kitchenette fermés, murs entiers (coupe 260).
   configuration_defaut: salon
