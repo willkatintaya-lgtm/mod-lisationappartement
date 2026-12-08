@@ -2,7 +2,7 @@
 
 Appelé par zones.py pour la zone « lavabo » seulement :
   ajuster(Z)       corrige la scène de la zone d'après les constats du propriétaire (cloison au ras du plan,
-                   grande étagère à la place des placards hauts, miroir et réglette plus bas, bonde décalée…),
+                   grande étagère à la place des placards hauts, miroir plus bas, applique LED neuve, bonde décalée…),
                    avec les cotes, leur origine et les écarts au relevé ;
   injecter(html)   ajoute à la page le panneau « Lavabo » (options A et B, essais de vasques et de dessous)
                    et les réglages de page qu'il demande.
@@ -25,7 +25,10 @@ PARAMS_NOUVEAUX = [
     ("plan_longueur", "plaque_hauteur", 23, "mesure", "Pas de meuble fermé dessous. 56 + 23 = 79 : on garde 56 et 79,5, soit 23,5"),
     ("plaque_hauteur", "etagere_au_dessus_du_plan", 101, "mesure", "Dessus du plan → bas de la grande étagère, soit 180,5 du sol (à confirmer)"),
     ("etagere_au_dessus_du_plan", "etagere_profondeur", ETAGERE_PROF, "proxy", "Grande étagère non mesurée : profondeur et 2e tablette supposées"),
-    ("etagere_profondeur", "miroir", 70, "proxy", "Miroir éventuel, non mesuré : 56 × 70, de 98 à 168, sous la réglette"),
+    ("etagere_profondeur", "miroir", 70, "proxy", "Miroir éventuel, non mesuré : 56 × 70, de 98 à 168, sous l'applique"),
+    ("miroir", "applique_longueur", 50, "mesure", "Applique LED choisie (Castorama 8435759608559) : fiche « 500 x 112 x 44 mm »"),
+    ("applique_longueur", "applique_saillie", 11.2, "deduit", "112 mm de la fiche, lu comme la saillie depuis le mur (axes non nommés)"),
+    ("applique_saillie", "applique_hauteur", 4.4, "deduit", "44 mm de la fiche, lu comme la hauteur du profilé ; posée 1,5 au-dessus du miroir (estimé)"),
     ("bonde_diametre", "bonde_decalage", BONDE_DECALAGE, "deduit", "Vers la douche : bord → bonde 26,5 au repère 1 contre 28,7 au repère 12"),
 ]
 NOTES = {
@@ -34,6 +37,29 @@ NOTES = {
     "vasque_marge_muret": "Repère 18 → façade. Gardé côté douche ; les 32 relevés côté mur droit (repère 4) deviennent 29 pour tenir dans 98",
     "evacuation_base": "Sol → base de l'évacuation, donc fond de la cuve. Profondeur de cuve : 79,5 − 64,3 = 15,2",
 }
+
+
+# Applique LED choisie par le propriétaire : Alpinaluz, 12 W, 1260 lm, 4000 K, IP44, aluminium noir mat, diffuseur polycarbonate
+# (Castorama, réf. 8435759608559, 26,95 €). Fiche : « 500 x 112 x 44 mm », axes non nommés : lus longueur × saillie × hauteur.
+# Section du profilé, socle et bras : estimés (la fiche ne les donne pas).
+APPLIQUE = {"longueur": 50, "saillie": 11.2, "hauteur": 4.4, "profil_prof": 2, "socle_larg": 8, "socle_ep": 1.5,
+            "bras_larg": 4, "bras_ep": 1.5, "au_dessus_miroir": 1.5}
+
+
+def applique(cx, y_mur, z0):
+    """Applique LED murale : socle contre le mur, bras, profilé horizontal à 11,2 cm du mur, diffuseur dessous."""
+    A, N = APPLIQUE, "#1f2022"
+    L, h, yf = A["longueur"], A["hauteur"], y_mur - A["saillie"]          # yf : face avant du profilé
+    boite = lambda nom, x0, ya, x1, yb, za, zb, c, plus={}: dict(
+        {"nom": nom, "poly": [[x0, ya], [x1, ya], [x1, yb], [x0, yb]], "z0": za, "z1": zb, "couleur": c, "cat": "mobilier",
+         "tex": None, "trous": [], "cuve": None, "forme": None}, **plus)
+    nom = "Applique LED 50 cm noir mat"
+    return [
+        boite(nom + " (socle mural, estimé)", cx - A["socle_larg"] / 2, y_mur - A["socle_ep"], cx + A["socle_larg"] / 2, y_mur, z0, z0 + h, N),
+        boite(nom + " (bras, estimé)", cx - A["bras_larg"] / 2, yf + A["profil_prof"], cx + A["bras_larg"] / 2, y_mur - A["socle_ep"], z0 + h - A["bras_ep"], z0 + h, N),
+        boite(nom + " (profilé alu, 50 × 4,4)", cx - L / 2, yf, cx + L / 2, yf + A["profil_prof"], z0 + 0.2, z0 + h, N),
+        boite(nom + " (diffuseur LED)", cx - L / 2 + 0.5, yf + 0.2, cx + L / 2 - 0.5, yf + A["profil_prof"] - 0.2, z0, z0 + 0.2, "#fffbef"),
+    ]
 
 
 def _bornes(o):
@@ -70,13 +96,14 @@ def ajuster(Z):
     mi = trouve("Miroir")
     mi.update(nom="Miroir (56 × 70, estimé)", z1=mi["z0"] + 70)
     for o in sol:
-        if o["nom"].startswith("Réglette ("):
-            _decaler_z(o, -21.5)
-            o["nom"] = o["nom"].replace("Réglette (", "Réglette, estimée, (")
-        elif o["nom"].startswith("Robinet lavabo ("):
+        if o["nom"].startswith("Robinet lavabo ("):
             o["nom"] = o["nom"].replace("Robinet lavabo (", "Robinet lavabo, estimé (")
         elif o["nom"].startswith(("Bonde", "Siphon lavabo")):
             _decaler_x(o, -BONDE_DECALAGE)
+    # Vieille réglette à tube remplacée par l'applique LED choisie (voir APPLIQUE), centrée sur le miroir, juste au-dessus
+    sol[:] = [o for o in sol if not o["nom"].startswith("Réglette (")]
+    mx0, _, mx1, _ = _bornes(mi)
+    sol.extend(applique((mx0 + mx1) / 2, y1, mi["z1"] + APPLIQUE["au_dessus_miroir"]))
     plan["nom"] = "Plan du lavabo (98 × 55, plaque de 56 à 79,5)"
     cuve = trouve("Vasque (cuve)")
     cuve.update(nom="Vasque (cuve, profondeur 15,2)", z1=plan["z1"])

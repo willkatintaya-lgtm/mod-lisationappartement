@@ -29,7 +29,10 @@ Unité : cm. Origine : **mesure** = relevé sur place ; **deduit** = calculé d'
 | salle_de_bain | plaque_hauteur | 23 | mesure | Pas de meuble fermé dessous. 56 + 23 = 79 : on garde 56 et 79,5, soit 23,5 |
 | salle_de_bain | etagere_au_dessus_du_plan | 101 | mesure | Dessus du plan → bas de la grande étagère, soit 180,5 du sol (à confirmer) |
 | salle_de_bain | etagere_profondeur | 30 | proxy | Grande étagère non mesurée : profondeur et 2e tablette supposées |
-| salle_de_bain | miroir | 70 | proxy | Miroir éventuel, non mesuré : 56 × 70, de 98 à 168, sous la réglette |
+| salle_de_bain | miroir | 70 | proxy | Miroir éventuel, non mesuré : 56 × 70, de 98 à 168, sous l'applique |
+| salle_de_bain | applique_longueur | 50 | mesure | Applique LED choisie (Castorama 8435759608559) : fiche « 500 x 112 x 44 mm » |
+| salle_de_bain | applique_saillie | 11.2 | deduit | 112 mm de la fiche, lu comme la saillie depuis le mur (axes non nommés) |
+| salle_de_bain | applique_hauteur | 4.4 | deduit | 44 mm de la fiche, lu comme la hauteur du profilé ; posée 1,5 au-dessus du miroir (estimé) |
 | salle_de_bain | vasque_longueur | 56 | mesure |  |
 | salle_de_bain | vasque_largeur | 44.4 | mesure |  |
 | salle_de_bain | vasque_marge_muret | 13 | mesure | Repère 18 → façade. Gardé côté douche ; les 32 relevés côté mur droit (repère 4) deviennent 29 pour tenir dans 98 |
@@ -66,10 +69,6 @@ Emprise en plan et hauteurs, dans le repère de l'appartement.
 | Porte battante de la salle de bain | porte | 528 → 598 | 121.5 → 125.5 | 0 → 215 |
 | Cloison douche (côté lavabo), au ras du plan | mur | 552.213 → 559.213 | 229 → 284 | 0 → 260 |
 | Miroir (56 × 70, estimé) | mobilier | 581.213 → 637.213 | 283 → 284 | 98 → 168 |
-| Réglette, estimée, (boîtier) | mobilier | 581.213 → 637.213 | 280.5 → 284 | 170 → 179 |
-| Réglette, estimée, (tube) | mobilier | 587.213 → 631.213 | 256.8 → 300.8 | 152.5 → 196.5 |
-| Réglette, estimée, (embout) | mobilier | 581.013 → 588.413 | 275.1 → 282.5 | 170.8 → 178.2 |
-| Réglette, estimée, (embout) | mobilier | 630.013 → 637.413 | 275.1 → 282.5 | 170.8 → 178.2 |
 | Plan du lavabo (98 × 55, plaque de 56 à 79,5) | mobilier | 559.213 → 657.213 | 229 → 284 | 56 → 79.5 |
 | Vasque (rebord, 56 × 44,4) | mobilier | 572.213 → 628.213 | 234.3 → 278.7 | 79.5 → 80.5 |
 | Vasque (cuve, profondeur 15,2) | cuve | 575.713 → 624.713 | 237.8 → 275.2 | 64.3 → 79.5 |
@@ -81,6 +80,10 @@ Emprise en plan et hauteurs, dans le repère de l'appartement.
 | Robinet lavabo, estimé (tête) | mobilier | 597.913 → 602.513 | 273.8 → 278.4 | 87.4 → 92 |
 | Siphon lavabo (20 cm) | mobilier | 595.113 → 603.113 | 252.5 → 260.5 | 44.3 → 64.3 |
 | Radiateur SDB | mobilier | 607.213 → 657.213 | 127 → 133 | 50 → 170 |
+| Applique LED 50 cm noir mat (socle mural, estimé) | mobilier | 605.213 → 613.213 | 282.5 → 284 | 169.5 → 173.9 |
+| Applique LED 50 cm noir mat (bras, estimé) | mobilier | 607.213 → 611.213 | 274.8 → 282.5 | 172.4 → 173.9 |
+| Applique LED 50 cm noir mat (profilé alu, 50 × 4,4) | mobilier | 584.213 → 634.213 | 272.8 → 274.8 | 169.7 → 173.9 |
+| Applique LED 50 cm noir mat (diffuseur LED) | mobilier | 584.713 → 633.713 | 273 → 274.6 | 169.5 → 169.7 |
 | Grande étagère, bas à 180,5 (101 au-dessus du plan) | mobilier | 559.213 → 657.213 | 254 → 284 | 180.5 → 183 |
 | Grande étagère, 2e tablette (estimée) | mobilier | 559.213 → 657.213 | 254 → 284 | 220 → 222.5 |
 | Grande étagère, dessus (estimé) | mobilier | 559.213 → 657.213 | 254 → 284 | 257.5 → 260 |

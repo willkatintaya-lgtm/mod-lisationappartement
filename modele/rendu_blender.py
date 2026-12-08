@@ -185,7 +185,7 @@ def materiau(o):
         return texture("faïence fond", "carrelage.png", 0.15, 0.12, "yz") if "fond" in n else texture("faïence côté", "carrelage.png", 0.15, 0.12, "xz")
     if n.startswith("Miroir"):
         return principe("miroir", "#f2f4f4", 0.02, 1.0)
-    if n in ("Réglette (tube)", "Suspension (ampoule)"):
+    if n in ("Réglette (tube)", "Suspension (ampoule)") or n.endswith("(diffuseur LED)"):
         return MATS.setdefault("lampe allumée", lumineux("lampe allumée", "#ffe9bf", 9))
     if "ampoule" in n:
         return principe("ampoule éteinte", "#f4f1e6", 0.15)
@@ -494,6 +494,7 @@ def lampe(nom, pos, watts, couleur="#ffd9a8", rayon=0.04):
     ob = bpy.data.objects.new(nom, la)
     ob.location = (pos[0] / 100, pos[1] / 100, pos[2] / 100)
     bpy.context.scene.collection.objects.link(ob)
+    return ob
 
 
 def construire():
@@ -584,6 +585,11 @@ def decor_zone():
             c = o["forme"]["c"]
             for dx in (-14, 0, 14):
                 lampe("Réglette", (c[0] + dx, c[1] - 6, c[2]), 6, "#fff0d6", 0.05)
+        elif o["nom"].endswith("(diffuseur LED)"):   # applique LED à diffuseur plat (zone lavabo)
+            xs, ys = [p[0] for p in o["poly"]], [p[1] for p in o["poly"]]
+            for f in (0.2, 0.5, 0.8):
+                ob = lampe("Applique LED", (min(xs) + f * (max(xs) - min(xs)), sum(ys) / len(ys), o["z0"] - 1.5), 5, "#fff6ea", 0.05)
+                ob.visible_camera = ob.visible_glossy = False   # seul le diffuseur se voit, pas les points de lumière
 
 
 # ---------------------------------------------------------------- vues et rendu
