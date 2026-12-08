@@ -205,7 +205,7 @@ def injecter(html):
 # Option B : radiateur Bestherm Lara 1000 W blanc, connecté, inertie sèche, façade acier (Leroy Merlin réf. 95511353).
 #   Fiche Leroy Merlin : « Dimension (LxHxP): 50 x60 x12 cm », 7,3 kg. Absent du site Bestherm : pas de notice trouvée.
 #   Dégagements repris de la notice Thomson/Bestherm Milla (même fabricant) : 250 mm du sol, 250 mm de chaque côté.
-#   Façade plate, fente basse et support : estimés.
+#   Arêtes arrondies, caisson, grilles, commande sur le dessus et support : estimés (pas de photo lisible).
 FLOBAIN = {"L": 50, "H": 140, "P": 8.6, "bas": 20, "collecteur": 4, "tube": 2.5, "boitier": (13, 8, 5.6)}
 FLOBAIN_TUBES = [127, 173, 218, 263, 395, 440, 485, 528, 572, 615, 745, 790, 832, 875, 918, 960, 1003, 1045]   # px, photo
 FLOBAIN_PX = (95, 1160)        # haut et bas du montant droit sur la photo
@@ -246,16 +246,49 @@ def flobain(x0, y_mur):
     return s
 
 
+def _arrondi_avant(x0, x1, y0, y1, r, n=6):
+    """Contour en plan d'un panneau dont les deux arêtes verticales avant (côté y1) sont arrondies de rayon r."""
+    import math
+    pts = [[x0, y0], [x1, y0]]
+    for cx, a0 in ((x1 - r, 0), (x0 + r, 90)):
+        for i in range(n + 1):
+            a = math.radians(a0 + 90 * i / n)
+            pts.append([cx + r * math.cos(a), y1 - r + r * math.sin(a)])
+    return pts
+
+
 def lara(x0, y_mur):
-    """Radiateur contre le mur y = y_mur (petit mur à droite de la porte), de x0 à x0 + 50 ; profondeur vers +y."""
-    M, B, nom = LARA, "#f6f6f4", "Radiateur Lara 1000 W"
+    """Radiateur à inertie contre le mur y = y_mur (petit mur à droite de la porte), de x0 à x0 + 50 ; profondeur vers +y.
+
+    Seuls L × H × P et la façade acier blanche viennent de la fiche. Le reste suit les radiateurs à inertie habituels
+    (estimé) : façade à arêtes arrondies, caisson en retrait, grille de sortie d'air en haut et d'entrée en bas,
+    commande sur le dessus à droite, écart au mur avec le support.
+    """
+    M, B, G, nom = LARA, "#f6f6f4", "#3c3f42", "Radiateur Lara 1000 W"
     x1, z0, z1 = x0 + M["L"], M["bas"], M["bas"] + M["H"]
-    yf = y_mur + M["P"]
-    return [
-        _boite(nom + " (façade acier)", x0, yf - M["corps"], x1, yf, z0, z1, B),
-        _boite(nom + " (support mural, estimé)", x0 + 6, y_mur, x1 - 6, yf - M["corps"], z0 + 8, z1 - 8, "#c9cbcb"),
-        _boite(nom + " (fente basse, estimée)", x0 + 4, yf, x1 - 4, yf + 0.1, z0 + 2.5, z0 + 3.1, "#bfc1c1"),
+    yf, ep = y_mur + M["P"], 1.6                  # face avant, épaisseur de la façade
+    yc0, yc1 = y_mur + 2.5, yf - ep               # caisson : de 2,5 cm du mur (support) à l'arrière de la façade
+    s = [
+        dict(_boite(nom + " (façade acier)", 0, 0, 0, 0, z0, z1, B), poly=_arrondi_avant(x0, x1, yc1, yf, 1.2)),
+        _boite(nom + " (caisson)", x0 + 0.8, yc0, x1 - 0.8, yc1, z0 + 0.8, z1 - 0.8, "#eeeeec"),
+        _boite(nom + " (support mural, estimé)", x0 + 6, y_mur, x1 - 6, yc0, z0 + 8, z1 - 8, "#c9cbcb"),
+        _boite(nom + " (boîtier de commande, estimé)", x1 - 11, yc0 + 1, x1 - 0.8, yc1, z1 - 0.8, z1 - 0.2, "#e2e3e3"),
+        _boite(nom + " (écran, estimé)", x1 - 9, yc1 - 4, x1 - 4, yc1 - 1.5, z1 - 0.2, z1 - 0.15, "#4a6d80"),
+        _boite(nom + " (voyant)", x0 + 3, yf, x0 + 3.6, yf + 0.05, z1 - 4, z1 - 3.4, "#6fb38a"),
     ]
+    # Grilles : fentes sombres sur le dessus (sortie d'air) et le dessous (entrée), entre les bords de la façade
+    pas, xg0, xg1 = 2.4, x0 + 3, x1 - 13
+    k = 0
+    while xg0 + k * pas + 1.2 <= xg1:
+        xa = xg0 + k * pas
+        s.append(_boite(nom + " (grille haute)", xa, yc0 + 1.5, xa + 1.2, yc1 - 0.5, z1 - 0.8, z1 - 0.75, G))
+        k += 1
+    k = 0
+    while x0 + 3 + k * pas + 1.2 <= x1 - 3:
+        xa = x0 + 3 + k * pas
+        s.append(_boite(nom + " (grille basse)", xa, yc0 + 1.5, xa + 1.2, yc1 - 0.5, z0 + 0.75, z0 + 0.8, G))
+        k += 1
+    return s
 
 
 def chauffage(Z):

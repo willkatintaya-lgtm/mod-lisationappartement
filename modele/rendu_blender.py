@@ -36,6 +36,10 @@ if ZONE:
 SORTIES = BASE / "rendus"
 TEX = RACINE / "sorties" / "rendus" / "textures"
 D = json.loads((BASE / "scene.json").read_text())
+# Zone à options de chauffage (zone lavabo) : --chauffage B pose l'option B à la place de celle de la scène, pour les images
+CHAUFFAGE = sys.argv[sys.argv.index("--chauffage") + 1] if "--chauffage" in sys.argv else None
+if CHAUFFAGE:
+    D["solides"] = [o for o in D["solides"] if not o.get("chauffage")] + D["zone"]["chauffage"][CHAUFFAGE]["solides"]
 H = D["H"]
 ESSAI = "--essai" in sys.argv
 EXPORT_SEUL = "--export" in sys.argv   # ne refait que les fichiers 3D (.blend et .glb), sans calculer d'image
@@ -43,7 +47,7 @@ CUISSON = "--cuisson" in sys.argv       # calcule l'éclairage une fois pour tou
 OPTION = sys.argv[sys.argv.index("--option") + 1] if "--option" in sys.argv else None
 PORTES_OUVERTES = "--portes-ouvertes" in sys.argv   # portes au choix ouvertes, pour les images (les fichiers 3D gardent les portes fermées)
 PORTES = sys.argv[sys.argv.index("--portes") + 1] if "--portes" in sys.argv else None   # battante, pliante ou sans : remplace le type retenu, pour les images
-CHOIX = [a for i, a in enumerate(sys.argv[1:], 1) if not a.startswith("--") and sys.argv[i - 1] not in ("--variante", "--option", "--portes", "--zone")]
+CHOIX = [a for i, a in enumerate(sys.argv[1:], 1) if not a.startswith("--") and sys.argv[i - 1] not in ("--variante", "--option", "--portes", "--zone", "--chauffage")]
 _UNITES = D.get("agencement") or []
 _OPT = next((u for u in _UNITES if u["cle"] == OPTION), None)
 if OPTION and not _OPT:
@@ -977,10 +981,10 @@ def main():
             moy = np.asarray(Image.open(SORTIES / "_essai.png").convert("L"), dtype=float).mean() / 255
             sc.view_settings.exposure += max(-3, min(3, math.log2(0.52 / max(moy, 0.02)) * 0.85))
         t = time.time()
-        rendre(nom, *((540, 720, 48) if ESSAI else (720, 960, 110)), SORTIES / f"{nom}{SUF}{'_' + PORTES if PORTES else ''}{'_ouvertes' if PORTES_OUVERTES else ''}.png")
+        rendre(nom, *((540, 720, 48) if ESSAI else (720, 960, 110)), SORTIES / f"{nom}{SUF}{'_' + PORTES if PORTES else ''}{'_ouvertes' if PORTES_OUVERTES else ''}{'_option_' + CHAUFFAGE if CHAUFFAGE else ''}.png")
         print(f"{nom} : exposition {sc.view_settings.exposure:+.2f}, rendu en {time.time() - t:.0f} s", flush=True)
     (SORTIES / "_essai.png").unlink(missing_ok=True)
-    if PORTES_OUVERTES or PORTES:
+    if PORTES_OUVERTES or PORTES or CHAUFFAGE:
         return
     preparer_ouverture()
     bpy.ops.wm.save_as_mainfile(filepath=str(BASE / f"{NOM_3D}{SUF}.blend"))
