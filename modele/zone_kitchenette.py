@@ -217,6 +217,23 @@ def couper_cloison(Z, trous):
         morceau(PL_Y0, PL_Y1, z0, z1, masque)
 
 
+DETAIL = "references/mur_kitchenette_capot_pliant.html"
+
+
+def avec_detail(page):
+    """Insère la page détaillée du capot pliant (mécanisme animé, matériel, règles) au-dessus des fiches."""
+    bloc = f"""<section class="cadre" style="display:flex;flex-direction:column">
+    <div class="barre" style="justify-content:space-between"><h2 style="margin:0">Mur de la kitchenette : le capot pliant, en détail</h2>
+      <a href="{DETAIL}" target="_blank" rel="noopener">Ouvrir en grand</a></div>
+    <p class="sous" style="padding:8px 12px 0">La page de travail complète : mécanisme animé, variantes, matériel, règles du four. La maquette 3D au-dessus n'en montre que les volumes, pour les situer dans la zone.</p>
+    <iframe src="{DETAIL}" title="Mur de la kitchenette, capot pliant" loading="lazy" style="width:100%;height:min(88vh,980px);border:0;display:block"></iframe>
+  </section>
+  """
+    cle = '<section class="fiches">'
+    assert page.count(cle) == 1
+    return page.replace(cle, bloc + cle)
+
+
 def main():
     subprocess.run([sys.executable, str(zones.ICI / "zones.py"), "--variante", "v2", "kitchenette"], check=True, stdout=subprocess.DEVNULL)
     f = DOSSIER / "scene.json"
@@ -297,8 +314,8 @@ def main():
         niche_h=NICHE_H, arriere=DEGAGE["arriere"], dessus=DEGAGE["dessus"], table=dict(x0=361, y0=90, y1=154, z0=87, z1=142)))
     Z["zone"]["ag_notes"].append('<a href="fiches/four_encastre.png" target="_blank" rel="noopener">Fiche cotée de l\'encastrement (vue du mur, coupe en plan, coupe de côté)</a>')
     f.write_text(json.dumps(Z, ensure_ascii=False))
-    (DOSSIER / "index.html").write_text(zones.page(Z, True))
-    (DOSSIER / "page.html").write_text(zones.page(Z, False))
+    (DOSSIER / "index.html").write_text(avec_detail(zones.page(Z, True)))
+    (DOSSIER / "page.html").write_text(avec_detail(zones.page(Z, False)))
     print(f"Colonne {LARG:g} × {PROF:g}, y {Y0:g} → {Y1:g} ; niche {NICHE_H:g} ; reste vers la porte {passage:g}")
 
 
