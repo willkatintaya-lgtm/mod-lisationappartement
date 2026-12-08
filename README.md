@@ -220,13 +220,32 @@ La page de `v2` se présente comme un logiciel (`interface: pro` dans la clé `p
 avec une barre d'outils fine (vues, mesure, coupe des murs) et un tiroir « Composition » (choix encore ouverts, validation,
 ajout de meubles).
 
-- **Les actions sont sur les objets.** Un clic (ou un double-clic) sur un objet ouvre son menu, posé à côté de lui : modes de
-  l'armoire-lit et position sur le rail, hauteur, rallonges et orientation de la table Levante, abattant du bureau, capot du
-  four et table de la kitchenette, portes, porte de douche, chauffage à choisir, meuble télé. On glisse un meuble pour le déplacer.
-- **Dans la visite à pied**, l'objet visé affiche ses actions et leurs touches : `E` pour l'action principale, `1` à `9` pour
-  les autres, `F` pour ouvrir le menu à la souris. Seuls les murs arrêtent le marcheur : on traverse les meubles et les portes
-  fermées, pour pouvoir aller partout.
-- Le code est dans `modele/vue3d_modele.html`, section « interface logiciel » (`cibleSous`, `actionsDe`, `ouvrirCtx`, `majHud`).
+- **Une étiquette sobre sur l'objet survolé ou visé** : son nom, puis « Manipuler » (double-clic ou touche `O`) et
+  « Plus d'informations » (touche `I`). Les portes et la porte de douche n'ont pas de panneau : le double-clic ou `O` les ouvre
+  et les ferme directement ; le chauffage de la salle de bain propose « Changer ».
+- **Manipuler** ouvre un panneau d'actions en toutes lettres, avec leurs chiffres (`1` à `9`) : pour l'armoire-lit, « Ranger le
+  canapé », « Déplier le canapé », « Déplier le lit », et « Déplacer le lit sur le rail » qui ouvre un second panneau (10 cm à
+  gauche, 10 cm à droite) ; pour la table basse, hauteurs et rallonges ; le meuble du four et la table de la kitchenette sont
+  deux objets distincts.
+- **Plus d'informations** ouvre une fenêtre en portrait qui bloque la maquette jusqu'à « Fermer ». Elle est vide pour l'instant.
+- **Dans la visite à pied**, seuls les murs arrêtent le marcheur : on traverse les meubles et les portes fermées. La mesure
+  n'y est pas proposée ; les flèches sont petites, en bas à gauche. Aucun message d'explication ne s'affiche en bas d'écran.
+- **La coupe des murs ne coupe que les murs** : le mobilier reste entier.
+- **L'éclairage calculé par Blender n'est pas chargé** (`lumiere_calculee` dans `page.sans`) tant qu'il date d'avant les
+  couleurs du projet ; retirer ce mot de la liste après un nouveau calcul.
+- Le code est dans `modele/vue3d_modele.html`, section « interface logiciel » (`cibleSous`, `ficheDe`, `etiquetteDe`,
+  `ouvrirManip`, `ouvrirInfo`, `majHud`).
+
+### Couleurs du projet
+
+La variante porte une `palette` (bois clair du cadre de l'armoire-lit, bois foncé, blanc, poignées) et un `habillage` : des
+règles « nom de pièce → couleur » appliquées après l'intégration des zones, et une liste de pièces à retirer (les trous
+d'aération du meuble du four). Tous les rangements, les portes, le plan du lavabo, le bureau, le meuble télé et les placards
+de la kitchenette sont en bois clair ; le panneau au-dessus de la kitchenette et le panneau derrière le four sont blancs ; la
+table de la kitchenette est en bois foncé. `poignees: barres` pose des barres verticales sur les placards de la kitchenette,
+`radiateur_piece: lara` remplace le convecteur de la pièce principale par le radiateur à inertie de la salle de bain,
+`entree_long_niche: 0` remplace la niche du rangement du mur long par une porte (la niche du rangement à clés reste).
+Les rendus Blender et l'éclairage calculé de la visite n'ont pas été refaits depuis : ils montrent encore les anciennes couleurs.
 
 ## Sols, lavabo, toilettes (variante `v2`)
 

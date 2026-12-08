@@ -35,7 +35,9 @@ function glbVersJson(glb) {
     // copie de la page avec un point d'accès à ses objets (rien d'autre n'est modifié)
     const ancre = 'window.__k={', src = fs.readFileSync(f, 'utf8');
     if (src.split(ancre).length !== 2) throw new Error('Point d’ancrage introuvable dans la page de la kitchenette');
-    r.end(src.replace(ancre, 'window.__m={G,RD,CAPS,poseCaps,pose,set s(v){s=v},set goal(v){goal=v}};' + ancre));
+    // sans les trous d'aération des joues du meuble du four (retirés à la demande du propriétaire)
+    if (src.split('vents:true').length !== 2) throw new Error('Option des trous d’aération introuvable dans la page de la kitchenette');
+    r.end(src.replace('vents:true', 'vents:false').replace(ancre, 'window.__m={G,RD,CAPS,poseCaps,pose,set s(v){s=v},set goal(v){goal=v}};' + ancre));
   }).listen(0);
   const nav = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
   const pg = await nav.newPage({ viewport: { width: 1200, height: 900 } });
@@ -68,7 +70,15 @@ function glbVersJson(glb) {
     const table = piste(t => { m.s = m.goal = 1 - t; pose(); }, 31);
     m.s = m.goal = 1; pose(); racine.updateMatrixWorld(true);
     // export : une copie sans les données internes de la page ; tout est exporté, la visibilité est rétablie par la maquette
-    const copie = racine.clone(true); copie.traverse(o => { o.userData = {}; });
+    // rôle de chaque pièce, pour les couleurs et le pointage dans la maquette : la table (tout ce qui tourne avec elle), le panneau mural, le reste (meuble du four)
+    const roles = {}, sousTable = new Set();
+    for (const nom in table.noeuds) { const o = racine.getObjectByName(nom); if (o) o.traverse(c => sousTable.add(c.name)); }
+    racine.traverse(o => {
+      if (!o.isMesh) return;
+      boite.setFromObject(o); const t = boite.getSize(new THREE.Vector3());
+      roles[o.name] = sousTable.has(o.name) ? 'table' : (t.z < 2.6 && t.x > 60 && t.y > 100) ? 'panneau' : (boite.max.y < 92 && boite.min.y > 60) ? 'table' : 'four';
+    });
+    const copie = racine.clone(true); copie.traverse(o => { o.userData = roles[o.name] ? { role: roles[o.name] } : {}; });
     const caches = []; racine.traverse(o => { if (!o.visible) caches.push(o.name); });
     copie.traverse(o => { o.visible = true; });
     const ab = await new Promise((ok, ko) => new THREE.GLTFExporter().parse(copie, ok, ko, { binary: true, onlyVisible: false }));

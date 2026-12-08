@@ -180,17 +180,17 @@ def injecter(html):
     # Réglages de page : la coupe ne touche que les murs (le plan, l'étagère et le mobilier restent entiers),
     # case « Miroir et étagère », matériau transparent
     html = r('    o.cat === "vitre"', '    o.cat === "transparent" ? new THREE.MeshLambertMaterial({ color: o.couleur, transparent: true, opacity: 0.25, depthWrite: false }) :\n    o.cat === "vitre"')
-    html = r('      if (o.z0 >= coupe) continue;\n      const m = new THREE.Mesh(prisme(etirer(u, o.poly), o.z0, Math.min(o.z1, coupe)), materiau(o));',
+    html = r('      if (!PRO && o.z0 >= coupe) continue;\n      const m = new THREE.Mesh(prisme(etirer(u, o.poly), o.z0, PRO ? o.z1 : Math.min(o.z1, coupe)), materiau(o));',
              '      const m = new THREE.Mesh(prisme(etirer(u, o.poly), o.z0, o.z1), materiau(o));')
     html = r('const coupe = +$("coupe").value, avecEquip = $("equipements").checked;',
              'const coupe = +$("coupe").value, avecEquip = $("equipements").checked, avecHauts = !$("hauts") || $("hauts").checked;')
-    html = r('    if (!sol && o.z0 >= coupe) continue;\n',
-             '    const coupeO = ["mur", "porte", "vitre"].includes(o.cat) ? coupe : Infinity;   // la coupe ne touche que les murs\n'
+    html = r('    const coupeO = !PRO || ["mur", "porte", "vitre", "menuiserie"].includes(o.cat) ? coupe : Infinity;',
+             '    const coupeO = ["mur", "porte", "vitre"].includes(o.cat) ? coupe : Infinity;')   # ici, la coupe ne touche jamais que les murs
+    html = r('    if (!sol && o.z0 >= coupeO) continue;\n',
              '    if (!sol && o.z0 >= coupeO) continue;\n'
              '    if (o.cat === "mobilier" && o.z0 >= 95 && !avecHauts) continue;   // miroir, réglette, étagère\n')
-    html = r('const z1 = sol ? o.z1 : Math.min(o.z1, coupe);', 'const z1 = sol ? o.z1 : Math.min(o.z1, coupeO);')
     html = r('$("equipements").onchange = construireFixe;\n', '$("equipements").onchange = construireFixe;\n$("hauts").onchange = construireFixe;\n')
-    html = r('function majCoupeMob() { coupeMob.constant = (interieur ? D.H + 50 : +$("coupe").value) / 100; }',
+    html = r('function majCoupeMob() { coupeMob.constant = (interieur || PRO ? D.H + 50 : +$("coupe").value) / 100; }',
              'function majCoupeMob() { coupeMob.constant = (D.H + 50) / 100; }   // le mobilier n\'est plus coupé avec les murs')
     html = r("\n// =================================================================== démarrage\n",
              "\n" + (lire("options.js") + "\n" + lire("chauffage.js")).replace("</script", "<\\/script") + "\n// =================================================================== démarrage\n")

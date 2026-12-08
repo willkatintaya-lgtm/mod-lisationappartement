@@ -199,7 +199,7 @@ def rangement_haut():
     add("Joue côté bouche", rect(x0 + 1.9, y1 - EP, x1 - 0.8, y1), HAUT_Z0, HAUT_Z1)
     add("Joue côté placard", rect(x0 + 1.9, y0, x1 - 0.8, y0 + EP), HAUT_Z0, HAUT_Z1)
     add("Porte (relevable)", rect(x0, y0, x0 + 1.9, y1), HAUT_Z0, HAUT_Z1)
-    add("Porte (poignée)", rect(x0 - 1.6, y0 + 10, x0, y1 - 10), HAUT_Z0 + 2, HAUT_Z0 + 3.5, POIGNEE)
+    add("Porte (poignée)", rect(x0 - 1.6, y1 - 7.2, x0, y1 - 6), HAUT_Z0 + 3, HAUT_Z0 + 15, POIGNEE)   # barre verticale, comme les rangements du projet
     return b
 
 

@@ -75,9 +75,10 @@ Emprise en plan et hauteurs, dans le repère de l'appartement.
 | Robinet évier (levier) | mobilier | 417.308 → 425.808 | 243.278 → 251.778 | 99.066 → 107.566 |
 | Étagère haute | mobilier | 400 → 435 | 165.5 → 284 | 151 → 211.5 |
 | Meuble haut (jonction des deux portes) | mobilier | 399.7 → 400 | 224.45 → 225.05 | 152 → 210.5 |
-| Bouton rond (meuble haut, porte gauche) | mobilier | 396.9 → 400.9 | 227.75 → 231.75 | 155 → 159 |
-| Bouton rond (meuble haut, porte droite) | mobilier | 396.9 → 400.9 | 217.75 → 221.75 | 155 → 159 |
-| Bouton rond (meuble sous évier) | mobilier | 374.9 → 378.9 | 229.75 → 233.75 | 60 → 64 |
+| Poignée barre (meuble haut, porte gauche) | mobilier | 398.4 → 400 | 229.15 → 230.35 | 155 → 167 |
+| Poignée barre (meuble haut, porte droite) | mobilier | 398.4 → 400 | 219.15 → 220.35 | 155 → 167 |
+| Poignée barre (meuble sous évier) | mobilier | 376.4 → 378 | 231.15 → 232.35 | 60 → 72 |
+| Poignée barre (réfrigérateur) | mobilier | 376.4 → 378 | 217.15 → 218.35 | 60 → 72 |
 | Panneau orange (fond) | mobilier | 434.2 → 435 | 165.5 → 284 | 211.5 → 260 |
 | Panneau orange (côté placard) | mobilier | 375 → 435 | 165.5 → 166.3 | 211.5 → 260 |
 | Panneau orange (côté mur) | mobilier | 375 → 435 | 283.2 → 284 | 211.5 → 260 |

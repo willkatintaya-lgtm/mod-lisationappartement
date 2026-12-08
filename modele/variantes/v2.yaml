@@ -6,6 +6,23 @@
 titre: "Maquette, entrée ouverte"
 sans_vantail: ["Porte pièce principale", "Porte SDB"]   # l'ouverture reste, le vantail est déposé
 mobilier_sans: ["rangement", "bureau2"]                 # meubles de la page « Lit-canapé hybride » retirés (bureau2 : la table de cuisine rabattable, remplacée par la table de la kitchenette)
+# Couleurs du projet (8 décembre 2026) : tous les rangements et meubles dans le bois clair de l'armoire-lit
+# (bois : teinte moyenne de sa façade en chêne, fond #cdb08a assombri par le fil).
+palette: {bois: "#b08d62", bois_fonce: "#8a5f3c", blanc: "#f3f0e9", niche: "#a17f57", socle: "#8f7350", poignee: "#3f3a33"}
+poignees: barres            # kitchenette : barres verticales à la place des boutons ronds
+radiateur_piece: lara       # pièce principale : le radiateur à inertie de la salle de bain (option B) à la place du convecteur
+habillage:
+  retirer: ["^Trou d'aération"]                        # meuble du four : plus de trous dans les joues
+  couleurs:
+    - ["^Panneau orange", blanc]                       # au-dessus de la kitchenette : blanc
+    - ["^(Étagère haute|Meuble sous évier|Réfrigérateur \\(sous la plaque\\))", bois]   # placards de la kitchenette
+    - ["^(Fond|Dessous|Dessus|Joue côté (bouche|placard)|Porte \\(relevable\\))$", bois]   # rangement au-dessus du meuble haut
+    - ["^(Porte \\(poignée\\)$|Poignée barre)", poignee]
+    - ["^(Plan de 4 cm|Chant rapporté|Tiroir \\d$|Grande étagère)", bois]               # lavabo : plan, chant, façades de tiroir, étagère
+    - ["^(Portes du placard|Porte battante de)", bois]  # portes intérieures (la porte d'entrée ne change pas)
+    - ["^(Panneau mural|Tasseau du panneau)", blanc]   # cache derrière le four et la table
+    - ["^(Tablette du four|Joue (gauche|droite)|Bande fixe|Capot)", bois]                 # meuble du four
+    - ["^(Table repliée|Table ouverte|Plaid)", bois_fonce]                                # table de la kitchenette : marron
 sols: calepinage   # sols finis : parquet (pièce principale, entrée) et carrelage (salle de bain) d'après sols/source/calepinage_studio.json (modele/sols.py)
 page:   # la page de la variante, une fois les choix validés (8 décembre 2026)
   fige: [rangements, portes]   # validé : posé tel quel, plus de réglage dans la page (rangements à leur profondeur et dans l'option retenues, portes battantes)
@@ -15,7 +32,8 @@ page:   # la page de la variante, une fois les choix validés (8 décembre 2026)
   reference: 2
   recalage: {tele: -2, bureau: -18, table: [-46, 6]}
   avec: [mobilier_anime, capot_anime]   # capot du four et sa table rejoués d'après la page de la kitchenette (modele/mecanisme_capot.js) ; armoire-lit, canapé et bureau animés par le calcul de la page « Lit-canapé hybride » (modele/moteur_mobilier.js)
-  sans: [lit_plafond, variantes, fiches, ecarts, cotes, zones_liste]   # blocs retirés de la page (les fiches et les cotes restent dans le dépôt)
+  # lumiere_calculee : l'éclairage Blender de la visite date d'avant les couleurs du projet ; à retirer de cette liste quand il sera recalculé
+  sans: [lit_plafond, variantes, fiches, ecarts, cotes, zones_liste, lumiere_calculee]   # blocs retirés de la page (les fiches et les cotes restent dans le dépôt)
 zones:   # zones isolées travaillées à part (modele/zones.py) : leurs choix sont reportés dans la maquette (modele/integrer_zones.py).
   # page : la page publiée de la zone ; ouvert : ce qui n'est pas encore tranché ou reste à mesurer. L'ordre compte : là où deux
   # zones se touchent (la cloison entre la douche et le lavabo), c'est la dernière qui a le dernier mot.
@@ -63,6 +81,7 @@ agencement:   # mêmes colonnes que parametres.yaml : [valeur, origine, note] ; 
   entree_long_retrait: [2, projet, "Rangement du mur long : jeu avec la cloison de la pièce principale"]
   entree_long_marge_porte: [4, projet, "Rangement du mur long : il s'arrête à cette distance de la porte d'entrée ouverte à 90°"]
   entree_long_avance: [20, projet, "Rangement du mur long, version raccourcie : il avance de 20 cm vers la pièce principale, devant le placard ; il s'arrête à 40 cm de la porte, le passage en biais reste de 72 cm"]
+  entree_long_niche: [0, projet, "Rangement du mur long : plus de niche vide-poche (remplacée par une porte) ; celle du rangement à clés reste"]
   entree_long_profondeur: [18, projet, "Rangement du mur long : profondeur (réglable dans la page, de 10 à 40)"]
   entree_sdb_retrait: [2, projet, "Rangement du mur de la salle de bain : jeu avant l'ouverture de la salle de bain"]
   entree_sdb_profondeur: [31, projet, "Rangement du mur de la salle de bain : profondeur ; 31 = à fleur de la façade du placard (réglable de 10 à 40)"]

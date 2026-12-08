@@ -148,7 +148,34 @@
   #ctx .ctx-label { font-size: 11px; letter-spacing: .06em; text-transform: uppercase; color: var(--encre-2); }
   #ctx .ctx-boutons { display: flex; flex-wrap: wrap; gap: 4px; }
   #ctx .ctx-boutons button { flex: 1 1 auto; }
-  #hud { position: absolute; left: 50%; top: calc(50% + 26px); transform: translateX(-50%); background: rgba(20, 24, 28, .86); color: #ffffff; padding: 8px 12px; border-radius: 8px; font-size: 13px; pointer-events: none; display: flex; flex-direction: column; gap: 5px; width: max-content; max-width: min(560px, 92%); z-index: 6; }
+  #etiq { position: absolute; z-index: 35; background: rgba(20, 24, 28, .9); color: #ffffff; padding: 8px 12px; border-radius: 8px; font-size: 13px; display: flex; flex-direction: column; gap: 5px; width: max-content; max-width: min(320px, 92%); pointer-events: none; }
+  #etiq.epingle { pointer-events: auto; }
+  #etiq b { font-weight: 600; font-size: 14px; }
+  #etiq .ligne-etiq { display: flex; align-items: center; color: #dfe5ea; background: none; border: 0; padding: 2px 0; font: 400 13px var(--sans); text-align: left; }
+  #etiq button.ligne-etiq { cursor: pointer; padding: 5px 8px; margin: 0 -8px; border-radius: 5px; }
+  #etiq button.ligne-etiq:hover { background: rgba(255, 255, 255, .14); }
+  #etiq kbd, #manip kbd { font: 500 11px var(--mono); border: 1px solid currentColor; border-radius: 3px; padding: 0 5px; opacity: .8; }
+  #etiq kbd { margin-left: auto; padding-left: 5px; margin-inline-start: 14px; }
+  #etiq .i-rond { display: inline-block; width: 15px; height: 15px; line-height: 14px; text-align: center; border: 1.4px solid currentColor; border-radius: 50%; font: 600 10px var(--mono); margin-right: 6px; }
+  #manip { position: absolute; z-index: 40; min-width: 220px; max-width: min(300px, calc(100% - 16px)); background: rgba(20, 24, 28, .94); color: #ffffff; border-radius: 8px; box-shadow: 0 10px 30px rgba(0, 0, 0, .35); padding: 10px; display: flex; flex-direction: column; gap: 4px; }
+  #manip h4 { margin: 0 0 4px; font-size: 14px; font-weight: 600; display: flex; justify-content: space-between; gap: 12px; align-items: center; }
+  #manip button { background: rgba(255, 255, 255, .08); color: #ffffff; border-color: rgba(255, 255, 255, .22); text-align: left; padding: 7px 10px; }
+  #manip h4 button { padding: 3px 9px; font-weight: 400; }
+  #manip button[aria-pressed="true"] { background: #ffffff; color: #14181c; border-color: #ffffff; }
+  #manip kbd { margin-right: 9px; }
+  #info-voile { position: absolute; inset: 0; z-index: 60; background: rgba(10, 12, 14, .55); display: flex; align-items: center; justify-content: center; animation: voile .18s ease; }
+  #info { width: min(360px, 86%); height: min(560px, 86%); background: var(--papier); color: var(--encre); border-radius: 10px; box-shadow: 0 24px 60px rgba(0, 0, 0, .45); padding: 18px; display: flex; flex-direction: column; gap: 12px; animation: panneau .28s cubic-bezier(.2, .8, .2, 1); }
+  #info h4 { margin: 0; font-size: 17px; font-weight: 600; padding-bottom: 10px; border-bottom: 1px solid var(--trait); }
+  #info .info-corps { flex: 1 1 auto; overflow-y: auto; font-size: 14px; }
+  #info button { align-self: flex-end; }
+  @keyframes voile { from { opacity: 0; } }
+  @keyframes panneau { from { opacity: 0; transform: translateY(26px) scale(.94); } }
+  @media (prefers-reduced-motion: reduce) { #info, #info-voile { animation: none; } }
+  #pro-msg { position: absolute; left: 50%; top: 12px; transform: translateX(-50%); z-index: 20; background: rgba(20, 24, 28, .86); color: #ffffff; padding: 6px 12px; border-radius: 6px; font-size: 13px; pointer-events: none; max-width: 92%; }
+  body.pro .pied { display: none; }
+  body.pro #manette { grid-template-columns: repeat(3, 26px); gap: 3px; left: 8px; bottom: 8px; opacity: .75; }
+  body.pro #manette button { height: 26px; font-size: 11px; }
+  #hud { position: absolute; left: 50%; bottom: 54px; transform: translateX(-50%); background: rgba(20, 24, 28, .86); color: #ffffff; padding: 8px 12px; border-radius: 8px; font-size: 13px; pointer-events: none; display: flex; flex-direction: column; gap: 5px; width: max-content; max-width: min(560px, 92%); z-index: 6; }
   #hud b { font-weight: 600; }
   #hud .touches { display: flex; flex-wrap: wrap; gap: 4px 14px; color: #d7dde2; }
   #hud kbd { font: 500 11px var(--mono); border: 1px solid rgba(255, 255, 255, .6); border-radius: 3px; padding: 0 5px; margin-right: 5px; }
@@ -687,7 +714,7 @@ GRZ.forEach((g, i) => { try { const v = localStorage.getItem(CLE_OPT + (i || "")
 const PZ = PORTEZ ? { t: 0, cible: 0, g: new THREE.Group() } : null;
 if (PZ) scene.add(PZ.g);
 function dessinerPorteZone() {
-  const d = PORTEZ, coupe = +$("coupe").value, a = d.max * PZ.t * Math.PI / 180, H = d.charniere;
+  const d = PORTEZ, coupe = PRO ? Infinity : +$("coupe").value, a = d.max * PZ.t * Math.PI / 180, H = d.charniere;
   while (PZ.g.children.length) PZ.g.children.pop().geometry.dispose();
   if (d.z0 >= coupe) return;
   const d1 = [d.u[0] * Math.cos(a) + d.n[0] * d.sens * Math.sin(a), d.u[1] * Math.cos(a) + d.n[1] * d.sens * Math.sin(a)];
@@ -735,7 +762,7 @@ function construireFixe() {
     if (o.volet && PZ) continue;                      // volets de la porte de douche : voir dessinerPorteZone
     if (o.option && !OPTZ.includes(o.option)) continue;   // zone à options : seule l'option choisie de chaque groupe est montrée
     if (o.masque_si && AG.some(u => montre(u) && o.masque_si.includes(u.cle))) continue;   // mur découpé par un rangement affiché
-    const coupeO = ["mur", "porte", "vitre"].includes(o.cat) ? coupe : Infinity;   // la coupe ne touche que les murs
+    const coupeO = ["mur", "porte", "vitre"].includes(o.cat) ? coupe : Infinity;   // interface logiciel : la coupe ne touche que les murs
     if (!sol && o.z0 >= coupeO) continue;
     if (o.cat === "mobilier" && o.z0 >= 95 && !avecHauts) continue;   // miroir, réglette, étagère
     if (o.cat === "mobilier" && !avecEquip) continue;
@@ -1545,6 +1572,7 @@ function dessinerListe() {
 }
 function selectionner(id) { selection = id; if (id) selRetenu = null; dessinerMeubles(); }
 const PRO = !Z && (D.page || {}).interface === "pro";   // interface « logiciel » : voir plus bas
+const AIDE_VISITE = "Visite à pied : ZQSD ou flèches pour marcher, clic pour regarder à la souris (Échap pour la libérer). Vise un objet : ses actions s'affichent avec leurs touches. On traverse les meubles et les portes.";
 function selectionnerRetenu(k) { selRetenu = k; selection = null; dessinerMeubles(); }
 function poserRetenus(liste) { retenus = PIECES_ORDRE.filter(k => liste.includes(k)); if (!retenus.includes(selRetenu)) selRetenu = null; majMobilier(); sauver(); }
 $("r-supprimer").onclick = () => { if (selRetenu) poserRetenus(retenus.filter(k => k !== selRetenu)); };
@@ -1940,6 +1968,12 @@ function chargerMeca() {
       if (o.isMesh) { o.castShadow = o.receiveShadow = true; o.userData.nom = "Capot pliant du mini-four et table de la kitchenette"; }
     });
     for (const n of P.caches) if (MECA.noeuds[n]) MECA.noeuds[n].visible = false;
+    if (D.palette) g.scene.traverse(o => {   // couleurs du projet : panneau mural blanc, meuble du four en bois clair, table marron ; le métal ne change pas
+      if (!o.isMesh || !o.userData.role) return;
+      o.userData.nom = o.userData.role === "table" ? "Table de la kitchenette" : o.userData.role === "four" ? "Meuble du four" : "Panneau mural derrière le four et la table";
+      const c = o.material.color, gris = Math.abs(c.r - c.g) < 0.05 && Math.abs(c.g - c.b) < 0.05, teinte = o.userData.role === "panneau" ? D.palette.blanc : o.userData.role === "table" ? D.palette.bois_fonce : D.palette.bois;
+      if (!gris && !o.material.transparent) { o.material = o.material.clone(); o.material.color.set(teinte); o.material.map = null; }
+    });
     MECA.pistes = P.pistes; MECA.g.add(env); MECA.pret = true; poserMeca(); construireAgencement(); montrerCuit();
   })).catch(() => { MECA.charge = false; });
 }
@@ -1990,6 +2024,14 @@ function chargerAnim() {
       n.traverse(o => { o.userData.nom = ANIM_NOM[grp]; o.userData.piece = ANIM_PIECE[grp]; o.userData.groupeAnim = grp; });
       ANIM.noeuds[n.name] = n; if (grp === "table") { ANIM.tableNoeuds = {}; n.children.forEach(c => { ANIM.tableNoeuds[c.name] = c; }); }
     }
+    if (D.palette) for (const k in ANIM.noeuds) if (/^bureau/.test(ANIM.noeuds[k].userData.groupeAnim || "")) ANIM.noeuds[k].traverse(o => {   // bureau : bois clair du projet, quincaillerie inchangée
+      if (!o.isMesh) return; const m = [].concat(o.material)[0];
+      if (!m) return;
+      const x = m.clone(); x.clippingPlanes = [coupeMob];
+      if (x.emissive) x.emissive.set(0); x.transparent = false; x.opacity = 1;   // la page d'origine teinte le bureau en rouge quand un de ses contrôles échoue : pas ici
+      if (!(m.metalness > 0.4)) { x.color.set(D.palette.bois); x.map = null; }
+      o.material = x;
+    });
     gAnim.add(g.scene); ANIM.pret = true; ANIM.sale = true; majMobilier();
   }, undefined, () => { $("mob-etat").textContent = "Le mobilier n'a pas pu être chargé. Recharge la page pour réessayer."; });
 }
@@ -2168,7 +2210,7 @@ function pasVisite(dt) {
 const CUITS = {};   // dossier → { etat: "charge" | "pret" | "echec", scene, mob: [], ag: [] }
 function montrerCuit() {
   const dossier = dossierCuit();
-  if (interieur && !CUITS[dossier] && !Z) chargerVisite(dossier);   // une zone n'a pas d'éclairage calculé
+  if (interieur && !CUITS[dossier] && !Z && !SANS.has("lumiere_calculee")) chargerVisite(dossier);   // une zone n'a pas d'éclairage calculé ; ni une page dont l'éclairage Blender n'est plus à jour
   const jeu = CUITS[dossier], actif = interieur && !!jeu && jeu.etat === "pret" && GRZ.every((g, i) => OPTZ[i] === g.defaut);   // la lumière calculée vaut pour les options par défaut
   for (const [k, j] of Object.entries(CUITS)) if (j.scene) j.scene.visible = actif && k === dossier;
   gFixe.visible = !actif; gPlafond.visible = interieur && !actif;
@@ -2198,7 +2240,7 @@ function chargerVisite(dossier) {
       o.userData.nom = "Appartement";
     });
     jeu.scene = g.scene; jeu.scene.visible = false; scene.add(jeu.scene); jeu.etat = "pret"; montrerCuit();
-    if (interieur) $("selection").textContent = "Éclairage réaliste chargé. ZQSD ou flèches pour marcher, clic pour tourner la tête à la souris, E pour ouvrir une porte.";
+    if (interieur) $("selection").textContent = PRO ? AIDE_VISITE : "Éclairage réaliste chargé. ZQSD ou flèches pour marcher, clic pour tourner la tête à la souris, E pour ouvrir une porte.";
   }, undefined, () => { jeu.etat = "echec"; });
 }
 function regarderDepuis(x, y, versX, versY) { visite.x = x; visite.y = y; visite.cap = Math.atan2(versY - y, versX - x); visite.tete = 0; }
@@ -2221,6 +2263,7 @@ function vueInterieure() {
   const entree = D.pieces.find(p => p.nom === "Entrée");   // on arrive par l'entrée, face à la porte de la pièce principale
   if (Z) regarderDepuis(...Z.visite); else regarderDepuis(entree.label[0] + 45, entree.label[1] + 5, entree.label[0] - 200, entree.label[1] + 5);
   $("viseur").hidden = $("manette").hidden = false;
+  if (PRO) { $("selection").textContent = AIDE_VISITE; return; }
   $("selection").textContent = "Visite à pied : clique dans l'image pour tourner la tête à la souris. ZQSD ou flèches pour marcher, E pour ouvrir une porte" + (PLIANTES.length ? " (ou double-clic sur une porte pliante)" : "") + ", Échap pour libérer la souris.";
 }
 addEventListener("keydown", e => {
@@ -2399,19 +2442,19 @@ toile.addEventListener("pointerup", e => {
   const g = geste; geste = null; if (!g) return;
   if (g.type === "glisse") {
     controle.enabled = true;
-    if (g.bouge) { majMobilier(); sauver(); } else if (PRO) ouvrirCtx({ type: "glisse", u: g.u, nom: g.u.nom }, e.clientX, e.clientY);
+    if (g.bouge) { majMobilier(); sauver(); } else if (PRO) ouvrirCtx({ type: "glisse", u: g.u, nom: g.u.nom, cle: "ag:" + g.u.cle }, e.clientX, e.clientY);
     else $("selection").textContent = "Sélection : " + nomAg(g.u) + ". Glisse-le le long du mur pour le déplacer.";
     return;
   }
   if (g.type === "retenu") {
     controle.enabled = true;
     if (g.glisse) { if (!ANIM.bouge) finAnim(); return; }
-    if (PRO) { ouvrirCtx({ type: g.grp === "table" ? "table" : g.grp.startsWith("bureau") ? "bureau" : "armoire", nom: ANIM_NOM[g.grp] }, e.clientX, e.clientY); return; }
+    if (PRO) { const t = g.grp === "table" ? "table" : g.grp.startsWith("bureau") ? "bureau" : "armoire"; ouvrirCtx({ type: t, cle: t, nom: ANIM_NOM[g.grp] }, e.clientX, e.clientY); return; }
     selectionnerRetenu(g.piece); $("selection").textContent = "Sélection : " + PIECES[g.piece].nom + ". Glisse-le pour le déplacer ; Suppr pour le retirer."; return;
   }
   if (g.type === "glisser") {
     controle.enabled = true;
-    if (PRO && Math.hypot(e.clientX - g.x, e.clientY - g.y) <= 5) { ouvrirCtx({ type: "meuble", id: g.id }, e.clientX, e.clientY); return; }
+    if (PRO && Math.hypot(e.clientX - g.x, e.clientY - g.y) <= 5) { ouvrirCtx({ type: "meuble", id: g.id, cle: "meuble:" + g.id }, e.clientX, e.clientY); return; }
     if (g.action && Math.hypot(e.clientX - g.x, e.clientY - g.y) <= 5) { g.action(); return; }
     sauver(); return;
   }
@@ -2458,108 +2501,146 @@ toile.addEventListener("dblclick", e => {   // double-clic sur une porte pliante
   if (p && p.pliante) { basculerPorte(p); e.preventDefault(); }
 });
 
-// =================================================================== interface « logiciel » : actions sur l'objet
-// Un clic sur un objet ouvre son menu, posé à côté de lui : modes du lit, rail, hauteur et rallonges de la table, portes, capot, chauffage…
-// Dans la visite à pied, l'objet visé affiche ses actions avec leurs touches : chiffres pour agir, E pour l'action principale, F pour le menu.
+// =================================================================== interface « logiciel » : l'objet, son étiquette, ses actions
+// Le pointeur (ou le viseur de la visite à pied) sur un objet affiche une étiquette sobre : son nom, « Manipuler » (double-clic ou O)
+// et « Plus d'informations » (I). Manipuler ouvre un panneau d'actions explicites, chacune avec sa touche (1 à 9). Une porte s'ouvre
+// ou se ferme directement ; le chauffage, encore à choisir, se change directement. La fenêtre d'information bloque la maquette.
 const estDans = (o, g) => { for (let a = o; a; a = a.parent) if (a === g) return true; return false; };
 function cibleSous(dmax) {   // l'objet sous le rayon courant, classé par nature ; dmax en mètres
-  const fixes = gFixe.children, tout = gPortes.children.concat(PZ ? [PZ.g] : [], MECA && MECA.g.visible ? [MECA.g] : [], gAnim.visible ? [gAnim] : [], gAg.visible ? gAg.children : [], fixes, gMeubles.children);
-  for (const h of rayon.intersectObjects(tout, true)) {
-    const o = h.object, fixe = o.parent === gFixe;
-    if (!o.isMesh || (!fixe && !visibleDansScene(o))) continue;   // les arêtes dessinées en traits ne comptent pas
-    if (!interieur && o.material && [].concat(o.material)[0].clippingPlanes && h.point.y > coupeMob.constant + 1e-3) continue;
+  // Les groupes cachés quand la lumière calculée est affichée (fixe, rangements, mobilier, meuble du four) comptent quand même :
+  // ils ont la même géométrie. Seule la visibilité des pièces à l'intérieur d'un groupe est regardée.
+  const racines = [gPortes, gFixe, gAg, gMeubles].concat(PZ ? [PZ.g] : [], MECA ? [MECA.g] : [], ANIM ? [gAnim] : []);
+  const vuDans = o => { for (let a = o; a && !racines.includes(a); a = a.parent) if (!a.visible) return false; return true; };
+  for (const h of rayon.intersectObjects(racines, true)) {
+    const o = h.object;
+    if (!o.isMesh || !vuDans(o)) continue;   // les arêtes dessinées en traits ne comptent pas
     if (dmax && h.distance > dmax) return null;
     const u = o.userData, base = { distance: h.distance, nom: u.nom || "" };
-    if (u.porte) return { ...base, type: "porte", porte: u.porte, nom: u.porte.o.nom };
-    if (PZ && estDans(o, PZ.g)) return { ...base, type: "douche", nom: "Porte de douche pliante" };
-    if (MECA && estDans(o, MECA.g)) return { ...base, type: "capot", nom: "Capot du mini-four et table" };
-    if (u.groupeAnim) return { ...base, type: u.groupeAnim === "table" ? "table" : u.groupeAnim.startsWith("bureau") ? "bureau" : "armoire" };
-    if (u.agencement) { const a = AG.find(x => x.cle === u.agencement); return a && a.glisse ? { ...base, type: "glisse", u: a, nom: a.nom } : a && a.mecanisme ? { ...base, type: "capot" } : { ...base, type: "info" }; }
-    if (u.option) { const i = GRZ.findIndex(g => g.choix.some(c => c.cle === u.option)); if (i >= 0) return { ...base, type: "option", groupe: i, nom: GRZ[i].titre }; }
-    if (u.id) return { ...base, type: "meuble", id: u.id };
-    return { ...base, type: "info" };
+    if (u.porte) return { ...base, type: "porte", porte: u.porte, cle: "porte:" + u.porte.o.nom };
+    if (PZ && estDans(o, PZ.g)) return { ...base, type: "douche", cle: "douche" };
+    if (MECA && estDans(o, MECA.g)) return u.role === "table" ? { ...base, type: "tablek", cle: "tablek" } : u.role === "four" ? { ...base, type: "four", cle: "four" } : { ...base, type: "info", cle: "" };
+    if (u.groupeAnim) { const t = u.groupeAnim === "table" ? "table" : u.groupeAnim.startsWith("bureau") ? "bureau" : "armoire"; return { ...base, type: t, cle: t }; }
+    if (u.agencement) { const a = AG.find(x => x.cle === u.agencement); return a && a.glisse ? { ...base, type: "glisse", u: a, cle: "ag:" + a.cle } : { ...base, type: "info", cle: "" }; }
+    if (u.option) { const g = GRZ.findIndex(x => x.choix.some(c => c.cle === u.option)); if (g >= 0) return { ...base, type: "option", groupe: g, cle: "option:" + g }; }
+    if (u.id) return { ...base, type: "meuble", id: u.id, cle: "meuble:" + u.id };
+    return { ...base, type: "info", cle: "" };
   }
   return null;
 }
-function actionsDe(c) {   // { titre, sous, groupes: [{ label, boutons: [{ t, actif, f, principal }] }] } ; rien si l'objet n'a pas d'action
+// La fiche d'un objet : { titre, direct: { t, f } (porte, chauffage : l'action se fait tout de suite), actions: [{ t, actif, f, sous }], info }
+function ficheDe(c) {
+  if (!c) return null;
   const clic = id => () => $(id).click();
-  if (c.type === "porte") { const p = c.porte; return { titre: p.o.nom, groupes: [{ boutons: [{ t: p.cible ? "Fermer" : "Ouvrir", principal: true, f: () => basculerPorte(p) }] }] }; }
-  if (c.type === "douche") return { titre: "Porte de douche", sous: "Pliante, deux volets de verre ; elle se range dans la douche.", groupes: [{ boutons: [{ t: PZ.cible ? "Fermer" : "Ouvrir", principal: true, f: () => PZ.bouton.click() }] }] };
-  if (c.type === "capot" && MECA) return { titre: "Mini-four et table de la kitchenette", groupes: [
-    { label: "Capot du four", boutons: [{ t: MECA.cible.capot ? "Refermer" : "Ouvrir (cuisson)", principal: true, f: clic("meca-capot") }] },
-    { label: "Table", boutons: [{ t: MECA.cible.table ? "Replier" : "Ouvrir", f: clic("meca-table") }] }] };
-  if (c.type === "armoire" && ANIM) { const R = D.moteur.rail;
-    return { titre: "Armoire-lit et canapé", sous: "Glisse l'armoire pour la faire rouler sur son rail ; le canapé sorti se déplace à part.", groupes: [
-      { label: "Mode", boutons: [["salon", "Salon"], ["repas", "Salle à manger"], ["nuit", "Nuit"]].map(([m, t], i) => ({ t, actif: MOB.mode === m, principal: MOB.mode === ["nuit", "salon", "repas"][i], f: clic("mob-" + m) })) },
-      { label: "Sur le rail · " + Math.round(MOT.tg.slide || 0) + " cm", boutons: [{ t: "← 10 cm vers la fenêtre", f: () => glisserRail((MOT.tg.slide || 0) + 10) }, { t: "10 cm vers la cuisine →", f: () => glisserRail((MOT.tg.slide || 0) - 10) }] },
-      { label: "Positions", boutons: R.positions.map((v, i) => ({ t: R.noms[i], actif: Math.round(MOT.tg.slide || 0) === v, f: () => glisserRail(v) })) }] }; }
+  if (c.type === "porte") { const p = c.porte; return { titre: p.o.nom, direct: { t: p.cible ? "Fermer" : "Ouvrir", f: () => basculerPorte(p) } }; }
+  if (c.type === "douche") return { titre: "Porte de douche", direct: { t: PZ.cible ? "Fermer" : "Ouvrir", f: () => PZ.bouton.click() } };
+  if (c.type === "option") { const g = GRZ[c.groupe], i = c.groupe, cles = g.choix.map(x => x.cle), suivant = cles[(cles.indexOf(OPTZ[i]) + 1) % cles.length];
+    return { titre: g.titre, info: true, direct: { t: "Changer", f: () => { const b = (BOUTONS_OPT[i] || []).find(([k]) => k === suivant); if (b) b[1].click(); } } }; }
+  if (c.type === "four" && MECA) return { titre: "Meuble du four", info: true, actions: [{ t: MECA.cible.capot ? "Refermer le capot" : "Ouvrir le capot", f: clic("meca-capot") }] };
+  if (c.type === "tablek" && MECA) return { titre: "Table de la kitchenette", info: true, actions: [{ t: MECA.cible.table ? "Replier la table" : "Ouvrir la table", f: clic("meca-table") }] };
+  if (c.type === "armoire" && ANIM) return { titre: "Armoire-lit et canapé", info: true, actions: [
+    { t: "Ranger le canapé", actif: MOB.mode === "repas", f: clic("mob-repas") }, { t: "Déplier le canapé", actif: MOB.mode === "salon", f: clic("mob-salon") }, { t: "Déplier le lit", actif: MOB.mode === "nuit", f: clic("mob-nuit") },
+    { t: "Déplacer le lit sur le rail…", sous: { titre: "Lit sur le rail", actions: [{ t: "10 cm à gauche", f: () => glisserRail((MOT.tg.slide || 0) + 10) }, { t: "10 cm à droite", f: () => glisserRail((MOT.tg.slide || 0) - 10) }] } }] };
   if (c.type === "bureau" && ANIM) { const pas = d => () => { ANIM.decBureau = Math.max(DEC_BUREAU[0], Math.min(DEC_BUREAU[1], ANIM.decBureau + d)); ANIM.sale = true; setTimeout(finAnim, 60); };
-    return { titre: "Bureau rabattable", sous: "Milieu à " + fr(BUREAU0 + ANIM.decBureau) + " cm de l'angle. Glisse-le le long du mur.", groupes: [
-      { label: "Abattant", boutons: [{ t: ANIM.bureauCible ? "Refermer" : "Ouvrir", principal: true, f: clic("mob-ouvert") }] },
-      { label: "Position", boutons: [{ t: "← 5 cm vers l'angle", f: pas(-5) }, { t: "5 cm vers la fenêtre →", f: pas(5) }] }] }; }
+    return { titre: "Bureau rabattable", info: true, actions: [{ t: ANIM.bureauCible ? "Refermer l'abattant" : "Ouvrir l'abattant", f: clic("mob-ouvert") }, { t: "5 cm à gauche", f: pas(5) }, { t: "5 cm à droite", f: pas(-5) }] }; }
   if (c.type === "table" && ANIM) { const regler = o => () => { Object.assign(TABLE, o); ANIM.sale = true; };
-    return { titre: "Table Levante", sous: "Glisse-la pour la déplacer.", groupes: [
-      { label: "Hauteur", boutons: [[36, "Basse 36"], [56, "Moyenne 56"], [75, "Repas 75"]].map(([h, t]) => ({ t, actif: TABLE.H === h, principal: TABLE.H === (h === 75 ? 36 : 75) && h !== 56, f: regler({ H: h }) })) },
-      { label: "Longueur", boutons: [[95, "95 fermée"], [145, "145 · 1 rallonge"], [195, "195 · 2 rallonges"]].map(([l, t]) => ({ t, actif: TABLE.len === l, f: regler({ len: l }) })) },
-      { label: "Orientation · " + TABLE.yaw + "°", boutons: [{ t: "Tourner de 15°", f: () => regler({ yaw: (TABLE.yaw + 15) % 360 })() }, { t: "Tourner de 90°", f: () => regler({ yaw: (TABLE.yaw + 90) % 360 })() }] }] }; }
+    return { titre: "Table basse", info: true, actions: [
+      { t: "Hauteur basse", actif: TABLE.H === 36, f: regler({ H: 36 }) }, { t: "Hauteur moyenne", actif: TABLE.H === 56, f: regler({ H: 56 }) }, { t: "Hauteur haute", actif: TABLE.H === 75, f: regler({ H: 75 }) },
+      { t: "Fermée", actif: TABLE.len === 95, f: regler({ len: 95 }) }, { t: "1 rallonge", actif: TABLE.len === 145, f: regler({ len: 145 }) }, { t: "2 rallonges", actif: TABLE.len === 195, f: regler({ len: 195 }) }]
+      .concat(interieur ? [] : [{ t: "Tourner de 90°", f: () => regler({ yaw: (TABLE.yaw + 90) % 360 })() }]) }; }
   if (c.type === "glisse") { const u = c.u, pas = d => () => { u.dec = Math.max(u.glisse[0], Math.min(u.glisse[1], (u.dec || 0) + d)); construireAgencement(); majMobilier(); sauver(); };
-    return { titre: u.nom, sous: "Glissé de " + fr(Math.abs(u.dec || 0)) + " cm" + (u.dec < 0 ? " vers la fenêtre" : u.dec > 0 ? " vers la porte" : "") + ". Course : " + fr(-u.glisse[0]) + " cm vers la fenêtre, " + fr(u.glisse[1]) + " cm vers la porte.", groupes: [
-      { label: "Le long du mur", boutons: [{ t: "← 5 cm vers la fenêtre", f: pas(-5) }, { t: "5 cm vers la porte →", f: pas(5) }] }] }; }
-  if (c.type === "option") { const g = GRZ[c.groupe], i = c.groupe;
-    return { titre: g.titre, sous: "Pas encore choisi : compare les options.", groupes: [{ boutons: (BOUTONS_OPT[i] || []).map(([cle, b]) => ({ t: b.textContent, actif: OPTZ[i] === cle, f: () => b.click() })) }] }; }
+    return { titre: u.nom, info: true, actions: [{ t: "5 cm à gauche", f: pas(u.u[0] > 0 ? 5 : -5) }, { t: "5 cm à droite", f: pas(u.u[0] > 0 ? -5 : 5) }] }; }
   if (c.type === "meuble") { const m = parId(c.id); if (!m) return null;
-    return { titre: m.nom, sous: fr(m.l) + " × " + fr(m.p) + " × " + fr(m.h) + " cm. Glisse-le pour le déplacer.", groupes: [{ boutons: [
-      { t: "Tourner de 90°", principal: true, f: () => { selectionner(m.id); $("m-tourner").click(); } }, { t: "Dupliquer", f: () => { selectionner(m.id); $("m-dupliquer").click(); } },
-      { t: "Dimensions…", f: () => { selectionner(m.id); ouvrirTiroir(true); fermerCtx(); } }, { t: "Supprimer", f: () => { selectionner(m.id); $("m-supprimer").click(); fermerCtx(); } }] }] }; }
+    return { titre: m.nom, info: true, actions: [{ t: "Tourner de 90°", f: () => { selectionner(m.id); $("m-tourner").click(); } }, { t: "Dupliquer", f: () => { selectionner(m.id); $("m-dupliquer").click(); } },
+      { t: "Dimensions…", f: () => { selectionner(m.id); ouvrirTiroir(true); fermerManip(); } }, { t: "Supprimer", f: () => { selectionner(m.id); $("m-supprimer").click(); fermerManip(); } }] }; }
   return null;
 }
-let ctx = null;   // menu ouvert : { c, x, y, el }
-function fermerCtx() { if (ctx) { ctx.el.remove(); ctx = null; } }
-function ouvrirCtx(c, x, y) {
-  fermerCtx();
-  const A = actionsDe(c); if (!A) return;
-  const el = Object.assign(document.createElement("div"), { id: "ctx" }); el.setAttribute("role", "dialog"); el.setAttribute("aria-label", A.titre);
-  const h = document.createElement("h4"); h.append(Object.assign(document.createElement("span"), { textContent: A.titre }));
-  const x_ = Object.assign(document.createElement("button"), { textContent: "×" }); x_.setAttribute("aria-label", "Fermer"); x_.onclick = fermerCtx; h.append(x_); el.append(h);
-  if (A.sous) el.append(Object.assign(document.createElement("span"), { className: "sous", textContent: A.sous }));
-  for (const g of A.groupes) {
-    const d = Object.assign(document.createElement("div"), { className: "ctx-groupe" });
-    if (g.label) d.append(Object.assign(document.createElement("span"), { className: "ctx-label", textContent: g.label }));
-    const bs = Object.assign(document.createElement("div"), { className: "ctx-boutons" });
-    for (const a of g.boutons) { const b = Object.assign(document.createElement("button"), { textContent: a.t }); if (a.actif !== undefined) b.setAttribute("aria-pressed", String(!!a.actif));
-      b.onclick = () => { a.f(); if (ctx) setTimeout(() => { if (ctx) ouvrirCtx(ctx.c, ctx.x, ctx.y); }, 30); }; bs.append(b); }
-    d.append(bs); el.append(d);
+const actionsDe = ficheDe;   // utilisé par les clics : « cet objet a-t-il quelque chose à proposer ? »
+// --- l'étiquette : sous le pointeur (survol), épinglée (clic ou toucher) ou en bas de l'écran (viseur de la visite)
+const UI = { etiq: null, cible: null, epingle: false, manip: null, info: null, survol: 0 };
+const ICONE_DOUBLE_CLIC = '<svg viewBox="0 0 20 20" width="15" height="15" aria-hidden="true" style="vertical-align:-3px;margin-right:6px"><rect x="6" y="2.5" width="8" height="15" rx="4" fill="none" stroke="currentColor" stroke-width="1.5"/><line x1="10" y1="2.5" x2="10" y2="8" stroke="currentColor" stroke-width="1.5"/><path d="M2.5 6.5 4.5 5M2.5 9.5h2M17.5 6.5 15.5 5M17.5 9.5h-2" stroke="currentColor" stroke-width="1.3" fill="none" stroke-linecap="round"/></svg>';
+function etiquetteDe(c, mode, x, y) {   // mode : "survol" | "epingle" | "viseur"
+  const F = ficheDe(c);
+  if (!UI.etiq) { UI.etiq = Object.assign(document.createElement("div"), { id: "etiq" }); document.querySelector(".vue").append(UI.etiq); }
+  const el = UI.etiq;
+  if (!F || UI.manip || UI.info) { el.hidden = true; UI.cible = F ? c : null; if (!F) UI.epingle = false; return; }
+  const cle = c.cle + "|" + mode + "|" + (F.direct ? F.direct.t : "");
+  if (el.dataset.cle !== cle) {
+    el.dataset.cle = cle; el.innerHTML = ""; el.className = mode;
+    el.append(Object.assign(document.createElement("b"), { textContent: F.titre }));
+    const ligne = (html, touche, f) => { const b = document.createElement(mode === "epingle" ? "button" : "span"); b.className = "ligne-etiq"; b.innerHTML = html + ' <kbd>' + touche + '</kbd>'; if (mode === "epingle") b.onclick = f; el.append(b); };
+    ligne(ICONE_DOUBLE_CLIC + (F.direct ? F.direct.t : "Manipuler"), "O", () => activer(c, x, y));
+    if (F.info) ligne('<span class="i-rond">i</span>Plus d\'informations', "I", () => ouvrirInfo(c));
   }
-  const hote = document.querySelector(".vue"), r = hote.getBoundingClientRect(); hote.append(el);
-  const l = Math.max(8, Math.min(r.width - el.offsetWidth - 8, x - r.left + 14)), t = Math.max(8, Math.min(r.height - el.offsetHeight - 8, y - r.top - 20));
-  el.style.left = l + "px"; el.style.top = t + "px";
-  ctx = { c, x, y, el }; $("selection").textContent = A.titre;
+  el.hidden = false; UI.cible = c; UI.epingle = mode === "epingle";
+  if (mode !== "viseur") { const r = document.querySelector(".vue").getBoundingClientRect();
+    el.style.left = Math.max(8, Math.min(r.width - el.offsetWidth - 8, x - r.left + 16)) + "px"; el.style.top = Math.max(8, Math.min(r.height - el.offsetHeight - 8, y - r.top + 14)) + "px"; el.style.bottom = "auto"; el.style.transform = "none"; }
+  else { el.style.left = "50%"; el.style.top = "auto"; el.style.bottom = "18px"; el.style.transform = "translateX(-50%)"; }
 }
-// --- visite à pied : l'objet visé, ses actions et leurs touches
-const hud = { el: null, c: null, actions: [], attente: 0 };
+function cacherEtiquette() { if (UI.etiq) { UI.etiq.hidden = true; UI.etiq.dataset.cle = ""; } UI.epingle = false; }
+function activer(c, x, y) {   // double-clic ou O : une porte s'ouvre, le chauffage change, le reste ouvre le panneau « Manipuler »
+  const F = ficheDe(c); if (!F) return;
+  if (F.direct) { F.direct.f(); if (UI.etiq) UI.etiq.dataset.cle = ""; return; }
+  ouvrirManip(c, x, y);
+}
+// --- le panneau « Manipuler » : des actions explicites, chacune avec sa touche
+function fermerManip() { if (UI.manip) { UI.manip.el.remove(); UI.manip = null; } }
+function ouvrirManip(c, x, y, sous) {
+  fermerManip(); cacherEtiquette();
+  const F = ficheDe(c); if (!F || !F.actions) return;
+  const S = sous ? F.actions.find(a => a.sous && a.sous.titre === sous).sous : F, el = Object.assign(document.createElement("div"), { id: "manip" });
+  el.setAttribute("role", "dialog"); el.setAttribute("aria-label", S.titre);
+  const h = document.createElement("h4"); h.append(Object.assign(document.createElement("span"), { textContent: S.titre }));
+  const x_ = Object.assign(document.createElement("button"), { textContent: sous ? "Retour" : "Fermer" }); x_.onclick = () => sous ? ouvrirManip(c, x, y) : fermerManip(); h.append(x_); el.append(h);
+  const actions = S.actions.map(a => ({ ...a, f: a.sous ? () => ouvrirManip(c, x, y, a.sous.titre) : () => { a.f(); setTimeout(() => { if (UI.manip && UI.manip.c === c) ouvrirManip(c, x, y, sous); }, 40); } }));
+  actions.forEach((a, k) => { const b = document.createElement("button"); b.innerHTML = "<kbd>" + (k + 1) + "</kbd>"; b.append(a.t); if (a.actif !== undefined) b.setAttribute("aria-pressed", String(!!a.actif)); b.onclick = a.f; el.append(b); });
+  const hote = document.querySelector(".vue"), r = hote.getBoundingClientRect(); hote.append(el);
+  if (interieur) { el.style.left = "50%"; el.style.bottom = "18px"; el.style.transform = "translateX(-50%)"; }
+  else { el.style.left = Math.max(8, Math.min(r.width - el.offsetWidth - 8, x - r.left + 16)) + "px"; el.style.top = Math.max(8, Math.min(r.height - el.offsetHeight - 8, y - r.top - 10)) + "px"; }
+  UI.manip = { c, x, y, sous, el, actions };
+}
+// --- la fenêtre d'information : elle bloque la maquette jusqu'à « Fermer »
+function fermerInfo() { if (UI.info) { UI.info.remove(); UI.info = null; } }
+function ouvrirInfo(c) {
+  const F = ficheDe(c); if (!F) return;
+  fermerManip(); cacherEtiquette(); fermerInfo();
+  if (document.pointerLockElement === toile) document.exitPointerLock();
+  visite.touches = {};
+  const voile = Object.assign(document.createElement("div"), { id: "info-voile" }), carte = Object.assign(document.createElement("div"), { id: "info" });
+  carte.setAttribute("role", "dialog"); carte.setAttribute("aria-modal", "true"); carte.setAttribute("aria-label", "Informations : " + F.titre);
+  carte.append(Object.assign(document.createElement("h4"), { textContent: F.titre }), Object.assign(document.createElement("div"), { className: "info-corps", textContent: "" }));
+  const b = Object.assign(document.createElement("button"), { className: "principal", textContent: "Fermer" }); b.onclick = fermerInfo; carte.append(b);
+  voile.append(carte); document.querySelector(".vue").append(voile); UI.info = voile; b.focus();
+}
+// --- visite à pied : l'objet visé
+const hud = { attente: 0 };
 function majHud(dt) {
   hud.attente -= dt; if (hud.attente > 0) return; hud.attente = 0.12;
+  if (UI.info || UI.epingle) return;
   rayon.setFromCamera(new THREE.Vector2(0, 0), camera);
-  const c = ctx ? null : cibleSous(3.2), A = c ? actionsDe(c) : null;
-  if (!hud.el) { hud.el = Object.assign(document.createElement("div"), { id: "hud" }); document.querySelector(".vue").append(hud.el); }
-  hud.c = A ? c : null; hud.actions = A ? A.groupes.flatMap(g => g.boutons.map(b => ({ ...b, groupe: g.label }))) : [];
-  hud.el.hidden = !A; if (!A) return;
-  const principale = hud.actions.find(a => a.principal) || hud.actions[0];
-  hud.el.innerHTML = ""; hud.el.append(Object.assign(document.createElement("b"), { textContent: A.titre }));
-  const t = Object.assign(document.createElement("div"), { className: "touches" });
-  const ligne = (k, texte) => { const s = document.createElement("span"); s.append(Object.assign(document.createElement("kbd"), { textContent: k }), texte); t.append(s); };
-  ligne("E", principale.t); hud.actions.slice(0, 9).forEach((a, i) => ligne(String(i + 1), a.t)); ligne("F", "menu à la souris");
-  hud.el.append(t);
+  const c = cibleSous(3.2);
+  if (UI.manip && (!c || c.cle !== UI.manip.c.cle)) fermerManip();   // on a tourné la tête : le panneau se referme
+  etiquetteDe(c, "viseur");
 }
-function actionPrincipaleVisee() { const a = hud.actions.find(x => x.principal) || hud.actions[0]; if (a) { a.f(); hud.attente = 0; } }
-function toucheVisite(e) {   // vrai si la touche a servi
-  if (e.repeat || !hud.c) return false;
-  if (e.code === "KeyE") { actionPrincipaleVisee(); return true; }
-  if (e.code === "KeyF") { if (document.pointerLockElement === toile) document.exitPointerLock(); const r = toile.getBoundingClientRect(); ouvrirCtx(hud.c, r.left + r.width / 2, r.top + r.height / 2); return true; }
-  const m = /^(?:Digit|Numpad)([1-9])$/.exec(e.code), a = m && hud.actions[+m[1] - 1];
-  if (a) { a.f(); hud.attente = 0; return true; }
+function actionPrincipaleVisee() {}
+function toucheObjet(e) {   // O, I, chiffres, Échap : vrai si la touche a servi
+  if (e.repeat || /INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)) return false;
+  if (UI.info) { if (e.key === "Escape" || e.code === "KeyI") { fermerInfo(); } return true; }   // la maquette est bloquée
+  if (e.key === "Escape") { if (UI.manip) { fermerManip(); return true; } if (UI.epingle) { cacherEtiquette(); return true; } return false; }
+  if (UI.manip) {
+    if (e.code === "KeyO") { fermerManip(); return true; }
+    const m = /^(?:Digit|Numpad)([1-9])$/.exec(e.code), a = m && UI.manip.actions[+m[1] - 1]; if (a) { a.f(); return true; }
+    if (e.code === "KeyI") { ouvrirInfo(UI.manip.c); return true; }
+    return false;
+  }
+  const c = UI.cible; if (!c || !UI.etiq || UI.etiq.hidden) return false;
+  const r = UI.etiq.getBoundingClientRect();
+  if (e.code === "KeyO") { activer(c, r.left, r.top); hud.attente = 0; return true; }
+  if (e.code === "KeyI" && ficheDe(c).info) { ouvrirInfo(c); return true; }
   return false;
 }
+const toucheVisite = toucheObjet;
+function ouvrirCtx(c, x, y) { fermerManip(); etiquetteDe(c, "epingle", x, y); }   // clic ou toucher : l'étiquette reste, ses lignes se cliquent
+function fermerCtx() { fermerManip(); cacherEtiquette(); }
 function ouvrirTiroir(o) { const p = document.querySelector("aside.panneau"), v = o === undefined ? !p.classList.contains("ouvert") : o; p.classList.toggle("ouvert", v); if ($("pro-tiroir")) $("pro-tiroir").setAttribute("aria-pressed", String(v)); }
 if (PRO) {
   document.body.classList.add("pro");
@@ -2569,10 +2650,25 @@ if (PRO) {
   barre.append(b);
   for (const id of ["bloc-mobilier", "bloc-meca"]) $(id).style.display = "none";   // devenus des actions sur l'objet ; leurs boutons servent encore au code
   $("equipements").parentNode.hidden = true; $("cotes").hidden = true;
-  $("selection").textContent = "Clique sur un objet pour ses actions (lit, tables, portes, capot, chauffage…) ; glisse un meuble pour le déplacer.";
-  new MutationObserver(() => { if ($("mob-etat").textContent && !/^Mode |^Chargement/.test($("mob-etat").textContent)) $("selection").textContent = $("mob-etat").textContent; }).observe($("mob-etat"), { childList: true, characterData: true, subtree: true });
-  toile.addEventListener("dblclick", e => { if (interieur || mesure.actif) return; viser(e); const c = cibleSous(); if (c && actionsDe(c)) ouvrirCtx(c, e.clientX, e.clientY); });
-  addEventListener("keydown", e => { if (e.key === "Escape") fermerCtx(); });
+  // messages : seulement la mesure en cours et les verrous des mécanismes, quelques secondes ; plus de commentaire des mouvements
+  const msg = Object.assign(document.createElement("div"), { id: "pro-msg", hidden: true }); document.querySelector(".vue").append(msg);
+  let fin = 0; const dire = (t, duree) => { msg.textContent = t; msg.hidden = !t; clearTimeout(fin); if (t && duree) fin = setTimeout(() => { msg.hidden = true; }, duree); };
+  new MutationObserver(() => { if (mesure.actif) dire($("selection").textContent); }).observe($("selection"), { childList: true, characterData: true, subtree: true });
+  new MutationObserver(() => { const t = $("mob-etat").textContent; if (/^Verrou/.test(t)) dire(t, 4000); }).observe($("mob-etat"), { childList: true, characterData: true, subtree: true });
+  $("mesurer").addEventListener("click", () => setTimeout(() => dire(mesure.actif ? "Mesure : clique deux points sur le sol." : ""), 0));
+  // survol : l'étiquette suit le pointeur (hors visite, hors mesure, hors glisser)
+  toile.addEventListener("pointermove", e => {
+    if (interieur || mesure.actif || geste && geste.type !== "clic" || UI.epingle || UI.manip || UI.info || e.pointerType === "touch") return;
+    const t = performance.now(); if (t - UI.survol < 60) return; UI.survol = t;
+    viser(e); etiquetteDe(cibleSous(), "survol", e.clientX, e.clientY);
+  });
+  toile.addEventListener("pointerleave", () => { if (!UI.epingle) cacherEtiquette(); });
+  toile.addEventListener("dblclick", e => { if (mesure.actif) return; if (interieur && visite.verrou) rayon.setFromCamera(new THREE.Vector2(0, 0), camera); else viser(e);
+    const c = cibleSous(interieur ? 3.5 : 0); if (c && ficheDe(c)) { const r = toile.getBoundingClientRect(); activer(c, interieur && visite.verrou ? r.left + r.width / 2 : e.clientX, interieur && visite.verrou ? r.top + r.height / 2 : e.clientY); } });
+  addEventListener("keydown", e => { if (!interieur && toucheObjet(e)) e.preventDefault(); });
+  // visite : pas de mesure, et le mur de coupe n'a pas de sens
+  const visiteUi = () => { const v = interieur; $("mesurer").hidden = v; if (v && mesure.actif) $("mesurer").click(); if (!v) { cacherEtiquette(); fermerManip(); } };
+  for (const id of ["vue-3d", "vue-dessus", "vue-interieure"]) $(id).addEventListener("click", () => setTimeout(visiteUi, 0));
 }
 
 // Zone lavabo : comparaison de vasques et de dessous, options A et B. Injecté par modele/zone_lavabo.py dans la page de la zone seulement.

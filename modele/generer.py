@@ -250,7 +250,12 @@ def construire(p):
     objet("Meuble haut (jonction des deux portes)", rect(x_et0 - 0.3, ym_cuis - 0.3, x_et0, ym_cuis + 0.3), z_et + 1, z_et + k["etagere_hauteur"] - 1, "#9c9a94")
     for nom_, y_, z_, x_, coul_ in (("meuble haut, porte gauche", ym_cuis + 5, z_et + 6, x_et0, "#1c1c1e"), ("meuble haut, porte droite", ym_cuis - 5, z_et + 6, x_et0, "#1c1c1e"),
                                     ("meuble sous évier", ym_cuis + 7, 62, x_plan0 + 2, "#3b2a20")):
-        forme(f"Bouton rond ({nom_})", "cylindre", (x_ - 1.1, y_, z_), 2.0, coul_, axe=(1, 0, 0), l=2.2, r2=1.5)
+        if p.get("variante", {}).get("poignees") == "barres":   # barres verticales, comme les rangements du projet
+            objet(f"Poignée barre ({nom_})", rect(x_ - 1.6, y_ - 0.6, x_, y_ + 0.6), z_ - 2, z_ + 10, POIGNEE)
+        else:
+            forme(f"Bouton rond ({nom_})", "cylindre", (x_ - 1.1, y_, z_), 2.0, coul_, axe=(1, 0, 0), l=2.2, r2=1.5)
+    if p.get("variante", {}).get("poignees") == "barres":
+        objet("Poignée barre (réfrigérateur)", rect(x_plan0 + 0.4, ym_cuis - 7.6, x_plan0 + 2, ym_cuis - 6.4), 60, 72, POIGNEE)
     z_haut = z_et + k["etagere_hauteur"]
     objet("Panneau orange (fond)", rect(x_fond_niche - 0.8, y_niche, x_fond_niche, W), z_haut, H, "#de7f0e")
     objet("Panneau orange (côté placard)", rect(L, y_niche, x_fond_niche, y_niche + 0.8), z_haut, H, "#de7f0e")
@@ -502,7 +507,8 @@ def construire(p):
             # coin entre l'ouverture de la salle de bain et le mur de la porte d'entrée, hors du débattement de celle-ci
             "cles": ((x_porte_sdb1 + a["entree_cles_retrait"], y_ent), x_ent_bas1 + (x_ent_haut1 - x_ent_bas1) * (y_ent - 18) / y_ent - 0.5),
             "sdb": ((x_k, y_ent), x_porte_sdb0 - a["entree_sdb_retrait"]),
-            "tele_min": pp["radiateur_dist_angle"] + pp["radiateur_largeur"] + 2, "tele_max": L - pp["porte_largeur"]})
+            "tele_min": pp["radiateur_dist_angle"] + pp["radiateur_largeur"] + 2, "tele_max": L - pp["porte_largeur"],
+            "palette": p.get("variante", {}).get("palette")})
         for u in geo["agencement"]:   # dans une famille d'options, une seule est retenue : celle de la variante, sinon celle par défaut
             if u.get("famille"):
                 u["retenu"] = u["cle"] == retenues[u["famille"]] if u["famille"] in retenues else u["defaut"]
@@ -576,10 +582,31 @@ def facades(boite, s, w, prof, cells, T=1.8):
             boite(f"{nom} (poignée)", sp, sp + 1.2, prof, prof + 1.4, zp[0], zp[1], POIGNEE)
 
 
+def habiller(solides, regles, palette):
+    """Couleurs du projet : chaque règle [nom (expression régulière), couleur ou nom de la palette] recolore les solides dont le nom
+    correspond ; « retirer » enlève des solides. Rend la liste habillée."""
+    import re
+    retirer = [re.compile(r) for r in regles.get("retirer", [])]
+    couleurs = [(re.compile(r), palette.get(c, c)) for r, c in regles.get("couleurs", [])]
+    out = []
+    for o in solides:
+        if any(r.search(o["nom"]) for r in retirer):
+            continue
+        for r, c in couleurs:
+            if r.search(o["nom"]):
+                o = dict(o, couleur=c, tex=None if isinstance(o.get("tex"), str) and o["cat"] != "sol" else o.get("tex"))
+                break
+        out.append(o)
+    return out
+
+
 def agencer(a, lieux):
     """Meuble télé et rangements d'entrée de la variante. lieux : pour chaque rangement d'entrée, (origine sur le mur, x de fin)."""
     T, zs, zh = 1.8, a["socle"], a["hauteur"]
     out = []
+    global SAUGE, TERRA, POIGNEE, SOCLE
+    pal = lieux.get("palette") or {}   # couleurs du projet : façades, intérieur des niches, poignées, socles
+    SAUGE, TERRA, POIGNEE, SOCLE = pal.get("bois", SAUGE), pal.get("niche", TERRA), pal.get("poignee", POIGNEE), pal.get("socle", SOCLE)
 
     # --- Meuble télé : la partie basse des colonnes C et D de l'ancien rangement mural, la télé 55″ ; rien autour (les enceintes ont été retirées)
     lg, pr, ht = a["tele_longueur"], a["tele_profondeur"], a["tele_hauteur"]
@@ -622,8 +649,11 @@ def agencer(a, lieux):
         b("Socle", 0, lg, 0, pr - 3, 0, zs, SOCLE)
         for i in range(n - 1):
             facades(b, i * w, w, pr, [(zs, 216, "porte", "Porte", "g" if i % 2 else "d"), (216, zh, "porte", "Coffre haut", "g" if i % 2 else "d")], T)
-        facades(b, (n - 1) * w, w, pr, [(zs, 88, "porte", "Porte basse", "g"), (88, 128, "niche", "Niche vide-poche", ""),
-                                        (128, 216, "porte", "Porte", "g"), (216, zh, "porte", "Coffre haut", "g")], T)
+        if a.get("entree_long_niche", 1):
+            facades(b, (n - 1) * w, w, pr, [(zs, 88, "porte", "Porte basse", "g"), (88, 128, "niche", "Niche vide-poche", ""),
+                                            (128, 216, "porte", "Porte", "g"), (216, zh, "porte", "Coffre haut", "g")], T)
+        else:   # plus de niche : une colonne comme les autres
+            facades(b, (n - 1) * w, w, pr, [(zs, 216, "porte", "Porte", "g"), (216, zh, "porte", "Coffre haut", "g")], T)
         enc(0, lg, 0, pr, 0, zh)
         out.append(dict(m, reglable=True, pmin=10, pmax=40, famille="entree_long", option=option, **extra))
 
@@ -995,6 +1025,7 @@ def scene_3d(geo, table):
             "mobilier": geo.get("mobilier")}
     if VARIANTE:
         data.update(variante=VARIANTE, titre=geo["variante"].get("titre"), mobilier_sans=geo["variante"].get("mobilier_sans", []), page=geo["variante"].get("page"),
+                    palette=geo["variante"].get("palette"),
                     reperes=geo.get("reperes"), portes_pliantes=geo.get("pliantes", []), portes_choix=geo.get("portes_choix", []),
                     passages=[quad(m, o["pos"], o["pos"] + o["larg"]) for m in geo["murs"] for o in m["ouv"] if o["type"] == "passage"], agencement=[{k: v for k, v in u.items() if k != "solides"} for u in geo.get("agencement", [])])
     return data
@@ -1066,12 +1097,19 @@ def main():
             {"quoi": f"{pl['nom']} : passage libre, porte repliée", "modele": c["passage_ouvert"], "mesure": None},
             {"quoi": f"{pl['nom']} : dépassement de la porte repliée, côté du grand vantail", "modele": c["saillie_couloir"], "mesure": None},
             {"quoi": f"{pl['nom']} : dépassement de la porte repliée, de l'autre côté", "modele": c["saillie_piece"], "mesure": None}]
+    if p["variante"].get("radiateur_piece") == "lara":   # même radiateur à inertie que l'option B de la salle de bain, à la place du convecteur
+        import zone_lavabo
+        anciens = [o for o in geo["objets"] if o["nom"].startswith("Radiateur (")]
+        x0 = min(q[0] for o in anciens for q in o["poly"]); x1 = max(q[0] for o in anciens for q in o["poly"])
+        geo["objets"] = [o for o in geo["objets"] if o not in anciens] + zone_lavabo.lara((x0 + x1) / 2 - zone_lavabo.LARA["L"] / 2, 0)
     data = scene_3d(geo, table)
     declarees = p["variante"].get("zones")
     if declarees:   # zones isolées travaillées à part : leurs choix sont reportés dans la maquette (modele/integrer_zones.py)
         import integrer_zones
         (SORTIES / "scene_base.json").write_text(json.dumps(data, ensure_ascii=False))   # la maquette avant report : c'est d'elle que zones.py découpe les zones
         data, murs_corriges = integrer_zones.integrer(data, declarees)
+        if p["variante"].get("habillage"):
+            data["solides"] = habiller(data["solides"], p["variante"]["habillage"], p["variante"].get("palette") or {})
         # le plan et l'IFC suivent : équipements des zones (options par défaut), rangements de projet, murs corrigés
         hors_murs = ("mur", "dalle", "sol", "debattement", "porte", "agencement", "menuiserie", "vitre")
         geo["objets"] = [o for o in geo["objets"] if o["cat"] in ("mur", "dalle")] + [
