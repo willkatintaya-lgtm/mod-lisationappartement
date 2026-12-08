@@ -1,0 +1,31 @@
+      <div class="bloc" id="bloc-lavabo">
+        <h3>Lavabo</h3>
+        <div class="groupe lav-choix" role="group" aria-label="Option retenue">
+          <button id="lav-opt-A" aria-pressed="true">Option A<small>Vasque Samal posée</small></button>
+          <button id="lav-opt-B" aria-pressed="false">Option B<small>Vasque actuelle, robinet neuf</small></button>
+        </div>
+        <p class="lav-resume" id="lav-resume"></p>
+        <div id="lav-info" class="lav-info"></div>
+        <label class="ligne" for="lav-ouverts"><input type="checkbox" id="lav-ouverts"> Ouvrir les tiroirs</label>
+        <details class="lav-options">
+          <summary>Essais libres (avancé)</summary>
+          <div class="lav-options-corps">
+            <label class="ligne" for="lav-modele">Vasque</label>
+            <select id="lav-modele" aria-label="Vasque"></select>
+            <label class="ligne" for="lav-dessous">Plan et dessous</label>
+            <select id="lav-dessous" aria-label="Plan et dessous"></select>
+            <label class="ligne" for="lav-robinet">Robinet (vasques encastrées)</label>
+            <select id="lav-robinet" aria-label="Robinet"><option value="actuel">Robinet actuel</option><option value="moderne">Mitigeur neuf, lignes droites</option></select>
+            <div id="lav-haut-ligne" class="lav-pile"><label class="ligne" for="lav-haut">Haut du meuble</label>
+            <select id="lav-haut" aria-label="Haut du meuble"></select></div>
+            <label class="ligne" id="lav-recul-ligne" for="lav-recul">Recul depuis le bord <input type="range" id="lav-recul" min="0" max="20" step="1" value="5"> <output id="lav-recul-val">5 cm</output></label>
+            <div class="groupe" role="group" aria-label="Position de la vasque">
+              <button id="lav-axe" aria-pressed="true">Sur l'évacuation</button>
+              <button id="lav-gauche" aria-pressed="false">Côté douche</button>
+              <button id="lav-droite" aria-pressed="false">Côté mur droit</button>
+            </div>
+            <label class="ligne" for="lav-cotes"><input type="checkbox" id="lav-cotes" checked> Cotes et portée dans la 3D</label>
+            <div id="lav-technique" class="lav-info sous"></div>
+          </div>
+        </details>
+      </div>

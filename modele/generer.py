@@ -297,7 +297,8 @@ def construire(p):
     forme("Robinet lavabo (levier)", "cylindre", (cx, ty - 2.6, z_meu + 12.4), 0.7, "#d5d8da", axe=(0, -0.85, 0.5), l=10)
     forme("Robinet lavabo (tête)", "sphere", (cx, ty, z_meu + 10.2), 2.3, "#d5d8da")
     objet("Siphon lavabo (20 cm)", disque(cx, cy, 4), z_fond - sb["evacuation_hauteur"], z_fond, "#8f9499")
-    objet("Radiateur SDB", rect(x_sdb - sb["radiateur_largeur"], y_sdb, x_sdb, y_sdb + 6), 50, 50 + sb["radiateur_hauteur"], "#dfe2e4")
+    objet("Radiateur SDB", rect(x_sdb - sb["radiateur_largeur"], y_sdb, x_sdb, y_sdb + sb["radiateur_epaisseur"]),
+          sb["radiateur_bas"], sb["radiateur_bas"] + sb["radiateur_hauteur"], "#f1f0ec")
     # Pièce principale
     yf0_, zf1_ = pp["fenetre_dist_angle"], pp["fenetre_allege"] + pp["fenetre_hauteur"]
     yc_f = yf0_ + pp["fenetre_largeur"] / 2

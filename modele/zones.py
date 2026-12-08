@@ -92,9 +92,12 @@ def zones(D):
             "camera": ((420, 195, 215), (612, 236, 100)),
             "visite": (585, 190, 606, 270),
             "pose": (600, 175),
+            # Repère optionnel de la page : trait vertical rouge sur le mur de droite, du sol à 182 cm, à faire glisser le long du mur
+            "ligne": {"x": droit[0], "y": 200, "y0": cse[3], "y1": long_[1], "h": 182},
             "lampes": [((605, 195, 240), 14), ((572, 172, 150), 10)],
             "vues": {"face": ((596, 150, 150), (606, 284, 105)), "biais": ((560, 142, 165), (640, 270, 95)),
-                     "mur_droit": ((566, 205, 160), (657, 215, 110))},
+                     "mur_droit": ((566, 205, 160), (657, 215, 110)), "chauffage": ((585, 262, 150), (640, 127, 85)),
+                     "chauffage_pres": ((596, 192, 125), (636, 127, 72))},
             "catalogue": [["Meuble vasque 80 × 46", 80, 46, 55, "#d9d4c8"], ["Colonne 30 × 30", 30, 30, 170, "#d9d4c8"],
                           ["Armoire de toilette 80 × 15", 80, 15, 70, "#d9d4c8"], ["Lave-linge", 60, 60, 85, "#cfd4d8"]],
         },
@@ -219,7 +222,7 @@ def decouper(D, cle, z):
         "zone": {
             "cle": cle, "titre": z["titre"], "resume": z["resume"], "garde": z["garde"], "sol": z["sol"],
             "plafond": polys(garde), "fiches": z["fiches"], "camera": z["camera"], "visite": z["visite"], "pose": z["pose"],
-            "lampes": z["lampes"], "vues": z["vues"], "catalogue": z["catalogue"],
+            "lampes": z["lampes"], "vues": z["vues"], "catalogue": z["catalogue"], "ligne": z.get("ligne"),
             "pointages": pointages(D, z), "porte": ajouts.get("porte"), "options": ajouts.get("options"),
             "chiffres": [f"{x1 - x0:g} × {y1 - y0:g} cm au sol, murs compris", f"{D['H']:g} cm sous plafond",
                          f"{len(murs)} pans de mur, {len(equip)} éléments d'équipement"],
@@ -239,6 +242,9 @@ def page(Z, autonome):
             modele, n = re.subn(r'<script src="https://[^"]*/' + re.escape(lib) + r'"></script>', lambda m: "<script>" + code + "</script>", modele)
             if n != 1:
                 sys.exit(f"Page autonome : balise de {lib} introuvable dans le modèle de page")
+    if Z["zone"]["cle"] == "lavabo":   # panneau des options du lavabo : modele/zone_lavabo.py
+        import zone_lavabo
+        modele = zone_lavabo.injecter(modele)
     return modele.replace("/*__DONNEES__*/null", json.dumps(Z, ensure_ascii=False).replace("</", "<\\/"))
 
 
@@ -286,6 +292,9 @@ La zone est découpée dans la maquette complète : murs, sol et dalle sont coup
 def ecrire(cle, Z):
     dossier = BASE / "zones" / cle
     dossier.mkdir(parents=True, exist_ok=True)
+    if cle == "lavabo":   # constats propres à la zone (étagère, cloison au ras du plan…) : modele/zone_lavabo.py
+        import zone_lavabo
+        Z = zone_lavabo.ajuster(Z)
     (dossier / "scene.json").write_text(json.dumps(Z, ensure_ascii=False))
     (dossier / "index.html").write_text(page(Z, True))
     (dossier / "page.html").write_text(page(Z, False))
@@ -301,6 +310,8 @@ def ecrire(cle, Z):
         if src.exists():
             (dossier / "fiches").mkdir(exist_ok=True)
             shutil.copy(src, dossier / "fiches" / src.name)
+    if cle == "lavabo":   # fiche annotée pour la zone (98 entre murs, étagère à 180,5, bonde décalée)
+        shutil.copy(ICI / "zone_lavabo" / "fiche_lavabo.png", dossier / "fiches" / "lavabo.png")
     return dossier
 
 
