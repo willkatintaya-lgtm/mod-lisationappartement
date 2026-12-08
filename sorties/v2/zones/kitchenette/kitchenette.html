@@ -1,0 +1,605 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kitchenette</title>
+<meta name="option-retenue" content="Capot pliant (validé le 08/12/2026) · variante A sans rallonge retenue, variante B rallonge en secours ; les autres options restent dans le code, masquées">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Libre+Caslon+Text:wght@400;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: carnet d'aménagement précis, honnête sur ce qui est estimé, fondé sur des sources.
+   IDEA: une planche de projet : le mur réel en 3D, trois directions dessinées à comparer.
+   PICTURE: la scène 3D du mur, du placard derrière et de la kitchenette, avec le volume d'air du four.
+   COLOUR and TYPE: blanc, encre #14161a, sarcelle #0b5d63 ; Libre Caslon + Inter.
+   LAYOUT: vue 3D + fiche de la direction, puis ce que dit la recherche, puis sources. */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0d1416);--ink:light-dark(#14161a,#e6ecec);--mut:light-dark(#5b6168,#9aa7a9);--rule:light-dark(#dfe3e6,#24343a);--acc:light-dark(#0b5d63,#5cc3c9);--pane:light-dark(#f4f6f7,#121d20);--warn:light-dark(#9a3412,#fb923c);--est:light-dark(#8a5a00,#e3b341)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Libre Caslon Text",Georgia,serif;font-weight:400;line-height:1.1;text-wrap:balance;margin:0}
+a{color:var(--acc)}
+.band{padding:clamp(20px,3.2vw,48px) max(4vw,16px)}.wrap{max-width:1240px;margin:0 auto}
+.scroll{overflow-x:auto}html{scroll-padding-top:72px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--rule)}.stack td{display:flow-root;border:0!important;padding:3px 0!important;padding-inline-start:8em!important;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mut)}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+
+<style>
+header.band{padding-bottom:6px}
+header h1{font-size:clamp(28px,4vw,44px)}
+header p{color:var(--mut);max-width:76ch;margin:10px 0 0}
+.nav{display:flex;gap:18px;flex-wrap:wrap;margin-top:12px;font-size:14px}
+.nav a{text-decoration:none;border-bottom:1px solid currentColor}
+</style>
+<header class="band"><div class="wrap">
+<h1>Le mur de la kitchenette : le capot pliant</h1>
+<p><b>Option retenue : le capot pliant.</b> Le four posable est à l'air libre pendant la cuisson, dos au mur, rien au-dessus ; fermé, un capot en bois le cache entièrement, dessus compris. Pour cuisiner, la façade se rabat sur le dessus et l'ensemble se relève contre le mur. Cotes en centimètres ; la prise est estimée d'après la vidéo.</p>
+<nav class="nav scroll"><a href="#vue">Vue 3D</a><a href="#rendus">Rendus</a><a href="#decisions">Décisions</a><a href="#notice">Le four</a><a href="#materiel">Matériel</a><a href="#regles">Règles</a><a href="#sources">Sources</a></nav>
+</div></header>
+
+<style>
+.main{display:grid;grid-template-columns:minmax(0,1fr) 370px;gap:18px;align-items:start}
+@media(max-width:960px){.main{grid-template-columns:minmax(0,1fr)}}
+.tabs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+.tabs button,.ctl button{font:500 14px Inter,sans-serif;min-height:42px;padding:0 13px;border-radius:5px;border:1px solid var(--rule);background:var(--bg);color:var(--ink);cursor:pointer}
+.tabs button[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#fff}
+.ctl button[aria-pressed=true]{border-color:var(--acc);color:var(--acc);font-weight:600}
+button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.view{position:relative;height:min(66vh,600px);min-height:380px;background:var(--pane);border:1px solid var(--rule);border-radius:6px;overflow:hidden}
+.view canvas{display:block;width:100%;height:100%;touch-action:none}
+.load{position:absolute;inset:0;display:grid;place-items:center;color:var(--mut);font-size:14px}
+.ctl{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:10px}
+.ctl .sep{flex:1}
+.hint{font-size:13px;color:var(--mut);margin:6px 0 0}
+.panel{background:var(--pane);border:1px solid var(--rule);border-radius:6px;padding:16px 18px}
+.panel h2{font-size:24px;margin-bottom:6px}
+.panel .lead{margin:0 0 12px;color:var(--mut);font-size:15px}
+.kv{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:0 12px;font-size:14px;margin:0 0 12px}
+.kv div{padding:5px 0;border-bottom:1px solid var(--rule)}
+.kv div:nth-child(even){text-align:right;font-variant-numeric:tabular-nums}
+.est{color:var(--est)}
+.pts{margin:0 0 12px;padding-left:18px;font-size:14px}.pts li{margin-bottom:6px}
+.pts li.bad::marker{color:var(--warn)}.pts li.good::marker{color:var(--acc)}
+.panel h4{font:600 13px Inter,sans-serif;color:var(--mut);margin:12px 0 6px}
+.panel .bom{font-size:13.5px;margin:0;padding-left:18px}.panel .bom li{margin-bottom:4px}
+.budget{font-size:14px;margin:10px 0 0;padding-top:8px;border-top:1px solid var(--rule)}
+</style>
+<section class="band" id="vue" style="padding-top:8px"><div class="wrap main">
+<div>
+  <div class="tabs" role="group" aria-label="Scénario" data-option-retenue="pliant">
+    <button data-s="now" aria-pressed="false" hidden>Aujourd'hui</button>
+    <button data-s="bois" aria-pressed="false" hidden>1 · Bouleau</button>
+    <button data-s="inox" aria-pressed="false" hidden>2 · Inox</button>
+    <button data-s="orange" aria-pressed="false" hidden>3 · Orange</button>
+    <button data-s="rideau" aria-pressed="false" hidden>4 · Rideau qui rentre</button>
+    <button data-s="pliant" aria-pressed="false">Avec panneau · A sans rallonge (retenue)</button>
+    <button data-s="pliantB" aria-pressed="false">Avec panneau · B rallonge (secours)</button>
+    <button data-s="pliantS" aria-pressed="false">Sans panneau · A sans rallonge (retenue)</button>
+    <button data-s="pliantSB" aria-pressed="false">Sans panneau · B rallonge (secours)</button>
+    <button data-s="amov" aria-pressed="false" hidden>6 · Capot amovible</button>
+    <button data-s="pliable" aria-pressed="false" hidden>7 · Capot amovible pliable</button>
+    <button data-s="libre" aria-pressed="false" hidden>Sans percer</button>
+  </div>
+  <div class="view" id="view"><div class="load" id="load">Chargement de la 3D…</div><div id="cutTag" style="display:none;position:absolute;left:12px;top:12px;z-index:2;background:rgba(255,255,255,.92);border:1px solid #c9c2b4;border-radius:6px;padding:6px 10px;font-size:13px;line-height:1.35;max-width:300px">Vue en coupe : la joue droite, le côté et la façade de la tablette sont rendus transparents pour montrer le mécanisme. En vrai, ils sont pleins.</div></div>
+  <div class="ctl">
+    <button id="tOpen" aria-pressed="true">Table ouverte</button>
+    <button id="tClose" aria-pressed="false">Table repliée</button>
+    <button id="rClose" aria-pressed="true">Cache fermé</button>
+    <button id="rOpen" aria-pressed="false">Cache ouvert</button>
+    <button id="clr" aria-pressed="false">Air autour du four</button>
+    <button id="trans" aria-pressed="false">Transparence</button>
+    <span class="sep"></span>
+    <button data-v="biais">Biais</button><button data-v="face">Face</button><button data-v="placard">Dans le placard</button><button data-v="rouleau" hidden>Rouleau</button><button data-v="haut">Jusqu'au plafond</button><button data-v="cable">Câble</button>
+  </div>
+  <p class="hint">« Air autour du four » affiche le volume à laisser libre : 12 cm de chaque côté, 30 cm au-dessus (valeurs de notices comparables, Moulinex ne chiffre pas). Glisser pour tourner, molette pour zoomer.</p>
+</div>
+<aside class="panel" id="panel"></aside>
+</div></section>
+
+<style>
+.prose{max-width:80ch}
+.prose p{margin:0 0 12px}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,500px),1fr));gap:30px}
+h3{font-size:24px;margin:0 0 10px}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{text-align:left;vertical-align:top;padding:8px 10px;border-bottom:1px solid var(--rule)}
+th{font-weight:600;color:var(--mut);font-size:13px}
+td.n{white-space:nowrap;font-variant-numeric:tabular-nums}
+.quote{border-left:3px solid var(--acc);padding:4px 0 4px 14px;margin:0 0 10px;font-family:"Libre Caslon Text",serif;font-size:17px}
+</style>
+<section class="band" id="rendus" style="padding-top:0"><div class="wrap"><h3>Rendus Blender</h3><p style="margin:0 0 10px">Lumière et matières calculées dans Blender (Cycles), avec les cotes de la maquette. Capot, table, plaque, évier et robinet y sont aux cotes de leurs fiches ; ce qui n'est pas publié (cuve, portée du bec, position le long du plan) est supposé.</p><div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px"><figure style="margin:0"><a href="rendus_web/plan_travail.jpg" target="_blank" rel="noopener"><img src="rendus_web/plan_travail.jpg" alt="Plan de travail : évier Stylo, robinet Grohe Minta, plaque Electrolux LIT30230C" style="width:100%;height:auto;display:block;border-radius:6px;background:#111"></a><figcaption style="font-size:13px;margin-top:4px">Plan de travail : évier Stylo, robinet Grohe Minta, plaque Electrolux LIT30230C</figcaption></figure><figure style="margin:0"><a href="rendus_web/ensemble.jpg" target="_blank" rel="noopener"><img src="rendus_web/ensemble.jpg" alt="Vue d'ensemble · capot fermé" style="width:100%;height:auto;display:block;border-radius:6px;background:#111"></a><figcaption style="font-size:13px;margin-top:4px">Vue d'ensemble · capot fermé</figcaption></figure><figure style="margin:0"><a href="rendus_web/ensemble_cuisson.jpg" target="_blank" rel="noopener"><img src="rendus_web/ensemble_cuisson.jpg" alt="Vue d'ensemble · cuisson, table ouverte" style="width:100%;height:auto;display:block;border-radius:6px;background:#111"></a><figcaption style="font-size:13px;margin-top:4px">Vue d'ensemble · cuisson, table ouverte</figcaption></figure><figure style="margin:0"><a href="rendus_web/mur_capot.jpg" target="_blank" rel="noopener"><img src="rendus_web/mur_capot.jpg" alt="Le mur du four · fermé" style="width:100%;height:auto;display:block;border-radius:6px;background:#111"></a><figcaption style="font-size:13px;margin-top:4px">Le mur du four · fermé</figcaption></figure><figure style="margin:0"><a href="rendus_web/mur_capot_cuisson.jpg" target="_blank" rel="noopener"><img src="rendus_web/mur_capot_cuisson.jpg" alt="Le mur du four · cuisson" style="width:100%;height:auto;display:block;border-radius:6px;background:#111"></a><figcaption style="font-size:13px;margin-top:4px">Le mur du four · cuisson</figcaption></figure><figure style="margin:0"><a href="rendus_web/table.jpg" target="_blank" rel="noopener"><img src="rendus_web/table.jpg" alt="La table « plaid roulé » · repliée" style="width:100%;height:auto;display:block;border-radius:6px;background:#111"></a><figcaption style="font-size:13px;margin-top:4px">La table « plaid roulé » · repliée</figcaption></figure><figure style="margin:0"><a href="rendus_web/table_cuisson.jpg" target="_blank" rel="noopener"><img src="rendus_web/table_cuisson.jpg" alt="La table « plaid roulé » · ouverte, plaid roulé et sanglé" style="width:100%;height:auto;display:block;border-radius:6px;background:#111"></a><figcaption style="font-size:13px;margin-top:4px">La table « plaid roulé » · ouverte, plaid roulé et sanglé</figcaption></figure><figure style="margin:0"><a href="rendus_web/rangement_haut.jpg" target="_blank" rel="noopener"><img src="rendus_web/rangement_haut.jpg" alt="Rangement au-dessus du meuble haut, à droite de la bouche" style="width:100%;height:auto;display:block;border-radius:6px;background:#111"></a><figcaption style="font-size:13px;margin-top:4px">Rangement au-dessus du meuble haut, à droite de la bouche</figcaption></figure></div></div></section>
+<section class="band" id="decisions" style="padding-top:0"><div class="wrap cols">
+ <div class="prose">
+  <h3>Décisions et arbitrages</h3>
+  <table><tr><th>Sujet</th><th>Décision</th><th>Pourquoi</th></tr>
+   <tr><td>Rangement au-dessus du meuble haut</td><td>Côté droit seulement : de la cloison du placard jusqu'à 15 cm de la bouche d'aération (59,6 × 48 cm de façade), 35 cm de profondeur comme le meuble haut, porte relevable. Rien côté ventilation</td><td>La bouche doit rester dégagée ; à gauche il ne resterait qu'environ 15 cm. À relever : hauteur réelle sous plafond au-dessus du meuble haut (48,5 dans le modèle, « 56 » dicté), position de la bouche</td></tr>
+   <tr><td>Plaque de cuisson</td><td>Electrolux LIT30230C : domino induction 2 foyers, verre noir sans cadre, 29 × 52 × 4,4 cm, découpe 27 × 49, à 8 cm de la cloison (position estimée)</td><td>Moderne, verre qui chauffe peu, recouvre l'ancienne plaque (51 × 28,8). À vérifier : notice (installation au-dessus du réfrigérateur), place sous le plan (4,4 cm), ligne électrique, câble sans prise</td></tr>
+   <tr><td>Évier</td><td>Leroy Merlin « Stylo », inox, 1 bac, 46,5 × 48,5 cm (réf. 66807615, ≈ 90 €), posé tourné : 48,5 le long du plan</td><td>Couvre l'ancien rebord (47 × 43,5) dans les deux sens. À vérifier : découpe exacte, profondeur de cuve (18 supposée), trou de robinet</td></tr>
+   <tr><td>Table rabattable</td><td>Le « plaid roulé » : plateau 60 × 58 × 2,9 aux angles arrondis (rayon 10), feutre de laine 3 mm bleu nuit qui pend devant la table repliée, roulé contre le mur et tenu par deux sangles de cuir pour cuisiner ; consoles à 36 cm d'entraxe</td><td>Table repliée, on ne voit que la laine. Étude complète : <a href="references/plaid_roule.html" target="_blank" rel="noopener">Le plaid roulé</a></td></tr>
+   <tr><td>Robinet</td><td>Grohe Minta 32488000, bec en U pivotant, 30,9 cm de haut, sur la plage arrière de l'évier</td><td>Lignes épurées ; passe sous le meuble haut (61,5 cm au-dessus du plan). Portée du bec supposée 20 cm</td></tr>
+   <tr><td>Four</td><td>Posé, jamais encastré, dos au mur, rien au-dessus pendant la cuisson</td><td>Notices Moulinex ; découper la cloison serait une « transformation » (loi de 1989)</td></tr>
+   <tr><td>Cacher le four</td><td>Entièrement caché quand c'est fermé, dessus compris ; le cache peut rester visible pendant la cuisson, hors du chemin de la chaleur</td><td>Exigence de départ : un four visible est désagréable</td></tr>
+   <tr><td>Budget du cache</td><td>200 € au maximum</td><td>Plafond fixé après le chiffrage du rideau</td></tr>
+   <tr><td>Rideau à lames enroulé sous le four</td><td>Abandonné (modèle gardé, masqué)</td><td>≈ 650 à 1 300 € ; mécanique hors standard : gravité et ressort tirent vers l'ouverture, fermeture en poussée qui coince, il fallait câbles et équilibreurs</td></tr>
+   <tr><td>Familles de cache</td><td>Capot pliant retenu</td><td>Façade relevable : dessus fixe au-dessus du four, interdit. Façade glissante : pas de place à côté. Capot pivotant : trop encombrant ouvert. Capots amovibles (rigide, pliable) : possibles, modélisés et masqués, mais à ranger ailleurs</td></tr>
+   <tr><td>Géométrie du capot pliant</td><td>Façade ≤ profondeur du dessus ; charnière contre le mur ; four avancé</td><td>Sinon la façade ne se replie pas à plat ; replié, le capot reste derrière le plan arrière du four, hors du volume d'air</td></tr>
+   <tr><td>Table</td><td>60 × 58 cm à 89,5 cm, rabattue vers le bas, centrée sous le caisson</td><td>Prolonge le plan de travail ; 58 cm pour dépasser le caisson et garder ≈ 20 cm devant la tête debout</td></tr>
+   <tr><td>Taille du four</td><td>Moulinex Optimo 19 L au lieu du 39 L</td><td>Avec le 39 L, le caisson avançait autant que la table : impossible de couper debout. Parmi les 19–20 L, seuls l'Optimo et le Pouce font ≈ 32 cm de profondeur. Contrepartie : repas pour 1 ou 2</td></tr>
+   <tr><td>Cordon</td><td>A sans rallonge retenue, B rallonge en secours</td><td>Le cordon sort à l'arrière droit et fait 0,8 à 1 m. A : trajet en diagonale ≈ 68 cm, caisson descendu de 8 cm, fiche à sortie vers le haut. B : rallonge 1,5 m vers une prise femelle sous la tablette</td></tr>
+   <tr><td>Caisson</td><td>66,6 × 45 cm, centré sur le petit mur, façade 32 cm, trous d'aération</td><td>46,2 + 2 × 12 + 2 × 1,8 = 73,8 cm ; 4 cm d'air au-dessus capot fermé suffisent (four froid)</td></tr>
+   <tr><td>Panneau mural</td><td>Deux versions gardées : avec et sans</td><td>Avec : efforts répartis, câble caché. Sans : moins de bois, prise intacte, câble en goulotte</td></tr>
+   <tr><td>Consoles</td><td>Häfele 287.41.915 (≈ 17 € la paire) par défaut</td><td>Les Sugatsune inox (56 à 81 € pièce) étaient un choix esthétique, plus nécessaire</td></tr>
+  </table>
+ </div>
+ <div class="prose">
+  <h3>Points ouverts, à mesurer avant de découper</h3>
+  <ul>
+   <li><b>Hauteur réelle de la prise</b> : estimée à ≈ 1,07 m d'après la vidéo ; tout le trajet du cordon en dépend.</li>
+   <li><b>Longueur réelle du cordon de l'Optimo 19 L</b> : 0,8 m sur trois fiches marchands, 1 m sur deux ; le mesurer à l'achat. Moins de ≈ 75 cm : variante B.</li>
+   <li><b>Notice de l'Optimo 19 L</b> (PDF image, illisible ici) : confirmer rallonge autorisée, dos au mur, distances.</li>
+   <li><b>Profondeur des meubles hauts de la kitchenette</b> : estimée à ≈ 35 cm ; c'est la référence du « 20 cm devant la tête ».</li>
+   <li><b>Porte d'entrée</b> : elle s'ouvre vers la pièce ; vérifier qu'elle ne heurte pas la table dépliée.</li>
+   <li><b>Nature de la cloison</b> (pleine ou alvéolaire) : décide des entretoises sur les tiges M8.</li>
+   <li><b>Version sans panneau</b> : le dos du four est à ≈ 4,4 cm du placo, qui tolère mal plus de ≈ 50 °C en continu ; vérifier la température derrière le four ou ajouter une tôle avec lame d'air.</li>
+   <li><b>Table à 89,5 cm</b> : hauteur de comptoir, il faut un tabouret haut pour s'y asseoir.</li>
+  </ul>
+  <h3>Les autres options, gardées dans le code</h3>
+  <p>Aujourd'hui, directions bouleau / inox / orange, rideau qui rentre, capot amovible, capot amovible pliable, sans percer : masquées dans la page, reconstruisibles en retirant l'attribut <code>hidden</code> des boutons.</p>
+ </div>
+</div></section>
+
+<section class="band" id="notice" style="padding-top:0"><div class="wrap cols">
+ <div class="prose">
+  <h3>Les règles du four retenu</h3>
+  <p>Moulinex Optimo 19 L : 46,2 × 31,8 × 27,9 cm hors tout, intérieur 32,5 × 24,5 × 22,6 cm, 1 380 W, chaleur tournante. Sa notice officielle n'est disponible qu'en image ; les règles ci-dessous viennent des notices Moulinex de la même famille (Optimo 39 L, Uno OX1502) :</p>
+  <ul>
+   <li>Pas d'encastrement ; posé sur un support qui supporte au moins 90 °C, avec de l'air tout autour.</li>
+   <li>Face arrière contre un mur pendant l'utilisation.</li>
+   <li>Ne pas le faire fonctionner sous un meuble mural ou une étagère.</li>
+   <li>Le cordon ne doit ni pendre ni toucher les parties chaudes ; prise reliée à la terre.</li>
+   <li>Rallonge seulement en bon état, avec terre, et de section au moins égale au cordon. Jamais de multiprise.</li>
+  </ul>
+  <p>Moulinex ne chiffre pas les distances. La page retient celles de fours comparables : 12 cm sur les côtés, 30 cm au-dessus (bouton « Air autour du four »). Le Severin TO 2042 exige en plus 12 cm derrière, ce qui l'a écarté.</p>
+ </div>
+ <div class="prose">
+  <h3>Ce que le four impose au meuble</h3>
+  <ul>
+   <li><b>Largeur</b> : 46,2 + 2 × 12 + 2 joues de 1,8 = 73,8 → caisson de 74 cm ; ramené à 66,6 cm (− 10 %) à la demande, sans revoir l'air autour du four.</li>
+   <li><b>Profondeur</b> : four 31,8 + capot replié et panneau derrière + poignée + façade = 45 cm.</li>
+   <li><b>Hauteur</b> : four 27,9 + 4 cm = façade de 32 cm.</li>
+   <li><b>Cuisson</b> : gratin ≈ 30 × 20 cm, pizza ≈ 22 cm, moule ≈ 22 cm (estimations d'après l'intérieur) ; pas de grand plat ni de poulet entier.</li>
+   <li><b>Cordon</b> : sortie à l'arrière droit, en bas, côté boutons (notice, vidéos de déballage).</li>
+  </ul>
+ </div>
+</div></section>
+
+<section class="band" id="materiel" style="padding-top:0"><div class="wrap">
+  <h3>Matériel de la solution retenue</h3>
+  <table><tr><th>Pour</th><th>Produit</th><th>Ce qui compte</th><th>Prix indicatif</th></tr>
+   <tr><td>Four</td><td>Moulinex Optimo 19 L (OX4448)</td><td>Cordon 0,8 à 1 m, sortie arrière droite</td><td class="n">≈ 85 à 100 €</td></tr>
+   <tr><td>Four, alternative</td><td>Pouce 20 L (Auchan)</td><td>Mêmes dimensions à quelques mm près ; côté du cordon à vérifier en magasin</td><td class="n">≈ 32 €</td></tr>
+   <tr><td>Caisson, capot, panneau</td><td>Contreplaqué 18 mm (joues, tablette, bande, panneau) et 12 mm (capot)</td><td>Environ une plaque 244 × 122 pour le caisson et le capot ; le panneau mural en demande une demi de plus</td><td class="n">≈ 130 € la plaque de feuillus 18 mm</td></tr>
+   <tr><td>Capot</td><td>2 charnières piano, dont une qui s'ouvre à 270°</td><td>Côté mur et arête avant</td><td class="n">≈ 10 à 15 € pièce (estimation)</td></tr>
+   <tr><td>Capot</td><td>2 vérins à gaz de meuble</td><td>Tiennent le capot relevé contre le mur</td><td class="n">≈ 6,50 € pièce</td></tr>
+   <tr><td>Table</td><td>Consoles rabattables Häfele 287.41.915</td><td>40 kg la paire, 25 mm repliées</td><td class="n">≈ 17 € la paire</td></tr>
+   <tr><td>Table</td><td>Plateau 60 × 58 cm</td><td>Dans la plaque de contreplaqué, ou hêtre massif 26 mm</td><td class="n">0 à 75 €</td></tr>
+   <tr><td>Cordon (A)</td><td>Fiche Legrand 2P+T 16 A à sortie latérale, passe-câbles</td><td>Fil tourné vers le haut ; goulotte en version sans panneau</td><td class="n">quelques €</td></tr>
+   <tr><td>Cordon (B, secours)</td><td>Rallonge 1 prise, terre, 1,5 mm², 1,5 m</td><td>Prise femelle fixée sous la tablette</td><td class="n">non relevé</td></tr>
+   <tr><td>Fixation</td><td>Tiges M8 + contre-plaque côté placard</td><td>Entretoises acier si la cloison est alvéolaire</td><td class="n">≈ 20 à 50 €</td></tr>
+  </table>
+  <p style="font-size:13px;color:var(--mut)">Cache seul (bois + quincaillerie) : ≈ 170 à 200 €, hors four et table. Estimations à partir des prix relevés, pas des devis.</p>
+</div></section>
+
+<section class="band" id="regles" style="padding-top:0"><div class="wrap cols">
+ <div class="prose">
+  <h3>Location</h3>
+  <p>La loi de 1989 interdit au locataire de « transformer » le logement sans accord écrit. Poser des étagères est généralement vu comme un simple aménagement ; découper une cloison est une transformation. Les tiges traversantes restent du côté aménagement, mais les trous sont à reboucher au départ.</p>
+ </div>
+ <div class="prose">
+  <h3>Électricité et sécurité</h3>
+  <p>L'Optimo 19 L (1 380 W) tire environ 6 A : une prise 16 A reliée à la terre suffit. Pas de multiprise ; une rallonge seulement dans les conditions de la notice (variante B). La norme interdit les prises au-dessus de l'évier et des plaques ; la prise actuelle reste au-dessus du niveau de la table (dessus à 89,5 cm). Ne refermer le capot que sur un four éteint et refroidi.</p>
+ </div>
+</div></section>
+
+<section class="band" id="sources" style="padding-top:0"><div class="wrap">
+  <h3>Sources</h3>
+  <ul>
+    <li>Optimo 19 L : <a href="https://www.pccomponentes.fr/mini-four-moulinex-optimo-ox444810-19l-1380w-chaleur-tournante-minuterie-noir">dimensions extérieures</a> · <a href="https://www.vandenborre.be/fr/rotissoire/ox441110-optimo-19l">fiche Vanden Borre</a> · <a href="https://www.auchan.fr/moulinex-mini-four-moulinex-optimo-capacite-19l-blanc/pr-C916308">dimensions intérieures</a> · <a href="https://boulanger.scene7.com/is/content/Boulanger/3700342473889_n_0">notice (PDF image)</a> · vidéos de déballage <a href="https://www.youtube.com/watch?v=KKhA5oTFGg0">Tefal OF4448</a>, <a href="https://www.youtube.com/watch?v=twsz_Enqugk">Moulinex Optimo 19 L</a></li>
+    <li>Autres fours : <a href="https://www.auchan.fr/pouce-mini-four-20-litres-noir/pr-C1854910">Pouce 20 L</a> · <a href="https://severin.com/wp-content/uploads/2026/07/10002042000_fr.pdf">Severin TO 2042</a> · <a href="https://severin.com/?p=70365">Severin TO 2045</a> · <a href="https://severin.com/wp-content/uploads/2026/08/10002068000_fr.pdf">Severin TO 2068</a> · <a href="https://www.conforama.fr/petit-electromenager/appareil-de-cuisson/mini-four/mini-four-far-mf20b-ek1/p/674076">Far MF20B</a> · <a href="https://www.bricomarche.com/p/four-posable-20l-1600w-noir-to2078/4008146049118">Severin TO 2078 (cordon 92 cm)</a></li>
+    <li>Règles Moulinex : <a href="https://pdf.notice-facile.com/file/2020/11/5fa7b83fb9b00.pdf">notice Moulinex Uno OX150230 (rallonge, dos au mur)</a></li>
+    <li>Prix : <a href="https://www.castorama.fr/panneau-contreplaque-de-feuillus-244-x-122-cm-ep-18-mm/3663602840565_CAFR.prd">contreplaqué feuillus 18 mm, Castorama</a> · <a href="https://www.bricodepot.fr/p/3601653436078/verin-a-gaz-pour-meuble-haut-sur-hotte">vérin à gaz, Bricodépôt</a> · <a href="https://www.qama.fr/rideau-a-cassette-crystal-line--p64187_technique.pdf?prix=sans">Rehau C-Box, 173 mm pour 1 m de rideau</a></li>
+    <li><a href="https://dam.groupeseb.com/m/6ee98572b97aa1d7/original/NC00130331-Safety.pdf">Moulinex, consignes de sécurité Optimo 39 L</a> et <a href="https://dam.groupeseb.com/m/53e8287c5e33e79e/original/1520010337-IFU.pdf">mode d'emploi</a></li>
+    <li><a href="https://manualslib.fr/manual/56458/Severin-To2058.html?page=11">Severin TO 2058, distances d'installation</a> · <a href="https://help.na.panasonic.com/answers/how-to-install-a-toaster-oven-inside-of-a-cabinet/">Panasonic, four dans un meuble</a></li>
+    <li><a href="https://global.sugatsune.com/eu/fr/arch/news/new-products/2024/ebn-da">Sugatsune EBN-DA</a> · <a href="https://www.marek.eu/en/sugatsune-industrial-and-furniture-components/brackets-shelf-brackets-monitor-brackets-glass-brackets/brackets-folding-supports-and-counter-supports/folding-brackets/33047/stainless-steel-folding-bracket.html">prix EB-200 / EB-303</a> · <a href="https://www.connox.com/products/ambivalenz-flaepps-kittchen-table">Ambivalenz Fläpps</a></li>
+    <li><a href="https://www.leroymerlin.fr/produits/sortie-de-cable-a-composer-celiane-legrand-blanc-91040753.html">Sortie de câble Legrand Céliane</a> · <a href="https://www.legrand.fr/pro/catalogue/fiche-plastique-2pt-16a-a-sortie-laterale-blanc">fiche 2P+T sortie latérale</a></li>
+    <li><a href="https://media3.bosch-home.com/Documents/specsheet/fr-FR/BEL523MS0.pdf">Bosch BEL523MS0, fiche technique</a></li>
+    <li><a href="https://www.bricozor.com/rideau-armoire-rauvolet-metallic-line-c3-rehau.html">Rehau Rauvolet metallic-line C3 (enroulement en haut du meuble)</a> · <a href="https://www.bricozor.com/volet-roulant-cuisine/">volets roulants de cuisine, prix</a> · <a href="https://www.reimo.com/fr/accessoires-camping-car/amenagement-interieur-finition-interieure-quincaillerie/accessoire-de-montage/1974/kit-volet-roulant-avec-lamelles-rails-courbes-profilac-d-angle-beige">kit Reimo à rails courbes</a> · <a href="https://www.hafele.co.uk/en/product/counterbalancing-mechanism-for-tambour-doors/P-00877573/">Häfele, mécanisme d'équilibrage pour rideau</a></li>
+    <li>Références de design : <a href="https://remodelista.com/posts/steal-look-office-kitchenettte-design-offset-landed-interiors-homes">kitchenette Offset (inox et planche à découper)</a>, <a href="https://www.remodelista.com/posts/10-tiny-kitchens-designs-paris-by-marianne-evennou">Marianne Evennou, petites cuisines parisiennes</a>, <a href="https://www.designboom.com/design/bonpart-altbau-kitchen-element-08-14-2015/">Bonpart « Altbau »</a>, <a href="https://www.dwell.com/article/type-street-apartment-tsai-design-studio-1edbee52">Tsai Design, Type Street</a>, <a href="https://www.dezeen.com/2015/06/24/adaptable-apartment-elii-architects-madrid-spain-folding-furniture/">Elii, Yojigen Poketto</a></li>
+    <li><a href="https://www.legifrance.gouv.fr/loda/article_lc/LEGIARTI000051748585">Loi du 6 juillet 1989, art. 7</a> · <a href="https://www.service-public.gouv.fr/particuliers/vosdroits/F1874">Service-public, travaux du locataire</a> · <a href="https://www.legrand.fr/questions-frequentes/quelle-est-la-norme-nf-c-15-100-pour-la-cuisine-en-2026">Legrand, NF C 15-100 en cuisine</a> · <a href="https://www.service-public.gouv.fr/particuliers/vosdroits/F19950">Service-public, détecteur de fumée</a></li>
+    <li><a href="https://www.buildsite.com/pdf/usg/Sheetrock-Brand-Gypsum-Panels-Regular-Submittal-Sheet-2170382.pdf">USG Sheetrock, limite de température continue</a> · <a href="https://www.anjou-connectique.com/media/wysiwyg/PDF/brochure-fischer-DUOTEC.pdf">Fischer DuoTec, charges dans le placo</a></li>
+  </ul>
+  <p style="font-size:13px;color:var(--mut)">Budgets : estimations à partir des prix relevés, pas des devis.</p>
+</div></section>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+{
+const PANELS={
+now:`<h2>Aujourd'hui</h2><p class="lead">Ce que montre la vidéo, à peu près à l'échelle.</p>
+<div class="kv"><div>Tablette du four</div><div class="est">≈ 150 cm, estimée</div><div>Prise double</div><div class="est">≈ 107 cm, estimée</div><div>Pan de mur</div><div>87,5 cm</div></div>
+<ul class="pts"><li class="bad">Câble qui pend : interdit par la notice Moulinex.</li><li class="bad">Équerres apparentes, chevilles inconnues.</li><li class="bad">Pas de surface de découpe.</li><li class="good">Four posé à l'air libre, dos au mur.</li></ul>`,
+bois:`<h2>1 · Bouleau</h2><p class="lead">Un seul panneau de contreplaqué bouleau couvre le pan de mur, de la table jusqu'au haut des meubles. Il porte le cadre du four et la table, et cache le câble.</p>
+<div class="kv"><div>Panneau</div><div>86,5 × 175,5 cm</div><div>Cadre du four, extérieur</div><div>151 à 211,5 cm</div><div>Sole du four</div><div>152,8 cm</div><div>Air sur les côtés</div><div>13,2 cm</div><div>Au-dessus du four</div><div>rien, cadre ouvert</div><div>Table, dessus</div><div>89,5 cm</div><div>Table repliée</div><div>≈ 10 cm du mur</div></div>
+<ul class="pts"><li class="good">Le cadre reprend exactement le bas (151) et le haut (211,5) des meubles hauts.</li><li class="good">Plateau de 2,9 cm comme le plan de travail : il prolonge la kitchenette.</li><li class="good">Fond et écran arrière en inox : le métal là où il fait chaud.</li><li class="good">Bande vide entre table et cadre : c'est elle qui rend l'ensemble calme.</li></ul>
+<h4>L'essentiel à acheter</h4><ul class="bom"><li>Contreplaqué bouleau 18 mm découpé (panneau + cadre)</li><li>Consoles Sugatsune EB-303 ×2</li><li>Plateau hêtre massif 60 × 50 × 2,9</li><li>Tôle inox 1 mm pliée (fond + écran)</li><li>Profilé LED sous le cadre</li><li>Tiges M8, contre-plaque côté placard</li></ul>
+<p class="budget">Budget estimé : <b>550 à 900 €</b> en le faisant soi-même, 1 800 à 2 800 € par un menuisier.</p>`,
+inox:`<h2>2 · Inox</h2><p class="lead">Esprit cuisine de restaurant ou appartement japonais : un berceau en inox brossé plié sur mesure, une table noire, le mur reste blanc.</p>
+<div class="kv"><div>Berceau inox</div><div>87 × 45 cm, ouvert en haut</div><div>Sole du four</div><div>152,8 cm</div><div>Table</div><div>noir mat (Fenix)</div><div>Table repliée</div><div>≈ 6 cm du mur</div></div>
+<ul class="pts"><li class="good">Le métal partout où il y a de la chaleur, sans écran à ajouter.</li><li class="good">Le plus fin une fois replié : pas de panneau.</li><li class="good">Câble passé par le placard, invisible.</li><li class="bad">Fabrication chez un tôlier : délai et devis.</li><li class="bad">Aspect plus technique que chaleureux.</li></ul>
+<p class="budget">Budget estimé : <b>700 à 1 300 €</b>.</p>`,
+orange:`<h2>3 · Orange</h2><p class="lead">On prolonge l'orange déjà présent au-dessus de la kitchenette : panneau, cadre et dos de table laqués dans la même teinte, pour que cuisine et mur se lisent comme un seul « L ».</p>
+<div class="kv"><div>Panneau</div><div>MDF hydrofuge laqué</div><div>Cadre</div><div>même orange, fond inox</div><div>Plateau</div><div>linoléum sur bouleau</div><div>Prise</div><div>finition laiton</div></div>
+<ul class="pts"><li class="good">Transforme une contrainte (l'orange existant) en parti pris.</li><li class="good">Chants arrondis de 6 mm, bords de contreplaqué visibles sur la table.</li><li class="bad">Choix de couleur fort : à valider sur un échantillon.</li></ul>
+<p class="budget">Budget estimé : <b>500 à 850 €</b> soi-même, 2 000 à 3 200 € laqué par un menuisier.</p>`,
+rideau:`<h2>4 · Rideau qui rentre</h2><p class="lead">Fermé, le rideau cache entièrement le four, façade et dessus. Ouvert, il est enroulé dans la tablette et il ne reste rien au-dessus du four. La vue « Rouleau » montre tout l'intérieur en coupe, câbles en rouge.</p>
+<h4>Comment on s'en sert</h4><ul class="pts"><li class="good"><b>Ouvrir</b> : doigts dans la gorge de la lame foncée en bas de la façade (≈ 1,54 m), on tire jusqu'en bas. En fin de course la barre-poignée se colle sur deux aimants : le rideau reste ouvert.</li><li class="good"><b>Fermer</b> : on décolle la barre-poignée des aimants et on l'accompagne. Deux équilibreurs à ressort tirent le rideau par sa barre de tête jusqu'au fond, l'amortisseur de l'axe le ralentit. On n'a jamais besoin d'atteindre le fond du dessus.</li></ul>
+<h4>Pourquoi ça ne coince pas</h4><ul class="pts"><li class="good">Le rideau est toujours <b>tiré, jamais poussé</b>. À l'ouverture : par la main, en dessous, et le ressort léger de l'axe qui enroule. À la fermeture : par deux câbles accrochés aux deux bouts de la barre de tête.</li><li class="good">Les câbles courent dans les coulisses devant la barre, tournent sur deux poulies cachées sous le bandeau arrière, descendent dans les coins contre le mur et rejoignent les équilibreurs au fond de la tablette. Un câble par côté, même tension : la barre reste d'équerre.</li><li class="good">Rehausse de 4 cm sous le four : la porte abattante passe au-dessus de la barre-poignée, et la lame d'air protège le rouleau de la chaleur du fond du four.</li></ul>
+<h4>Bilan des forces</h4><p class="lead">Hypothèses : rideau ≈ 2,5 kg/m (à peser), frottement des coulisses ≈ 5 N, perte du câble dans la courbe × 1,37. Les équilibreurs se règlent, c'est ce qui absorbe l'incertitude.</p>
+<div class="kv"><div>Poids façade + courbe</div><div>≈ 14 N vers l'ouverture</div><div>Ressort de l'axe</div><div>≈ 3 N vers l'ouverture</div><div>Équilibreurs</div><div>2 × 15 N vers la fermeture</div><div>Fermé</div><div>≈ +13 N vers la fermeture : il tient seul</div><div>Ouvert</div><div>≈ +19 N vers la fermeture : tenu par 2 aimants ≥ 2 kg</div><div>Effort pour ouvrir</div><div>≈ 25 N maxi (2,5 kg)</div><div>Point faible en fermeture</div><div>tête en haut de façade : ≈ +3 N de marge</div></div>
+<h4>Cotes</h4><div class="kv"><div>Joues, comme les meubles hauts</div><div>151 à 211,5 cm</div><div>Tablette-boîtier</div><div>133,5 à 151 cm (rouleau + équilibreurs)</div><div>Rehausse du four</div><div>4 cm, plateau inox sur cales</div><div>Rideau</div><div>≈ 39 lames de 25 mm, ≈ 97 cm, bandeau arrière fixe de 3,4 cm</div><div>Air sur les côtés</div><div>13,2 cm</div><div>Accès au mécanisme</div><div>fond de tablette démontable (4 vis)</div><div>Libre au-dessus de la table</div><div>≈ 44 cm</div></div>
+<ul class="pts"><li class="bad">Prototype obligatoire : enrouler 1 m des vraies lames sur l'axe pour figer la hauteur de la tablette (17,5 cm prévus ; repère Rehau : 173 mm d'encastrement pour 1 m de rideau).</li><li class="bad">Rehausse à revérifier avec le vrai four : porte ouverte au moins 1 cm au-dessus de la barre-poignée.</li><li class="bad">Ne fermer que sur un four éteint et refroidi.</li></ul>
+<h4>Ce qu'il faut réunir</h4><ul class="bom"><li>Rideau à lames 25 mm, largeur ≈ 83 cm, longueur ≈ 97 cm</li><li>Rainures dans les joues + insert en U en polyéthylène pour le glissement</li><li>Axe Ø 36 mm à ressort léger + amortisseur rotatif</li><li>2 équilibreurs à ressort 1 à 2 kg, course ≥ 1 m (outillage d'atelier)</li><li>2 câbles inox Ø 1,5 mm, 2 poulies Ø 28 mm</li><li>2 aimants ≥ 2 kg près de la fente, plaque acier sur la barre-poignée</li><li>1 lame de prise à gorge affleurante</li><li>4 cales + plateau inox pour la rehausse</li><li>Joues, tablette et bandeau en contreplaqué bouleau</li></ul>
+<p class="budget">Mécanique et lames : <b>≈ 300 à 550 €</b> hors bois et four (estimation : équilibreurs ≈ 80 à 115 € pièce chez les distributeurs pro, lames ≈ 105 à 270 € selon le type).</p>`,
+pliant:`<h2>Capot pliant · avec panneau · A sans rallonge (retenue)</h2><p class="lead">Le capot reste accroché au mur : on bascule la façade sur le dessus, puis on relève l'ensemble contre le mur, où deux vérins le tiennent. Le caisson est recalé sur le four de 19 L : 66,6 cm de large (74 réduit de 10 %), centré sur le petit mur, table centrée dessous. Le cordon du four va seul jusqu'à la prise, en diagonale ; pour qu'il suffise, le caisson descend de 8 cm. Le bouton « Transparence » laisse voir le trajet : cordon du four en rouge.</p>
+<div class="kv"><div>Four</div><div>Moulinex Optimo 19 L (46,2 × 31,8 × 27,9 cm), cordon à l'arrière droit</div><div>Caisson</div><div>66,6 × 45 cm, de 143 à 176,8 cm (8 cm sous le bas des meubles hauts)</div><div>Mur libre</div><div>≈ 10 cm de chaque côté</div><div>Air autour du four</div><div>12 cm de chaque côté ; 4 cm au-dessus capot fermé ; tout le dessus libre capot ouvert</div><div>Aération</div><div>3 × 6 trous sur chaque joue, en haut</div><div>Entre table et caisson</div><div>≈ 52 cm</div><div>Table</div><div>60 × 58 cm à 89,5 cm, centrée sous le caisson</div><div>Devant la tête</div><div>≈ 20 cm</div><div>Replié contre le mur</div><div>175 à 216 cm</div><div>Cordon du four nécessaire</div><div>≈ 68 cm de trajet + fiche et mou : ≈ 75 à 80 cm</div><div>Passage</div><div>derrière le panneau, en diagonale ; passe-câble juste derrière le four</div><div>Fiche</div><div>à sortie vers le haut (fiche latérale 2P+T 16 A)</div></div>
+<ul class="pts"><li class="good">Rien à ranger, un seul enchaînement de gestes.</li><li class="good">Ouvert : le volume d'air au-dessus du four reste libre (bouton « Air autour du four »).</li><li class="good">Pas de rallonge : le four se branche directement sur la prise existante.</li><li class="good">Four plus bas : on voit mieux dedans et on sort un plat chaud plus sûrement.</li><li class="bad">Le bas du caisson n'est plus aligné sur celui des meubles hauts (1,43 m au lieu de 1,51 m).</li><li class="bad">Marge de cordon ≈ 10 cm avec un cordon de 0,8 m (le plus probable) : mesurer le cordon et la hauteur de la prise avant de découper. Sinon, variante B.</li><li class="bad">Trous d'aération : utiles surtout pour évacuer la chaleur et l'humidité si l'on referme trop tôt ; capot ouvert, le four respire déjà par le dessus et l'avant.</li><li class="bad">La prise reste accessible par une fenêtre découpée dans le panneau.</li></ul>
+<h4>Ce qu'il faut réunir</h4><ul class="bom"><li>2 charnières piano (dont une à 270°), 2 vérins à gaz</li><li>Façade et dessus en contreplaqué 12 mm</li><li>Joues (percées), tablette, bande fixe en 18 mm</li><li>Passe-câble, fiche latérale 2P+T 16 A</li><li>Panneau mural avec fenêtre devant la prise</li></ul>
+<p class="budget">Quincaillerie du cache ≈ 35 à 45 € ; bois ≈ une plaque de contreplaqué (estimations).</p>`,
+pliantB:`<h2>Capot pliant · avec panneau · B rallonge courte (secours)</h2><p class="lead">Le capot reste accroché au mur : on bascule la façade sur le dessus, puis on relève l'ensemble contre le mur, où deux vérins le tiennent. Le caisson est recalé sur le four de 19 L : 66,6 cm de large (74 réduit de 10 %), centré sur le petit mur, table centrée dessous. Variante de secours si le cordon mesuré est trop court : une rallonge courte va de la prise murale à une prise femelle fixée sous la tablette, au frais ; le caisson reste aligné sur le bas des meubles hauts. Le bouton « Transparence » laisse voir le trajet : cordon du four en rouge, rallonge en bleu.</p>
+<div class="kv"><div>Four</div><div>Moulinex Optimo 19 L (46,2 × 31,8 × 27,9 cm), cordon à l'arrière droit</div><div>Caisson</div><div>66,6 × 45 cm, de 151 à 184,8 cm, aligné sur le bas des meubles hauts</div><div>Mur libre</div><div>≈ 10 cm de chaque côté</div><div>Air autour du four</div><div>12 cm de chaque côté ; 4 cm au-dessus capot fermé ; tout le dessus libre capot ouvert</div><div>Aération</div><div>3 × 6 trous sur chaque joue, en haut</div><div>Entre table et caisson</div><div>≈ 60 cm</div><div>Table</div><div>60 × 58 cm à 89,5 cm, centrée sous le caisson</div><div>Devant la tête</div><div>≈ 20 cm</div><div>Replié contre le mur</div><div>183 à 224 cm</div><div>Cordon du four nécessaire</div><div>≈ 30 cm, à travers la tablette</div><div>Rallonge</div><div>une seule prise, avec terre, fil 1,5 mm², ≈ 0,9 m de trajet : modèle 1,5 m</div><div>Prise femelle</div><div>sous la tablette, à droite, loin de la chaleur</div><div>Passage de la rallonge</div><div>derrière le panneau, en diagonale</div></div>
+<ul class="pts"><li class="good">Rien à ranger, un seul enchaînement de gestes.</li><li class="good">Ouvert : le volume d'air au-dessus du four reste libre (bouton « Air autour du four »).</li><li class="good">Le caisson reste aligné sur le bas des meubles hauts.</li><li class="good">La longueur du cordon du four ne compte plus.</li><li class="bad">Rallonge autorisée par les notices Moulinex sous conditions (bon état, terre, section au moins égale au cordon) : à confirmer dans la notice de l'Optimo 19 L. Jamais de multiprise.</li><li class="bad">Trous d'aération : utiles surtout pour évacuer la chaleur et l'humidité si l'on referme trop tôt ; capot ouvert, le four respire déjà par le dessus et l'avant.</li><li class="bad">La prise reste accessible par une fenêtre découpée dans le panneau.</li></ul>
+<h4>Ce qu'il faut réunir</h4><ul class="bom"><li>2 charnières piano (dont une à 270°), 2 vérins à gaz</li><li>Façade et dessus en contreplaqué 12 mm</li><li>Joues (percées), tablette, bande fixe en 18 mm</li><li>Rallonge 1 prise, terre, 1,5 mm², 1,5 m</li><li>Passe-câble</li><li>Panneau mural avec fenêtre devant la prise</li></ul>
+<p class="budget">Quincaillerie du cache ≈ 35 à 45 € ; bois ≈ une plaque de contreplaqué (estimations).</p>`,
+pliantS:`<h2>Capot pliant · sans panneau · A sans rallonge (retenue)</h2><p class="lead">Le capot reste accroché au mur : on bascule la façade sur le dessus, puis on relève l'ensemble contre le mur, où deux vérins le tiennent. Le caisson est recalé sur le four de 19 L : 66,6 cm de large (74 réduit de 10 %), centré sur le petit mur, table centrée dessous. Le cordon du four va seul jusqu'à la prise, en diagonale ; pour qu'il suffise, le caisson descend de 8 cm. Le bouton « Transparence » laisse voir le trajet : cordon du four en rouge.</p>
+<div class="kv"><div>Four</div><div>Moulinex Optimo 19 L (46,2 × 31,8 × 27,9 cm), cordon à l'arrière droit</div><div>Caisson</div><div>66,6 × 45 cm, de 143 à 176,8 cm (8 cm sous le bas des meubles hauts)</div><div>Mur libre</div><div>≈ 10 cm de chaque côté</div><div>Air autour du four</div><div>12 cm de chaque côté ; 4 cm au-dessus capot fermé ; tout le dessus libre capot ouvert</div><div>Aération</div><div>3 × 6 trous sur chaque joue, en haut</div><div>Entre table et caisson</div><div>≈ 52 cm</div><div>Table</div><div>60 × 58 cm à 89,5 cm, centrée sous le caisson</div><div>Devant la tête</div><div>≈ 21 cm</div><div>Replié contre le mur</div><div>175 à 216 cm</div><div>Cordon du four nécessaire</div><div>≈ 68 cm de trajet + fiche et mou : ≈ 75 à 80 cm</div><div>Passage</div><div>goulotte en diagonale sur le mur ; passe-câble sous la tablette</div><div>Fiche</div><div>à sortie vers le haut (fiche latérale 2P+T 16 A)</div></div>
+<ul class="pts"><li class="good">Rien à ranger, un seul enchaînement de gestes.</li><li class="good">Ouvert : le volume d'air au-dessus du four reste libre (bouton « Air autour du four »).</li><li class="good">Pas de rallonge : le four se branche directement sur la prise existante.</li><li class="good">Four plus bas : on voit mieux dedans et on sort un plat chaud plus sûrement.</li><li class="bad">Le bas du caisson n'est plus aligné sur celui des meubles hauts (1,43 m au lieu de 1,51 m).</li><li class="bad">Marge de cordon ≈ 10 cm avec un cordon de 0,8 m (le plus probable) : mesurer le cordon et la hauteur de la prise avant de découper. Sinon, variante B.</li><li class="bad">Trous d'aération : utiles surtout pour évacuer la chaleur et l'humidité si l'on referme trop tôt ; capot ouvert, le four respire déjà par le dessus et l'avant.</li><li class="bad">Le câble est visible sur le mur, dans une goulotte en biais.</li></ul>
+<h4>Ce qu'il faut réunir</h4><ul class="bom"><li>2 charnières piano (dont une à 270°), 2 vérins à gaz</li><li>Façade et dessus en contreplaqué 12 mm</li><li>Joues (percées), tablette, bande fixe en 18 mm</li><li>Passe-câble, fiche latérale 2P+T 16 A</li><li>2 tasseaux, 2 cales sous les consoles, goulotte</li></ul>
+<p class="budget">Quincaillerie du cache ≈ 35 à 45 € ; bois ≈ une plaque de contreplaqué, moins une demi-plaque (estimations).</p>`,
+pliantSB:`<h2>Capot pliant · sans panneau · B rallonge courte (secours)</h2><p class="lead">Le capot reste accroché au mur : on bascule la façade sur le dessus, puis on relève l'ensemble contre le mur, où deux vérins le tiennent. Le caisson est recalé sur le four de 19 L : 66,6 cm de large (74 réduit de 10 %), centré sur le petit mur, table centrée dessous. Variante de secours si le cordon mesuré est trop court : une rallonge courte va de la prise murale à une prise femelle fixée sous la tablette, au frais ; le caisson reste aligné sur le bas des meubles hauts. Le bouton « Transparence » laisse voir le trajet : cordon du four en rouge, rallonge en bleu.</p>
+<div class="kv"><div>Four</div><div>Moulinex Optimo 19 L (46,2 × 31,8 × 27,9 cm), cordon à l'arrière droit</div><div>Caisson</div><div>66,6 × 45 cm, de 151 à 184,8 cm, aligné sur le bas des meubles hauts</div><div>Mur libre</div><div>≈ 10 cm de chaque côté</div><div>Air autour du four</div><div>12 cm de chaque côté ; 4 cm au-dessus capot fermé ; tout le dessus libre capot ouvert</div><div>Aération</div><div>3 × 6 trous sur chaque joue, en haut</div><div>Entre table et caisson</div><div>≈ 60 cm</div><div>Table</div><div>60 × 58 cm à 89,5 cm, centrée sous le caisson</div><div>Devant la tête</div><div>≈ 21 cm</div><div>Replié contre le mur</div><div>183 à 224 cm</div><div>Cordon du four nécessaire</div><div>≈ 30 cm, à travers la tablette</div><div>Rallonge</div><div>une seule prise, avec terre, fil 1,5 mm², ≈ 0,9 m de trajet : modèle 1,5 m</div><div>Prise femelle</div><div>sous la tablette, à droite, loin de la chaleur</div><div>Passage de la rallonge</div><div>goulotte en diagonale sur le mur</div></div>
+<ul class="pts"><li class="good">Rien à ranger, un seul enchaînement de gestes.</li><li class="good">Ouvert : le volume d'air au-dessus du four reste libre (bouton « Air autour du four »).</li><li class="good">Le caisson reste aligné sur le bas des meubles hauts.</li><li class="good">La longueur du cordon du four ne compte plus.</li><li class="bad">Rallonge autorisée par les notices Moulinex sous conditions (bon état, terre, section au moins égale au cordon) : à confirmer dans la notice de l'Optimo 19 L. Jamais de multiprise.</li><li class="bad">Trous d'aération : utiles surtout pour évacuer la chaleur et l'humidité si l'on referme trop tôt ; capot ouvert, le four respire déjà par le dessus et l'avant.</li><li class="bad">Le câble est visible sur le mur, dans une goulotte en biais.</li></ul>
+<h4>Ce qu'il faut réunir</h4><ul class="bom"><li>2 charnières piano (dont une à 270°), 2 vérins à gaz</li><li>Façade et dessus en contreplaqué 12 mm</li><li>Joues (percées), tablette, bande fixe en 18 mm</li><li>Rallonge 1 prise, terre, 1,5 mm², 1,5 m</li><li>Passe-câble</li><li>2 tasseaux, 2 cales sous les consoles, goulotte</li></ul>
+<p class="budget">Quincaillerie du cache ≈ 35 à 45 € ; bois ≈ une plaque de contreplaqué, moins une demi-plaque (estimations).</p>`,
+
+
+
+
+
+
+amov:`<h2>6 · Capot amovible</h2><p class="lead">Un capot en L, dessus et façade d'un seul bloc, posé sur les joues et calé par quatre tourillons. Pour cuisiner, on le soulève et on le pose ailleurs.</p>
+<div class="kv"><div>Caisson</div><div>151 à 211,5 cm, aligné sur les meubles hauts</div><div>Capot à ranger</div><div>≈ 87 × 55 × 62 cm</div><div>Poids (contreplaqué 12 mm)</div><div>≈ 6 kg</div><div>Air sur les côtés</div><div>13,2 cm</div></div>
+<ul class="pts"><li class="good">Le plus simple et le moins cher : aucune pièce mobile.</li><li class="good">Garde l'alignement avec les meubles hauts.</li><li class="good">Ouvert, il ne reste rien autour du four.</li><li class="bad">Il faut un endroit pour poser un caisson de 87 × 55 × 62 cm pendant la cuisson.</li></ul>
+<h4>Ce qu'il faut réunir</h4><ul class="bom"><li>4 tourillons de calage</li><li>Capot en contreplaqué 12 mm, poignée creusée</li><li>Joues et tablette en 18 mm</li></ul>
+<p class="budget">Quincaillerie ≈ 5 € ; bois ≈ une plaque de contreplaqué (estimation).</p>`,
+pliable:`<h2>7 · Capot amovible pliable</h2><p class="lead">Le même capot en L, avec une charnière piano à l'arête avant. On le soulève, on rabat la façade sur le dessus, et il se range à plat.</p>
+<div class="kv"><div>Caisson</div><div>151 à 211,5 cm, aligné sur les meubles hauts</div><div>Plié à plat</div><div>≈ 87 × 62 × 3,6 cm</div><div>Poids (contreplaqué 12 mm)</div><div>≈ 6 kg</div><div>Air sur les côtés</div><div>13,2 cm</div></div>
+<ul class="pts"><li class="good">Se range comme un plateau : derrière une porte, contre un meuble, sous le lit.</li><li class="good">Garde l'alignement avec les meubles hauts.</li><li class="good">Ouvert, il ne reste rien autour du four.</li><li class="bad">Deux gestes de plus que le capot pliant (soulever, plier, ranger).</li></ul>
+<h4>Ce qu'il faut réunir</h4><ul class="bom"><li>1 charnière piano qui s'ouvre à 270°</li><li>4 tourillons de calage</li><li>Capot en contreplaqué 12 mm</li><li>Joues et tablette en 18 mm</li></ul>
+<p class="budget">Quincaillerie ≈ 10 à 15 € ; bois ≈ une plaque de contreplaqué (estimation).</p>`,
+libre:`<h2>Sans percer</h2><p class="lead">On garde la tablette actuelle, on supprime le câble qui pend, une desserte à roulettes sert de plan de découpe.</p>
+<div class="kv"><div>Plateau desserte</div><div>90 cm</div><div>Desserte</div><div>60 × 40 cm</div></div>
+<ul class="pts"><li class="good">Zéro trou.</li><li class="bad">La desserte prend 40 cm au sol en permanence.</li><li class="bad">L'OX484100 (40,4 cm de profondeur) risque de déborder de la tablette actuelle.</li></ul>`};
+const panel=document.getElementById('panel');panel.innerHTML=PANELS.bois;
+const view=document.getElementById('view');
+if(!window.THREE){document.getElementById('load').textContent='Le moteur 3D n\'a pas pu se charger.'}
+else{
+document.getElementById('load').remove();
+const r=new THREE.WebGLRenderer({antialias:true});r.setPixelRatio(Math.min(2,devicePixelRatio));r.outputEncoding=THREE.sRGBEncoding;view.prepend(r.domElement);
+const sc=new THREE.Scene();sc.background=new THREE.Color(0xdfe4e5);
+const cam=new THREE.PerspectiveCamera(38,1,1,5000);
+const ctl=new THREE.OrbitControls(cam,r.domElement);ctl.enableDamping=true;
+sc.add(new THREE.HemisphereLight(0xffffff,0x8a8070,0.62));const dl=new THREE.DirectionalLight(0xffffff,0.62);dl.position.set(260,300,320);sc.add(dl);
+const M=(c,o)=>new THREE.MeshLambertMaterial(Object.assign({color:c},o||{}));
+const mWall=M(0xe6e1d7),mPart=M(0xf1eee7),mFloor=M(0xc9b48f),mFloor2=M(0xb7a07a),mWood=M(0xc9a578),mBirch=M(0xe3cfa6),mBirchE=M(0xd4bd8f),mPly=M(0xdcc8a0),mSteel=M(0x9aa0a6),mInox=M(0xc4c9cd),mOven=M(0x2f3236),mOvenS=M(0x3b3f44),mGlass=M(0x15171a),mWhite=M(0xf7f7f4),mCab=M(0xf2efe8),mTile=M(0xf4f4f1),mOr=M(0xe08a1e),mOrL=M(0xe6902a),mDoor=M(0xe8a33a),mBolt=M(0x4d5157),mDark=M(0x2b2d30),mBlack=M(0x26282b),mRed=M(0xc0392b),mCream=M(0xefe6d2),mWire=M(0xb9bec4),mCable=M(0x1d1f22),mEst=M(0xf5f1e6),mBrass=M(0xb8913a),mLino=M(0x6f7a5a),mLed=new THREE.MeshBasicMaterial({color:0xfff4d6}),mClr=new THREE.MeshBasicMaterial({color:0x0b9aa3,transparent:true,opacity:.16,depthWrite:false});
+const clothes=[0x5b6f8a,0x8a4f4f,0xc7b38f,0x3f5e4f,0x6d6d6d,0xa66a3a];
+function B(x0,x1,y0,y1,z0,z1,m,p){const g=new THREE.Mesh(new THREE.BoxGeometry(Math.max(.01,x1-x0),Math.max(.01,y1-y0),Math.max(.01,z1-z0)),m);g.position.set((x0+x1)/2,(y0+y1)/2,(z0+z1)/2);(p||sc).add(g);return g}
+function C(x,y,z,rad,len,axis,m,p){const g=new THREE.Mesh(new THREE.CylinderGeometry(rad,rad,len,16),m);if(axis==='z')g.rotation.x=Math.PI/2;if(axis==='x')g.rotation.z=Math.PI/2;g.position.set(x,y,z);(p||sc).add(g);return g}
+function bar(m,a,b){const d=new THREE.Vector3().subVectors(b,a);m.position.copy(a).addScaledVector(d,.5);m.scale.set(1,d.length(),1);m.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d.clone().normalize())}
+/* décor fixe */
+B(-180,150,-1,0,0,230,mFloor);B(31.25,150,-1,0,-75,0,mFloor2);B(-31.25,31.25,-1,0,-60,-7,mFloor2);
+B(-176.75,-156.75,0,260,-67,0,mWall);B(-156.75,-31.25,0,260,-67,-60,mWall);B(-38.25,-31.25,0,260,-67,0,mWall);
+B(-156.75,-38.25,0,71.0,-58,-1,mCab);B(-156.75,-143.5,71.0,86.6,-58,-1,mCab);B(-105.5,-38.25,71.0,86.6,-58,-1,mCab);B(-143.5,-105.5,71.0,86.6,-58,-43.75,mCab);B(-143.5,-105.5,71.0,86.6,-9.75,-1,mCab);B(-156.75,-143.5,86.6,89.5,-59,0,mWhite);B(-105.5,-38.25,86.6,89.5,-59,0,mWhite);B(-143.5,-105.5,86.6,89.5,-59,-43.75,mWhite);B(-143.5,-105.5,86.6,89.5,-9.75,0,mWhite);
+/* évier, robinet et plaque retenus (modele/kitchenette_equipements.py) */
+B(-75.250,-46.250,89.5,89.9,-56.500,-4.500,M(0x0e0f11));
+B(-74.250,-47.250,85.1,89.5,-55.000,-6.000,M(0x3a3d41));
+{const m=new THREE.Mesh(new THREE.CylinderGeometry(10.5,10.5,1,24),M(0x7d8186));sc.add(m);bar(m,new THREE.Vector3(-60.750,89.900,-41.000),new THREE.Vector3(-60.750,89.920,-41.000))}
+{const m=new THREE.Mesh(new THREE.CylinderGeometry(10.15,10.15,1,24),M(0x0e0f11));sc.add(m);bar(m,new THREE.Vector3(-60.750,89.915,-41.000),new THREE.Vector3(-60.750,89.935,-41.000))}
+{const m=new THREE.Mesh(new THREE.CylinderGeometry(7.25,7.25,1,24),M(0x7d8186));sc.add(m);bar(m,new THREE.Vector3(-60.750,89.900,-26.000),new THREE.Vector3(-60.750,89.920,-26.000))}
+{const m=new THREE.Mesh(new THREE.CylinderGeometry(6.9,6.9,1,24),M(0x0e0f11));sc.add(m);bar(m,new THREE.Vector3(-60.750,89.915,-26.000),new THREE.Vector3(-60.750,89.935,-26.000))}
+{const m=new THREE.Mesh(new THREE.CylinderGeometry(0.55,0.55,1,24),M(0xd9dcdf));sc.add(m);bar(m,new THREE.Vector3(-51.250,89.900,-7.700),new THREE.Vector3(-51.250,89.920,-7.700))}
+{const m=new THREE.Mesh(new THREE.CylinderGeometry(0.55,0.55,1,24),M(0xd9dcdf));sc.add(m);bar(m,new THREE.Vector3(-56.000,89.900,-7.700),new THREE.Vector3(-56.000,89.920,-7.700))}
+{const m=new THREE.Mesh(new THREE.CylinderGeometry(0.55,0.55,1,24),M(0xd9dcdf));sc.add(m);bar(m,new THREE.Vector3(-60.750,89.900,-7.700),new THREE.Vector3(-60.750,89.920,-7.700))}
+{const m=new THREE.Mesh(new THREE.CylinderGeometry(0.55,0.55,1,24),M(0xd9dcdf));sc.add(m);bar(m,new THREE.Vector3(-65.500,89.900,-7.700),new THREE.Vector3(-65.500,89.920,-7.700))}
+{const m=new THREE.Mesh(new THREE.CylinderGeometry(0.55,0.55,1,24),M(0xd9dcdf));sc.add(m);bar(m,new THREE.Vector3(-70.250,89.900,-7.700),new THREE.Vector3(-70.250,89.920,-7.700))}
+B(-148.750,-100.250,89.5,89.9,-9.750,-7.250,mInox);
+B(-148.750,-100.250,89.5,89.9,-53.750,-43.750,mInox);
+B(-105.500,-100.250,89.5,89.9,-43.750,-9.750,mInox);
+B(-148.750,-143.500,89.5,89.9,-43.750,-9.750,mInox);
+B(-143.500,-105.500,71.5,89.5,-9.850,-9.750,mInox);
+B(-143.500,-105.500,71.5,89.5,-43.750,-43.650,mInox);
+B(-105.600,-105.500,71.5,89.5,-43.750,-9.750,mInox);
+B(-143.500,-143.400,71.5,89.5,-43.750,-9.750,mInox);
+B(-143.500,-105.500,71.0,71.5,-43.750,-9.750,mInox);
+{const m=new THREE.Mesh(new THREE.CylinderGeometry(4.2,4.2,1,24),mInox);sc.add(m);bar(m,new THREE.Vector3(-124.500,71.500,-26.750),new THREE.Vector3(-124.500,71.800,-26.750))}
+{const m=new THREE.Mesh(new THREE.CylinderGeometry(2.7,2.7,1,24),mInox);sc.add(m);bar(m,new THREE.Vector3(-124.500,89.900,-48.750),new THREE.Vector3(-124.500,91.100,-48.750))}
+{const m=new THREE.Mesh(new THREE.CylinderGeometry(2.35,2.35,1,24),mInox);sc.add(m);bar(m,new THREE.Vector3(-124.500,91.100,-48.750),new THREE.Vector3(-124.500,103.400,-48.750))}
+{const m=new THREE.Mesh(new THREE.CylinderGeometry(0.6,0.75,1,24),mInox);sc.add(m);bar(m,new THREE.Vector3(-126.700,100.900,-48.750),new THREE.Vector3(-133.000,102.400,-47.250))}
+{const m=new THREE.Mesh(new THREE.CylinderGeometry(1.15,1.15,1,24),mInox);sc.add(m);bar(m,new THREE.Vector3(-124.500,103.400,-48.750),new THREE.Vector3(-124.500,109.650,-48.750))}
+{const m=new THREE.Mesh(new THREE.CylinderGeometry(1.15,1.15,1,24),mInox);sc.add(m);bar(m,new THREE.Vector3(-124.500,109.650,-48.750),new THREE.Vector3(-124.500,112.740,-48.260))}
+{const m=new THREE.Mesh(new THREE.CylinderGeometry(1.15,1.15,1,24),mInox);sc.add(m);bar(m,new THREE.Vector3(-124.500,112.740,-48.260),new THREE.Vector3(-124.500,115.528,-46.840))}
+{const m=new THREE.Mesh(new THREE.CylinderGeometry(1.15,1.15,1,24),mInox);sc.add(m);bar(m,new THREE.Vector3(-124.500,115.528,-46.840),new THREE.Vector3(-124.500,117.740,-44.628))}
+{const m=new THREE.Mesh(new THREE.CylinderGeometry(1.15,1.15,1,24),mInox);sc.add(m);bar(m,new THREE.Vector3(-124.500,117.740,-44.628),new THREE.Vector3(-124.500,119.160,-41.840))}
+{const m=new THREE.Mesh(new THREE.CylinderGeometry(1.15,1.15,1,24),mInox);sc.add(m);bar(m,new THREE.Vector3(-124.500,119.160,-41.840),new THREE.Vector3(-124.500,119.650,-38.750))}
+{const m=new THREE.Mesh(new THREE.CylinderGeometry(1.15,1.15,1,24),mInox);sc.add(m);bar(m,new THREE.Vector3(-124.500,119.650,-38.750),new THREE.Vector3(-124.500,119.160,-35.660))}
+{const m=new THREE.Mesh(new THREE.CylinderGeometry(1.15,1.15,1,24),mInox);sc.add(m);bar(m,new THREE.Vector3(-124.500,119.160,-35.660),new THREE.Vector3(-124.500,117.740,-32.872))}
+{const m=new THREE.Mesh(new THREE.CylinderGeometry(1.15,1.15,1,24),mInox);sc.add(m);bar(m,new THREE.Vector3(-124.500,117.740,-32.872),new THREE.Vector3(-124.500,115.528,-30.660))}
+{const m=new THREE.Mesh(new THREE.CylinderGeometry(1.15,1.15,1,24),mInox);sc.add(m);bar(m,new THREE.Vector3(-124.500,115.528,-30.660),new THREE.Vector3(-124.500,112.740,-29.240))}
+{const m=new THREE.Mesh(new THREE.CylinderGeometry(1.15,1.15,1,24),mInox);sc.add(m);bar(m,new THREE.Vector3(-124.500,112.740,-29.240),new THREE.Vector3(-124.500,109.650,-28.750))}
+{const m=new THREE.Mesh(new THREE.CylinderGeometry(1.15,1.15,1,24),mInox);sc.add(m);bar(m,new THREE.Vector3(-124.500,109.650,-28.750),new THREE.Vector3(-124.500,103.150,-28.750))}
+{const m=new THREE.Mesh(new THREE.CylinderGeometry(1.2075,1.2075,1,24),mInox);sc.add(m);bar(m,new THREE.Vector3(-124.500,103.150,-28.750),new THREE.Vector3(-124.500,102.050,-28.750))}
+
+B(-156.75,-38.25,89.5,150,-60,-59.2,mTile);B(-156.75,-38.25,151,211.5,-60,-25,mCab);B(-97.6,-97.3,152,210.5,-25.3,-25,mDark);
+B(-156.75,-38.25,211.5,260,-60,-59.5,mOr);C(-120,236,-59.2,6.5,.8,'z',mWhite);
+B(-31.25,31.25,0,260,-7,0,mPart);B(31.25,49.25,0,260,-7,0,mPart);
+B(49.25,51.25,0,217,-8,1,mDoor);B(120.25,122.25,0,217,-8,1,mDoor);B(49.25,122.25,215,217,-8,1,mDoor);
+const roomDoor=B(51.25,120.25,0,215,-4.5,-2,mDoor);C(114,105,-1.2,.6,6,'z',mSteel);
+B(49.25,122.25,217,260,-7,0,mWall);B(122.25,150,0,260,-7,0,mWall);
+B(-31.25,31.25,0,260,-67,-60,mWall);B(31.25,38.25,215,260,-60,-7,mWall);B(31.25,38.25,0,215,-60,-58,mWall);B(31.25,38.25,0,215,-9,-7,mWall);
+const doors=[B(33,36.5,0,215,-58,-33.6,mCab),B(33,36.5,0,215,-33.4,-9,mCab)];
+B(-31.25,31.25,189,191,-60,-9,mCab);C(0,180,-33.5,1,51,'z',mSteel);
+clothes.forEach((c,i)=>{const z=-24-i*6;B(-22,22,92,178,z-1.6,z+1.6,M(c));B(-1,1,178,180,z-.5,z+.5,mSteel)});B(-28,28,0,30,-56,-12,M(0x8c7a62));
+/* rangement au-dessus du meuble haut, côté droit (ajouté par modele/zone_kitchenette.py) */
+B(-97.8,-38.25,211.5,259.5,-60,-26.9,mCab);B(-97.8,-38.25,211.5,259.5,-26.9,-25.0,mWhite);B(-97.8+0.15,-38.25-0.15,211.5-0.3,211.5,-26.9,-25.0,mDark);B(-97.8+8,-38.25-8,211.5+2,211.5+3.5,-25.0,-25.0+1.6,mSteel);
+/* prise murale (masquée quand un panneau la recouvre) */
+const wallSocket=new THREE.Group();sc.add(wallSocket);B(-33.5,-26.5,100.5,113.5,0,1.1,mEst,wallSocket);C(-30,110,1.15,1.6,.2,'z',mDark,wallSocket);C(-30,104,1.15,1.6,.2,'z',mDark,wallSocket);
+/* groupes */
+const G={};['now','bois','inox','orange','rideau','pliant','pliantB','pliantS','pliantSB','amov','pliable','libre'].forEach(k=>{G[k]=new THREE.Group();sc.add(G[k])});
+const tables=[];
+/* constantes du projet */
+const CX=5.25,PX0=-38,PX1=48.5,FY0=151,FY1=211.5;
+const OX0=CX-28.2,OX1=CX+28.2;
+function oven(p,z0,y0){B(OX0,OX1,y0,y0+36.4,z0,z0+40.4,mOvenS,p);B(OX0+3,OX1-12,y0+5,y0+31,z0+40.4,z0+40.6,mGlass,p);B(OX0+3,OX1-12,y0+32,y0+33.5,z0+40.6,z0+42.6,mSteel,p);[28,19,10].forEach(dy=>C(OX1-6,y0+dy,z0+40.8,2,1.2,'z',mSteel,p))}
+function oven19(p,z0,y0,cx){cx=cx||CX;const X0=cx-23.1,X1=cx+23.1;B(X0,X1,y0,y0+27.9,z0,z0+31.8,mOvenS,p);B(X0+3,X1-11,y0+4,y0+23,z0+31.8,z0+32,mGlass,p);B(X0+3,X1-11,y0+24,y0+25.5,z0+32,z0+34.2,mSteel,p);[21,14,7].forEach(dy=>C(X1-5.5,y0+dy,z0+32.2,1.8,1.2,'z',mSteel,p))}
+function clearance19(p,z0,y0,cx){cx=cx||CX;const X0=cx-23.1,X1=cx+23.1,g=new THREE.Group();p.add(g);B(X0-12,X0,y0,y0+57.9,z0,z0+31.8,mClr,g);B(X1,X1+12,y0,y0+57.9,z0,z0+31.8,mClr,g);B(X0,X1,y0+27.9,y0+57.9,z0,z0+31.8,mClr,g);g.visible=false;g.userData.clr=1;return g}
+function clearance(p,z0,y0){const g=new THREE.Group();p.add(g);B(OX0-12,OX0,y0,y0+66.4,z0,z0+40.4,mClr,g);B(OX1,OX1+12,y0,y0+66.4,z0,z0+40.4,mClr,g);B(OX0,OX1,y0+36.4,y0+66.4,z0,z0+40.4,mClr,g);g.visible=false;g.userData.clr=1;return g}
+function closetPlate(p,y0,y1,pts){B(-30,30,y0,y1,-8.8,-7,mPly,p);pts.forEach(([x,y])=>C(x,y,-3,.5,12,'z',mBolt,p))}
+/* table générique : consoles qui font charnière */
+/* table « plaid roulé » (references/plaid_roule.html), ajoutée par modele/zone_kitchenette.py */
+function tablePlaid(p,{zw,brk,tx}){const TH=2.9,HW=30,DEP=58,R=10,T=.3,OV=.5,ZA=1,BW=2.2,R0=2.7;
+ const mFeutre=M(0x2e4a6b),mCuir=M(0x9a5a2c),mLaiton=M(0xb8913a),mBois=M(0xd0aa7a);
+ const pv=new THREE.Group();pv.position.set(tx,89.5-TH,zw+2.9);p.add(pv);
+ const ol=(h,d,r,o)=>{const s=new THREE.Shape(),Q=r+o;s.moveTo(-h+r,-o);s.lineTo(h-r,-o);s.absarc(h-r,r,Q,-Math.PI/2,0,false);s.lineTo(h+o,d-r);s.absarc(h-r,d-r,Q,0,Math.PI/2,false);s.lineTo(-h+r,d+o);s.absarc(-h+r,d-r,Q,Math.PI/2,Math.PI,false);s.lineTo(-h-o,r);s.absarc(-h+r,r,Q,Math.PI,1.5*Math.PI,false);return s};
+ const plaque=(h,d,r,o,ep,y,m)=>{const g=new THREE.ExtrudeGeometry(ol(h,d,r,o),{depth:ep,bevelEnabled:false,curveSegments:24});g.rotateX(Math.PI/2);g.translate(0,y,0);const k=new THREE.Mesh(g,m);pv.add(k);return k};
+ plaque(HW,DEP,R,0,TH,TH,mBois);
+ [-18,18].forEach(x=>{B(tx+x-1.5,tx+x+1.5,89.5-TH-17,89.5-TH,zw,zw+2.9,brk,p);B(x-1.4,x+1.4,-2.2,0,0,36,brk,pv)});
+ B(-24,24,TH+T,TH+T+.3,ZA,ZA+BW,mCuir,pv);[-22,-13,0,13,22].forEach(x=>C(x,TH+T+.34,ZA+BW/2,.42,.12,'y',mLaiton,pv));
+ B(-1.6,1.6,.9,1.2,DEP-1.5,DEP+3.6,mCuir,pv);
+ const plat=new THREE.Group(),roule=new THREE.Group();pv.add(plat,roule);
+ {const g=new THREE.ExtrudeGeometry(ol(HW,DEP-ZA,R,OV),{depth:T,bevelEnabled:false,curveSegments:24});g.rotateX(Math.PI/2);g.translate(0,TH+T,ZA);plat.add(new THREE.Mesh(g,mFeutre))}
+ [-13,13].forEach(x=>B(x-1.1,x+1.1,TH+T,TH+T+.25,ZA+BW,ZA+BW+22,mCuir,plat));
+ const zc=ZA+BW+.15+R0+T/2,yc=TH+T/2+R0;C(0,yc,zc,R0+T/2,54,'x',mFeutre,roule);C(0,yc,zc,.5,56,'x',M(0xc9a26b),roule);
+ [-13,13].forEach(x=>{const pts=[new THREE.Vector3(x,TH+T+.3,ZA+BW)];for(let a=180;a>=-45;a-=15)pts.push(new THREE.Vector3(x,yc+(R0+.5)*Math.sin(a*Math.PI/180),zc+(R0+.5)*Math.cos(a*Math.PI/180)));pts.push(new THREE.Vector3(x,TH+.15,zc+R0+1.2));
+  roule.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts),60,.35,8,false),mCuir));C(x,TH+.1,zc+R0+1.2,.75,.2,'y',mLaiton,roule)});
+ pv.userData.plaid=t=>{const f=t>.2;plat.visible=f;roule.visible=!f};pv.userData.plaid(0);
+ tables.push(pv);return pv}
+function table(p,o){if(o.dep===58)return tablePlaid(p,o);return table0(p,o)}
+function table0(p,{zw,top,topEdge,brk,th,dep,tx}){dep=dep||50;tx=tx===undefined?CX:tx;
+  const pv=new THREE.Group();pv.position.set(tx,89.5-th,zw+2.9);p.add(pv);
+  B(-30,30,0,th,0,dep,top,pv);if(topEdge){B(-30,30,0,th,dep-.6,dep,topEdge,pv);B(-30,-29.4,0,th,0,dep,topEdge,pv);B(29.4,30,0,th,0,dep,topEdge,pv)}
+  [-22,22].forEach(x=>{B(x-1.4,x+1.4,-2.2,0,0,dep*.62,brk,pv);B(tx+x-1.4,tx+x+1.4,89.5-th-17,89.5-th,zw,zw+2.9,brk,p)});
+  tables.push(pv);return pv}
+/* ---------- aujourd'hui ---------- */
+function etagereActuelle(p){B(-30,30,148,150,0,30,mWhite,p);[-24,24].forEach(x=>{B(x-1,x+1,124,148,0,.8,mSteel,p);const s=new THREE.Mesh(new THREE.CylinderGeometry(.6,.6,1,8),mSteel);p.add(s);bar(s,new THREE.Vector3(x,127,1),new THREE.Vector3(x,147.5,24))})}
+function petitFour(p){B(-21,21,150,175,3,30,mCream,p);B(-17,8,154,171,30,30.3,mGlass,p);C(14,168,30.4,1.6,1,'z',mRed,p);C(14,159,30.4,1.6,1,'z',mRed,p)}
+etagereActuelle(G.now);petitFour(G.now);
+{const pts=[new THREE.Vector3(6,150,3),new THREE.Vector3(7,140,2.2),new THREE.Vector3(4,128,1.8),new THREE.Vector3(6,118,2),new THREE.Vector3(5,113,2.2)];G.now.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts),40,.45,8,false),mCable));B(3.8,6.2,108,113,1.2,3.6,mCable,G.now);
+[[-37,4],[-9,4],[-37,32],[-9,32]].forEach(([x,z])=>C(x,52,z,.6,104,'y',mWire,G.now));[12,48,84].forEach(y=>B(-37,-9,y,y+.6,4,32,mWire,G.now))}
+/* ---------- 1 · bouleau ---------- */
+{const p=G.bois,PZ0=2,PZ1=3.8,FZ1=PZ1+45;
+ [[PX0+4,PX0+8],[PX1-8,PX1-4]].forEach(([a,b])=>B(a,b,36,211.5,0,PZ0,mBirchE,p));
+ B(PX0,PX1,36,211.5,PZ0,PZ1,mBirch,p);
+ B(PX0,PX1,FY0,FY0+1.8,PZ1,FZ1,mBirch,p);B(PX0,PX0+1.8,FY0,FY1,PZ1,FZ1,mBirch,p);B(PX1-1.8,PX1,FY0,FY1,PZ1,FZ1,mBirch,p);
+ B(PX0+1.8,PX1-1.8,FY0+1.8,FY0+1.9,PZ1,FZ1-.5,mInox,p);B(OX0+2,OX1-2,FY0+1.9,FY0+48,PZ1+1.2,PZ1+1.3,mInox,p);
+ B(PX0+3,PX1-3,FY0-.3,FY0,FZ1-6,FZ1-3,mLed,p);
+ oven(p,PZ1+2.7,FY0+1.9);clearance(p,PZ1+2.7,FY0+1.9);
+ B(-33.5,-26.5,100.5,113.5,PZ1,PZ1+.4,mWhite,p);C(-30,110,PZ1+.45,1.6,.2,'z',mDark,p);C(-30,104,PZ1+.45,1.6,.2,'z',mDark,p);
+ table(p,{zw:PZ1,top:mWood,brk:mInox,th:2.9});
+ closetPlate(p,36,212,[[-16.75,80],[-16.75,60],[27.25,80],[27.25,60],[-20,165],[20,165],[-20,200],[20,200],[-25,45],[25,45],[-25,130],[25,130]]);}
+/* ---------- 2 · inox ---------- */
+{const p=G.inox,FZ1=46;
+ B(PX0+.5,PX1-.5,FY0,FY0+.8,0,FZ1,mInox,p);B(PX0+.5,PX0+1.3,FY0,FY1,0,FZ1,mInox,p);B(PX1-1.3,PX1-.5,FY0,FY1,0,FZ1,mInox,p);B(PX0+.5,PX1-.5,FY0,FY0+50,0,.8,mInox,p);
+ B(PX0+.5,PX1-.5,FY0+.8,FY0+3.6,FZ1-.8,FZ1,mInox,p);
+ oven(p,2.6,FY0+.8);clearance(p,2.6,FY0+.8);
+ table(p,{zw:0,top:mBlack,brk:mBlack,th:2.2});
+ closetPlate(p,60,212,[[-16.75,80],[-16.75,62],[27.25,80],[27.25,62],[-20,160],[20,160],[-20,195],[20,195]]);}
+/* ---------- 3 · orange ---------- */
+{const p=G.orange,PZ0=2,PZ1=3.9,FZ1=PZ1+45;
+ B(PX0,PX1,36,211.5,PZ0,PZ1,mOrL,p);
+ B(PX0,PX1,FY0,FY0+1.9,PZ1,FZ1,mOrL,p);B(PX0,PX0+1.9,FY0,FY1,PZ1,FZ1,mOrL,p);B(PX1-1.9,PX1,FY0,FY1,PZ1,FZ1,mOrL,p);
+ B(PX0+1.9,PX1-1.9,FY0+1.9,FY0+2,PZ1,FZ1-.5,mInox,p);B(OX0+2,OX1-2,FY0+2,FY0+48,PZ1+1.2,PZ1+1.3,mInox,p);
+ oven(p,PZ1+2.7,FY0+2);clearance(p,PZ1+2.7,FY0+2);
+ B(-33.5,-26.5,100.5,113.5,PZ1,PZ1+.4,mBrass,p);C(-30,110,PZ1+.45,1.6,.2,'z',mDark,p);C(-30,104,PZ1+.45,1.6,.2,'z',mDark,p);
+ table(p,{zw:PZ1,top:mLino,topEdge:mBirchE,brk:mOr,th:2.4});
+ closetPlate(p,36,212,[[-16.75,80],[-16.75,60],[27.25,80],[27.25,60],[-20,165],[20,165],[-20,200],[20,200]]);}
+/* ---------- 4 · rideau ---------- */
+const RD={f:0,goal:0,slats:[],L:0,P:null,cab:[]};const CUT=[];
+{const p=G.rideau,PZ0=2,PZ1=3.8,BZ1=PZ1+51,FZ=52.5,YB=151,YC=195,RAD=13,ZC=FZ-RAD,YT=YC+RAD,HB=133.5,RISE=4,ZEND=7.2;
+ RD.p=p;
+ B(PX0,PX1,36,211.5,PZ0,PZ1,mBirch,p);
+ // ---- tablette-boîtier : 17,5 cm (rouleau d'1 m + équilibreurs) ----
+ B(PX0,PX1,HB,HB+1.2,PZ1,BZ1,mBirchE,p);                                   // fond démontable
+ [[PX0+6,PZ1+6],[PX1-6,PZ1+6],[PX0+6,BZ1-6],[PX1-6,BZ1-6]].forEach(([x,z])=>C(x,HB-.1,z,.55,.2,'y',mDark,p));
+ B(PX0,PX1,149.5,151,PZ1,51,mBirch,p);                                     // dessus, fente 51→53.2
+ B(PX0,PX1,HB+1.2,149.5,PZ1,PZ1+1.2,mBirch,p);                             // arrière
+ CUT.push(B(PX0,PX1,HB,151,53.2,BZ1,mBirch,p));                            // façade
+ B(PX0,PX0+1.8,HB+1.2,149.5,PZ1+1.2,53.2,mBirch,p);CUT.push(B(PX1-1.8,PX1,HB+1.2,149.5,PZ1+1.2,53.2,mBirch,p));
+ B(PX0+3,PX1-3,HB-.3,HB,BZ1-6,BZ1-3,mLed,p);
+ // ---- rehausse du four : 4 cm d'air ventilé + plateau inox ----
+ [[PX0+8,PZ1+4],[PX1-8,PZ1+4],[PX0+8,47],[PX1-8,47]].forEach(([x,z])=>B(x-1.5,x+1.5,151,151+RISE-.6,z-1.5,z+1.5,mSteel,p));
+ B(PX0+4,PX1-4,151+RISE-.6,151+RISE,PZ1+1,49,mInox,p);
+ // ---- axe d'enroulement : ressort léger + amortisseur ----
+ const AXY=142.1,AXZ=46.6;
+ {const Wa=PX1-PX0-3.6,mAx=M(0x9aa0a6,{transparent:true,opacity:.35,depthWrite:false}),mSp=M(0xb87333);
+  const ax=new THREE.Mesh(new THREE.CylinderGeometry(1.4,1.4,Wa,24,1,true),mAx);ax.rotation.z=Math.PI/2;ax.position.set(CX,AXY,AXZ);p.add(ax);
+  const pts=[];for(let t=0;t<=1;t+=1/900){const an=t*Wa/0.9*2*Math.PI;pts.push(new THREE.Vector3(-Wa/2+2+t*(Wa-4),Math.cos(an)*1.0,Math.sin(an)*1.0))}
+  const sp=new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts),1800,.16,6,false),mSp);sp.position.set(CX,AXY,AXZ);p.add(sp);RD.spring=sp;
+  [PX0+1.2,PX1-1.2].forEach(x=>{B(x-.6,x+.6,AXY-2.5,AXY+2.5,AXZ-2.5,AXZ+2.5,mDark,p)});
+  C(PX1-3.2,AXY,AXZ,2.3,1.2,'x',mBlack,p);}
+ // ---- joues ----
+ const sh=new THREE.Shape();sh.moveTo(PZ1,151);sh.lineTo(BZ1,151);sh.lineTo(BZ1,195.2);sh.absarc(38.5,195.2,16.3,0,Math.PI/2,false);sh.lineTo(PZ1,211.5);sh.lineTo(PZ1,151);
+ const cg=new THREE.ExtrudeGeometry(sh,{depth:1.8,bevelEnabled:false,curveSegments:24});
+ [PX0+1.8,PX1].forEach(x=>{const m=new THREE.Mesh(cg,mBirch);m.rotation.y=-Math.PI/2;m.position.set(x,0,0);p.add(m);if(x===PX1)CUT.push(m)});
+ oven(p,PZ1+2.7,151.1+RISE);clearance(p,PZ1+2.7,151.1+RISE);
+ B(-33.5,-26.5,100.5,113.5,PZ1,PZ1+.4,mWhite,p);C(-30,110,PZ1+.45,1.6,.2,'z',mDark,p);C(-30,104,PZ1+.45,1.6,.2,'z',mDark,p);
+ table(p,{zw:PZ1,top:mWood,brk:mInox,th:2.9});
+ closetPlate(p,36,212,[[-16.75,80],[-16.75,60],[27.25,80],[27.25,60],[-20,145],[20,145],[-20,200],[20,200],[-25,45],[25,45]]);
+ // ---- trajet du rideau : façade + courbe + dessus jusqu'au bandeau arrière ----
+ const L1=YC-YB,L2=Math.PI/2*RAD,L3=ZC-ZEND;RD.L=L1+L2+L3;
+ RD.P=s=>{if(s<=L1)return[FZ,YB+s,0];s-=L1;if(s<=L2){const t=s/RAD;return[ZC+RAD*Math.cos(t),YC+RAD*Math.sin(t),-t]}s-=L2;return[ZC-s,YT,-Math.PI/2]};
+ B(PX0+1.8,PX1-1.8,YT-.4,YT+1.4,PZ1,ZEND+.2,mBirch,p);                      // bandeau arrière fixe (cache les poulies)
+ const W=PX1-PX0-3.6,N=Math.ceil(RD.L/2.5),mSl=M(0xd3d7da),mSl2=M(0xbfc4c8),mEnd=M(0x8d939a);
+ const geo=new THREE.BoxGeometry(W,2.35,.8),geoE=new THREE.BoxGeometry(W,2.4,1.4);
+ for(let i=0;i<N;i++){const m=new THREE.Mesh(i===0?geoE:geo,i===0?mEnd:(i%2?mSl:mSl2));p.add(m);RD.slats.push({m,s0:RD.L-1.25-i*2.5,i});
+  if(i===0){const lip=new THREE.Mesh(new THREE.BoxGeometry(W-8,.7,2.4),mEnd);lip.position.set(0,1.0,1.6);m.add(lip)}
+  if(i===N-2){m.material=mEnd;const gr=new THREE.Mesh(new THREE.BoxGeometry(W-12,.7,.12),M(0x2b2d30));gr.position.set(0,0,.42);m.add(gr)}}
+ // coulisses (rainure + insert PE)
+ {const mG=M(0x3a3226),pts=[];for(let s=-1.6;s<=RD.L+.4;s+=.8){const q=s<0?[FZ,YB+s,0]:RD.P(s);pts.push(new THREE.Vector3(0,q[1],q[0]))}
+  const cur=new THREE.CatmullRomCurve3(pts);[PX0+1.85,PX1-1.85].forEach(x=>{const g=new THREE.Mesh(new THREE.TubeGeometry(cur,120,.45,6,false),mG);g.position.x=x;p.add(g)});}
+ // poulies de renvoi au fond, aimants de maintien ouvert près de la fente, équilibreurs dans la tablette
+ RD.GX=[PX0+1.85,PX1-1.85];RD.PUL={y:YT-1.4,z:5.4,r:1.4};RD.BAL=[PX0+9,PX1-9];RD.BALy=142.1;RD.BALz=12;
+ RD.GX.forEach(x=>C(x,RD.PUL.y,RD.PUL.z,RD.PUL.r,1.2,'x',mSteel,p));
+ [PX0+.4,PX1-1.8].forEach(x=>B(x,x+1.4,150.4,152.4,51.4,53.4,mBlack,p));
+ RD.BAL.forEach(x=>{const b=C(x,RD.BALy,RD.BALz,5.4,5.5,'z',M(0x2f5d8a),p);C(x,RD.BALy,RD.BALz+2.9,1.2,.4,'z',mSteel,p)});
+ const mCab=M(0xc0392b);RD.mCab=mCab;}
+const CO={zc:46.6,yc:142.1,r0:1.8,th:1.0,fz:52.5,ys:151},rOf=a=>Math.sqrt(CO.r0*CO.r0+Math.max(0,a)*CO.th/Math.PI),phOf=a=>2*Math.PI*(rOf(a)-CO.r0)/CO.th;
+function cables(sh){RD.cab.forEach(m=>{RD.p.remove(m);m.geometry.dispose()});RD.cab=[];
+ RD.GX.forEach((x,k)=>{const pts=[];const s0=Math.max(0,sh)+1.3;
+  if(sh<0){for(let y=151.8;y<RD.P(0)[1]+0.01;y+=1)pts.push(new THREE.Vector3(x,y,CO.fz))}
+  for(let s=s0;s<=RD.L;s+=1.2){const q=RD.P(s);pts.push(new THREE.Vector3(x,q[1],q[0]))}
+  const P=RD.PUL;for(let a=0;a<=Math.PI/2+1e-6;a+=Math.PI/12)pts.push(new THREE.Vector3(x,P.y+P.r*Math.cos(a),P.z-P.r*Math.sin(a)));
+  pts.push(new THREE.Vector3(x,175,P.z-P.r),new THREE.Vector3(x,150,P.z-P.r),new THREE.Vector3(x,148.6,P.z-P.r+.3));
+  pts.push(new THREE.Vector3(RD.BAL[k],RD.BALy+5.6,RD.BALz-1));
+  const m=new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts,false,'catmullrom',0.05),Math.max(40,pts.length*3),.24,5,false),RD.mCab);RD.p.add(m);RD.cab.push(m)})}
+function poseR(){const u=sm(RD.f)*RD.L,LS=CO.ys-CO.yc,s0min=RD.slats[RD.slats.length-1].s0,Wl=Math.max(0,u-s0min-LS),rO=rOf(Wl),pO=phOf(Wl);let sh=0;
+ RD.slats.forEach(o=>{let s=o.s0-u;o.m.visible=true;
+  if(s<0&&o.i===0)s=0.6;
+  if(o.i===0)sh=s;
+  if(s>=0){const[z,y,a]=RD.P(s);o.m.position.set(CX,y,z);o.m.rotation.x=a;return}
+  const d=-s;
+  if(d<=LS){const t=d/LS;o.m.position.set(CX,CO.ys-LS*t,CO.fz+(CO.zc+rO-CO.fz)*t);o.m.rotation.x=0;return}
+  const a=Math.max(0,Wl-(d-LS)),r=rOf(a),ps=pO-phOf(a);
+  o.m.position.set(CX,CO.yc-r*Math.sin(ps),CO.zc+r*Math.cos(ps));o.m.rotation.x=ps});if(RD.spring)RD.spring.rotation.x=-pO;cables(sh);if(typeof poseCaps==='function')poseCaps()}
+/* ---------- capots : base commune ---------- */
+const CAPS={};const CW=PX1-PX0;
+const CUT2=[],CORDS=[],RALS=[],mGoul=M(0xcfcfc8),mRal=M(0x3b3e42);
+function tubeP(p,pts,mat,list){const m=new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map(a=>new THREE.Vector3(...a)),false,'catmullrom',.1),100,.4,8,false),mat);p.add(m);if(list)list.push(m);return m}
+function gseg(p,a,b){const m=new THREE.Mesh(new THREE.BoxGeometry(2.8,1,1.4),mGoul);p.add(m);bar(m,new THREE.Vector3(...a),new THREE.Vector3(...b));return m}  // goulotte en biais
+function capBase(p,yT,o){o=o||{};const pan=o.panel!==false,dz=pan?0:-3.8,PZ0=2,PZ1=3.8+dz,ZF=o.ZF||56.6+dz,OZ=o.OZ||PZ1+4.7,small=o.ov==='19',
+  Y0=o.Y0||151,T0=Y0-1.8,oxo=o.oxo||0,cord=o.cord||'L',BX0=o.bx0===undefined?PX0:o.bx0,BX1=o.bx1===undefined?PX1:o.bx1,BC=(BX0+BX1)/2,OCX=(o.bx0===undefined?CX:BC)+oxo,OXL=small?OCX-23.1:OX0,OXR=small?OCX+23.1:OX1;
+ B(-33,-27,103.5,110.5,1.1,4.2,mDark,p);                                   // fiche dans la vraie prise
+ if(pan){[[PX0,-35,36,211.5],[-25,PX1,36,211.5],[-35,-25,36,99],[-35,-25,115,211.5]].forEach(([x0,x1,y0,y1])=>CUT2.push(B(x0,x1,y0,y1,PZ0,3.8,mBirch,p)))}
+ else{B(BX0+2,BX1-2,T0-4.2,T0,0,2.2,mBirchE,p);B(BX0+2,BX1-2,yT-10.4,yT,0,2.2,mBirchE,p);[-22,22].forEach(x=>B(BC+x-4,BC+x+4,66,90,0,1.2,mPly,p))}
+ if(cord==='L'){const EX=OXL+6,EY=Y0+4;
+  if(pan){tubeP(p,[[-30,103.5,2.6],[-30,100.5,1],[-27,118,1],[-21,140,1],[EX,Y0+.5,1],[EX,Y0+2,3],[EX,Y0+3,PZ1+.6],[EX,EY,OZ]],mCable,CORDS);C(EX,Y0+2,2.9,1.1,1.9,'z',mBlack,p)}
+  else{B(-31.4,-28.6,112,T0-4,0,1.4,mGoul,p);tubeP(p,[[-30,110.5,2.6],[-30,112.5,.9],[-30,T0-3,.9],[-30,Y0-1,1.1],[-27,Y0+1.5,2.2],[-20,Y0+3.5,3.6],[EX,EY,OZ]],mCable,CORDS);C(-30,Y0-.9,1.1,1,1.9,'y',mBlack,p)}}
+ const E0=OXR-3,EY=Y0+3;                                                  // sortie réelle du cordon Optimo : arrière droit, en bas
+ if(cord==='A'){                                                          // A : cordon du four seul, en diagonale, fiche à sortie vers le haut
+  if(pan){tubeP(p,[[E0,EY,OZ],[E0,Y0+2,PZ1+.5],[E0,Y0+1,1],[E0-6,Y0-6,1],[-25,114,1],[-30,111.5,1.6],[-30,110.5,2.6]],mCable,CORDS);C(E0,Y0+1,2.9,1.1,1.9,'z',mBlack,p)}
+  else{tubeP(p,[[E0,EY,OZ],[E0,Y0+1.5,1.4],[E0,T0-1,1],[E0-5,T0-7,.8],[-25,114,.8],[-30,111.5,1.6],[-30,110.5,2.6]],mCable,CORDS);gseg(p,[E0-5,T0-7,.7],[-25,114,.7]);C(E0,T0-4.6,1,1,1.4,'y',mBlack,p)}}
+ if(cord==='B'){                                                          // B : rallonge courte jusqu'à une prise femelle sous la tablette (au frais)
+  const FX=BX1-12,FZ=24;B(FX-3.5,FX+3.5,T0-2.4,T0,FZ-3.5,FZ+3.5,mWhite,p);B(FX-2.5,FX+2.5,T0-6.2,T0-2.4,FZ-2.5,FZ+2.5,mDark,p);
+  tubeP(p,[[E0,EY,OZ],[E0+2,Y0+1.2,OZ+4],[FX,Y0+1.2,FZ-6],[FX,Y0+.6,FZ],[FX,T0-1,FZ+3],[FX+1,T0-5,FZ+4],[FX,T0-6.2,FZ]],mCable,CORDS);
+  C(FX,T0+.9,FZ,1,1.9,'y',mBlack,p);
+  if(pan){tubeP(p,[[-30,110.5,2.6],[-30,111.5,1.6],[-25,114,1],[FX-4,T0-10,1],[FX-4,T0-8,2.6],[FX-4,T0-6,PZ1+.6],[FX-6,T0-7,FZ-6],[FX-3.5,T0-1.2,FZ]],mRal,RALS);C(FX-4,T0-8,2.9,1,1.9,'z',mBlack,p)}
+  else{tubeP(p,[[-30,110.5,2.6],[-30,111.5,1.6],[-25,114,.8],[FX-4,T0-10,.8],[FX-4,T0-7,1.5],[FX-6,T0-7,FZ-6],[FX-3.5,T0-1.2,FZ]],mRal,RALS);gseg(p,[-25,114,.7],[FX-4,T0-10,.7])}}
+ B(BX0,BX1,T0,Y0,pan?PZ1:2.2,ZF,mBirch,p);B(BX0+1.8,BX1-1.8,Y0,Y0+.1,pan?PZ1:2.2,ZF-2,mInox,p);
+ B(BX0,BX0+1.8,Y0,yT,pan?PZ1:0,ZF,mBirch,p);B(BX1-1.8,BX1,Y0,yT,pan?PZ1:0,ZF,mBirch,p);
+ if(o.vents)[BX0,BX1].forEach(x=>{for(let r=0;r<3;r++)for(let c=0;c<6;c++)C(x+(x===BX0?.9:-.9),yT-3-r*2.2,14+c*3.2,.55,1.95,'x',mDark,p)});   // trous d'aération
+ if(small){oven19(p,OZ,Y0+.1,OCX);clearance19(p,OZ,Y0+.1,OCX)}else{oven(p,OZ,Y0+.1);clearance(p,OZ,Y0+.1)}
+ table(p,{zw:pan?PZ1:1.2,top:mWood,brk:mInox,th:2.9,dep:o.tdep||50,tx:o.bx0===undefined?CX:BC});
+ {const tb=o.bx0===undefined?CX:BC,a=tb-22,b=tb+22;closetPlate(p,36,212,pan?[[a,80],[a,60],[b,80],[b,60],[BC-20,T0-4],[BC+20,T0-4],[BC-20,yT+8],[BC+20,yT+8],[-25,45],[25,45]]
+                          :[[a,84],[a,72],[b,84],[b,72],[BC-20,T0-2],[BC+20,T0-2],[BC-20,yT-5],[BC+20,yT-5]])}}
+/* capot en L : dessus + façade, charnière piano à l'arête extérieure avant */
+function lCover(p,mat,yT,z0,zf,y0,cx,cw){zf=zf||58.4;y0=y0||151;cx=cx===undefined?CX:cx;cw=cw||CW;const g=new THREE.Group();g.position.set(cx,yT+1.8,z0);p.add(g);g.userData.cw=cw;
+ B(-cw/2,cw/2,-1.8,0,0,zf-z0,mat,g);
+ const fp=new THREE.Group();fp.position.set(0,0,zf-z0);g.add(fp);
+ B(-cw/2,cw/2,y0-(yT+1.8),-1.8,-1.8,0,mat,fp);
+ return{g,fp}}
+const cl=x=>x<0?0:x>1?1:x;
+/* ---------- capot pliant : avec / sans panneau × A (sans rallonge) / B (rallonge) ---------- */
+const GHOSTABLE=[mBirch,mBirchE,mInox,mPly,mGoul];
+function buildPliant(p,key,pan,cord){const A=cord==='A',Y0=A?143:151,yT=Y0+32,dz=pan?0:-3.8,ZH=5.9+dz,ZFo=45+dz,BW=66.6,BX0=CX-BW/2,BX1=CX+BW/2,BC=CX;
+ capBase(p,yT,{panel:pan,ZF:ZFo-1.8,OZ:8.2+dz,ov:'19',tdep:58,Y0,oxo:0,cord,bx0:BX0,bx1:BX1,vents:true});
+ B(BX0,BX1,yT,yT+1.8,pan?3.8:0,ZH,mBirch,p);
+ B(PX0-25,PX1+25,260,262,0,70,M(0xf3f1ec),p);
+ const{g,fp}=lCover(p,mBirch,yT,ZH,ZFo,Y0,BC,BW);
+ C(BC,yT+1.8,ZH,.35,BW-6,'x',mDark,p);
+ const hr=new THREE.Mesh(new THREE.CylinderGeometry(.35,.35,BW-6,8),mDark);hr.rotation.z=Math.PI/2;fp.add(hr);
+ const st=[BX0+2.6,BX1-2.6].map(x=>{const m=new THREE.Mesh(new THREE.CylinderGeometry(.7,.7,1,10),mSteel);p.add(m);return{m,x}});
+ CAPS[key]=t=>{const a=sm(cl(t/.45)),b=sm(cl((t-.45)/.55));fp.rotation.x=-a*1.5*Math.PI;g.rotation.x=-b*Math.PI/2;g.updateMatrixWorld(true);
+  st.forEach(o=>{const Av=new THREE.Vector3(o.x,Y0+13,14+dz),Bv=g.localToWorld(new THREE.Vector3(o.x-BC,-1.8,14));bar(o.m,Av,Bv)})};
+ p.traverse(o=>{if(o.isMesh&&GHOSTABLE.includes(o.material)){o.userData.gh=1;o.userData.orig=o.material}})}
+buildPliant(G.pliant,'pliant',true,'A');buildPliant(G.pliantB,'pliantB',true,'B');buildPliant(G.pliantS,'pliantS',false,'A');buildPliant(G.pliantSB,'pliantSB',false,'B');
+let TR=false;const GHM=M(0xe3cfa6,{transparent:true,opacity:.16,depthWrite:false}),mCordHi=M(0xd0342c),mRalHi=M(0x2a6fdb);
+function applyTrans(){['pliant','pliantB','pliantS','pliantSB'].forEach(k=>G[k].traverse(o=>{if(o.userData&&o.userData.gh)o.material=TR?GHM:o.userData.orig}));
+ CORDS.forEach(m=>m.material=TR?mCordHi:mCable);RALS.forEach(m=>m.material=TR?mRalHi:mRal)}
+/* ---------- 6 · capot amovible rigide ---------- */
+{const p=G.amov,yT=209.7;capBase(p,yT);const mat=M(0xe3cfa6,{transparent:true,opacity:1});
+ [[PX0+.9,15],[PX0+.9,45],[PX1-.9,15],[PX1-.9,45]].forEach(([x,z])=>C(x,yT+.5,z,.45,1.4,'y',mDark,p));   // tourillons de calage
+ const{g}=lCover(p,mat,yT,3.8);
+ CAPS.amov=t=>{const l=sm(cl(t/.3)),m=sm(cl((t-.3)/.7));g.position.set(CX,yT+1.8+l*6+m*4,3.8+m*45);mat.opacity=1-m;mat.depthWrite=mat.opacity>.99;g.visible=mat.opacity>.02}}
+/* ---------- 7 · capot amovible pliable ---------- */
+{const p=G.pliable,yT=209.7;capBase(p,yT);const mat=M(0xe3cfa6,{transparent:true,opacity:1});
+ [[PX0+.9,15],[PX0+.9,45],[PX1-.9,15],[PX1-.9,45]].forEach(([x,z])=>C(x,yT+.5,z,.45,1.4,'y',mDark,p));
+ const{g,fp}=lCover(p,mat,yT,3.8);
+ const hr=new THREE.Mesh(new THREE.CylinderGeometry(.35,.35,CW-6,8),mDark);hr.rotation.z=Math.PI/2;fp.add(hr);
+ CAPS.pliable=t=>{const l=sm(cl(t/.2)),m=sm(cl((t-.2)/.3)),f=sm(cl((t-.5)/.3)),o=sm(cl((t-.8)/.2));
+  g.position.set(CX,yT+1.8+l*6-m*22,3.8+m*48);fp.rotation.x=-f*1.5*Math.PI;mat.opacity=1-o;mat.depthWrite=mat.opacity>.99;g.visible=mat.opacity>.02}}
+function poseCaps(){const t=RD.f;for(const k in CAPS)CAPS[k](t)}
+/* ---------- sans percer ---------- */
+{const p=G.libre;etagereActuelle(p);petitFour(p);B(-34,-31,113.5,148,0,1.6,mWhite,p);B(-34,-18,150.2,152,0,1.6,mWhite,p);
+ [[-28,6],[28,6],[-28,42],[28,42]].forEach(([x,z])=>{C(x,47,z,1.2,82,'y',mSteel,p);C(x,3,z,3,2.4,'x',mDark,p)});B(-30,30,86,90,4,44,mWood,p);[40,14].forEach(y=>B(-29,29,y,y+1.6,5,43,mWhite,p))}
+/* ---------- commandes ---------- */
+const sm=k=>k<=0?0:k>=1?1:k*k*(3-2*k);let s=0,goal=0,cur='bois',showClr=false;
+function pose(){const t=sm(s)*Math.PI/2;tables.forEach(pv=>{pv.rotation.x=t;if(pv.userData.plaid)pv.userData.plaid(t)})}
+function applyClr(){sc.traverse(o=>{if(o.userData&&o.userData.clr)o.visible=showClr})}
+const CACHE=['rideau','pliant','pliantB','pliantS','pliantSB','amov','pliable'];const hasTable=k=>['bois','inox','orange',...CACHE].includes(k);
+function show(k){cur=k;for(const n in G)G[n].visible=n===k;wallSocket.visible=!['bois','orange','rideau'].includes(k);panel.innerHTML=PANELS[k];
+ document.querySelectorAll('.tabs button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.s===k));
+ [tO,tC,cB].forEach(b=>{b.style.opacity=hasTable(k)?1:.45});[rO,rC].forEach(b=>{b.style.opacity=CACHE.includes(k)?1:.45})}
+const tO=document.getElementById('tOpen'),tC=document.getElementById('tClose'),cB=document.getElementById('clr'),rO=document.getElementById('rOpen'),rC=document.getElementById('rClose');
+const setR=g=>{RD.goal=g;rO.setAttribute('aria-pressed',g===1);rC.setAttribute('aria-pressed',g===0);if(red){RD.f=g;poseR()}};
+document.querySelector('.tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b)show(b.dataset.s)});
+const red=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const setGoal=g=>{goal=g;tO.setAttribute('aria-pressed',g===0);tC.setAttribute('aria-pressed',g===1);if(red){s=g;pose()}};
+tO.onclick=()=>setGoal(0);tC.onclick=()=>setGoal(1);
+rO.onclick=()=>setR(1);rC.onclick=()=>setR(0);
+cB.onclick=()=>{showClr=!showClr;cB.setAttribute('aria-pressed',showClr);applyClr()};
+const trB=document.getElementById('trans');trB.onclick=()=>{TR=!TR;trB.setAttribute('aria-pressed',TR);applyTrans()};
+const CUTG=M(0xe3cfa6,{transparent:true,opacity:.2,depthWrite:false});const VIEWS={biais:[[95,180,345],[-30,125,0]],face:[[-10,130,370],[-10,130,0]],placard:[[250,150,-85],[-8,105,-22]],rouleau:[[165,182,70],[5,170,28]],haut:[[150,205,250],[5,200,25]],cable:[[45,150,175],[-3,128,0]]};
+function setView(v){const kf=(v==='placard'||v==='rouleau'||v==='haut'||v==='cable')?1:Math.max(1,1.3/(cam.aspect||1.3)),c=VIEWS[v][0],t=VIEWS[v][1];cam.position.set(t[0]+(c[0]-t[0])*kf,c[1],t[2]+(c[2]-t[2])*kf);ctl.target.set(t[0],t[1],t[2]);ctl.update();const inC=v==='placard';CUT.forEach(m=>m.material=v==='rouleau'?CUTG:mBirch);CUT2.forEach(m=>m.material=v==='cable'?CUTG:mBirch);if(TR)applyTrans();{const t=document.getElementById('cutTag');if(t){t.style.display=(v==='rouleau'||(v==='cable'&&(cur==='pliant'||cur==='pliantB')&&!TR))?'block':'none';t.textContent=v==='cable'?'Vue en coupe : le panneau mural est rendu transparent pour montrer le câble qui passe derrière. En vrai, il est plein.':'Vue en coupe : la joue droite, le côté et la façade de la tablette sont rendus transparents pour montrer le mécanisme. En vrai, ils sont pleins.'}}doors.forEach(d=>d.visible=!inC);roomDoor.visible=!inC}
+document.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>setView(b.dataset.v));
+function size(){const w=view.clientWidth,h=view.clientHeight;r.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix()}
+new ResizeObserver(size).observe(view);size();setView('biais');show('pliant');pose();poseR();applyClr();
+let last=0;(function loop(t){requestAnimationFrame(loop);const dt=Math.min(.05,(t-last)/1000||0);last=t;if(s!==goal){s=goal>s?Math.min(goal,s+dt/2.5):Math.max(goal,s-dt/2.5);pose()}if(RD.f!==RD.goal){RD.f=RD.goal>RD.f?Math.min(RD.goal,RD.f+dt/2.4):Math.max(RD.goal,RD.f-dt/2.4);poseR()}ctl.update();r.render(sc,cam)})(0);
+window.__k={show,setGoal,setView,setR,toggleClr:()=>cB.onclick(),toggleTr:()=>trB.onclick()};
+}
+}
+</script>
+</body>
+</html>

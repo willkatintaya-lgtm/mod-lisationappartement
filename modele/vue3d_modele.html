@@ -616,6 +616,7 @@ function construireFixe() {
     if (porteMasquee(o)) continue;                    // débattement d'une porte au choix non retenue
     if (o.volet && PZ) continue;                      // volets de la porte de douche : voir dessinerPorteZone
     if (o.option && !OPTZ.includes(o.option)) continue;   // zone à options : seule l'option choisie de chaque groupe est montrée
+    if (o.masque_si && AG.some(u => montre(u) && o.masque_si.includes(u.cle))) continue;   // mur découpé par un rangement affiché
     if (!sol && o.z0 >= coupe) continue;
     if (o.cat === "mobilier" && !avecEquip) continue;
     const z1 = sol ? o.z1 : Math.min(o.z1, coupe);
@@ -1539,6 +1540,7 @@ function majPanneauAg() {
     $("ag-i-" + c.id).textContent = u.info;
     for (const v of c.unites) if (c.unites.length > 1) $("ag-o-" + v.cle).setAttribute("aria-pressed", String(v.choisi));
   }
+  if (Z) { $("ag-etat").innerHTML = (Z.ag_notes || []).map(t => `<span>${t}</span>`).join(""); return; }   // zone : ses propres notes
   const R = D.reperes, a = AG.find(u => u.famille === "entree_long" && u.choisi), b = AG.find(u => u.cle === "entree_sdb");
   const pa = a && a.visible ? a.p : 0, pb = b && b.visible ? b.p : 0, lignes = [];
   const ligne = (texte, val, seuil) => lignes.push(`<span${val < seuil ? ' class="etroit"' : ""}>${texte} : <b>${fr(val)} cm</b>${val < seuil ? " (étroit)" : ""}</span>`);
@@ -1560,13 +1562,14 @@ function majPanneauAg() {
 }
 if (AG.length) {
   $("bloc-agencement").hidden = false;
+  if (Z && Z.ag_titre) { $("bloc-agencement").querySelector("h3").textContent = Z.ag_titre; $("bloc-agencement").querySelector("p.sous").textContent = Z.ag_texte || ""; }
   $("ag-liste").innerHTML = AG_CARTES.map(c => { const u = c.unites[0]; return `<div class="ag-carte">
     <label class="ligne" for="ag-v-${c.id}"><input type="checkbox" id="ag-v-${c.id}" checked> <b>${u.nom}</b></label>
-    ${c.unites.length > 1 ? `<div class="groupe" role="group" aria-label="Longueur du rangement">${c.unites.map(v => `<button id="ag-o-${v.cle}" aria-pressed="${v.choisi}">${v.option} (${fr(v.lg)} cm)${v.retenu ? " · retenu" : ""}</button>`).join("")}</div>` : ""}
+    ${c.unites.length > 1 ? `<div class="groupe" role="group" aria-label="Longueur du rangement">${c.unites.map(v => `<button id="ag-o-${v.cle}" aria-pressed="${v.choisi}">${v.option} (${fr(v.lg)} cm)${v.retenu && !Z ? " · retenu" : ""}</button>`).join("")}</div>` : ""}
     <span class="sous"><span id="ag-d-${c.id}"></span>. <span id="ag-i-${c.id}"></span></span>
     ${u.reglable ? `<label class="ligne" for="ag-p-${c.id}">Profondeur <input type="range" id="ag-p-${c.id}" min="${u.pmin}" max="${u.pmax}" step="1" style="flex:1"> <output id="ag-pv-${c.id}"></output></label>` : ""}
   </div>`; }).join("");
-  const appliquer = fin => { majPanneauAg(); construireAgencement(); majPanneauPli(); if (fin) { majMobilier(); sauver(); } };
+  const appliquer = fin => { majPanneauAg(); construireAgencement(); if (D.solides.some(o => o.masque_si)) construireFixe(); majPanneauPli(); if (fin) { majMobilier(); sauver(); } };
   for (const c of AG_CARTES) {
     $("ag-v-" + c.id).onchange = e => { c.unites.forEach(u => { u.visible = e.target.checked; }); appliquer(true); };
     if (c.unites[0].reglable) { $("ag-p-" + c.id).oninput = e => { c.unites.forEach(u => { u.p = +e.target.value; }); appliquer(false); }; $("ag-p-" + c.id).onchange = () => appliquer(true); }
