@@ -8,7 +8,8 @@ Appelé par zones.py pour la zone « lavabo » seulement :
                    et les réglages de page qu'il demande.
 
 La maquette complète (generer.py) n'est pas modifiée : ces choix restent dans la zone tant qu'ils ne sont pas validés.
-Les fichiers du panneau sont dans modele/zone_lavabo/ (options.js, options.css, panneau.html, meta.html),
+Les fichiers du panneau sont dans modele/zone_lavabo/ (options.js, options.css, panneau.html, meta.html,
+chauffage.js et chauffage.html pour le choix sèche-serviettes / radiateur),
 ainsi que la fiche du lavabo annotée pour la zone (fiche_lavabo.png), qui remplace celle de sorties/fiches/.
 """
 from pathlib import Path
@@ -154,6 +155,10 @@ def ajuster(Z):
     nouv.insert(i + 1, {"a": [x1 - 2, y1 - 1, plan["z1"]], "b": [x1 - 2, y1 - 1, ETAGERE_BAS], "t": "101 (plan → étagère)", "o": "mesure"})
     Z["cotes3d"] = nouv
     Z["zone"]["resume"] = Z["zone"]["resume"].replace("placards hauts", "grande étagère")
+    chauffage(Z)
+    # « Retour palier » (x 638 → 677, y 120 → 127) double ici la cloison de l'entrée et le mur droit : faces confondues,
+    # qui font une bande noire dans les rendus Blender. Dans la zone, il ne montre rien de plus : on le retire.
+    Z["solides"] = [o for o in Z["solides"] if o["nom"] != "Retour palier"]
     return Z
 
 
@@ -171,7 +176,7 @@ def injecter(html):
              '<input type="checkbox" id="equipements" checked> Équipements</label>\n'
              '        <label class="ligne" for="hauts"><input type="checkbox" id="hauts" checked> Miroir et étagère</label>\n')
     html = r('<span class="sous" id="lp-resultat"></span>\n      </div>\n',
-             '<span class="sous" id="lp-resultat"></span>\n      </div>\n' + lire("panneau.html"))
+             '<span class="sous" id="lp-resultat"></span>\n      </div>\n' + lire("panneau.html") + lire("chauffage.html"))
     # Réglages de page : la coupe ne touche que les murs (le plan, l'étagère et le mobilier restent entiers),
     # case « Miroir et étagère », matériau transparent
     html = r('    o.cat === "vitre"', '    o.cat === "transparent" ? new THREE.MeshLambertMaterial({ color: o.couleur, transparent: true, opacity: 0.25, depthWrite: false }) :\n    o.cat === "vitre"')
@@ -188,5 +193,118 @@ def injecter(html):
     html = r('function majCoupeMob() { coupeMob.constant = (interieur ? D.H + 50 : +$("coupe").value) / 100; }',
              'function majCoupeMob() { coupeMob.constant = (D.H + 50) / 100; }   // le mobilier n\'est plus coupé avec les murs')
     html = r("\n// =================================================================== démarrage\n",
-             "\n" + lire("options.js").replace("</script", "<\\/script") + "\n// =================================================================== démarrage\n")
+             "\n" + (lire("options.js") + "\n" + lire("chauffage.js")).replace("</script", "<\\/script") + "\n// =================================================================== démarrage\n")
     return html
+
+
+# ---------------------------------------------------------------- chauffage : deux options à comparer
+# Option A : sèche-serviettes Noirot Flobain II 750 W blanc (réf. N182312, EAN 3465700055946).
+#   Catalogue Noirot 2026 : 500 × 1400 mm, épaisseur 86 mm « installé au mur avec ses pattes », 15,1 kg, IP24, classe II.
+#   Tubes ronds horizontaux, boîtier de commande en façade, en bas à droite ; 2 patères clipsables.
+#   Répartition des 18 tubes (4 + 6 + 8), diamètres, montants et boîtier : relevés sur la photo du catalogue (estimés).
+# Option B : radiateur Thomson Milla 1000 W blanc (HR10-T17W, EAN 3760381652997), inertie sèche céramique.
+#   Bestherm / Leroy Merlin : 69,2 × 48,5 × 12,5 cm, 9,7 kg, IP24, classe II. Notice : au moins 250 mm du sol,
+#   250 mm de chaque côté, 300 mm sous un plafond ou une tablette. Façade plate à coins arrondis, fente basse.
+FLOBAIN = {"L": 50, "H": 140, "P": 8.6, "bas": 20, "collecteur": 4, "tube": 2.5, "boitier": (13, 8, 5.6)}
+FLOBAIN_TUBES = [127, 173, 218, 263, 395, 440, 485, 528, 572, 615, 745, 790, 832, 875, 918, 960, 1003, 1045]   # px, photo
+FLOBAIN_PX = (95, 1160)        # haut et bas du montant droit sur la photo
+MILLA = {"L": 69.2, "H": 48.5, "P": 12.5, "bas": 25, "corps": 9, "lateral": 25, "plafond": 30}
+
+
+def _boite(nom, x0, y0, x1, y1, z0, z1, couleur, **plus):
+    return dict({"nom": nom, "poly": [[x0, y0], [x1, y0], [x1, y1], [x0, y1]], "z0": z0, "z1": z1, "couleur": couleur,
+                 "cat": "mobilier", "tex": None, "trous": [], "cuve": None, "forme": None}, **plus)
+
+
+def _cyl(nom, c, axe, r, l, couleur):
+    e = [abs(a) * l / 2 + r for a in axe]
+    return _boite(nom, c[0] - e[0], c[1] - e[1], c[0] + e[0], c[1] + e[1], c[2] - e[2], c[2] + e[2], couleur,
+                  forme={"type": "cylindre", "c": list(c), "axe": list(axe), "r": r, "r2": r, "l": l})
+
+
+def flobain(x0, y_mur):
+    """Sèche-serviettes contre le mur y = y_mur, de x0 à x0 + 50 ; profondeur vers +y."""
+    F, B, nom = FLOBAIN, "#f7f7f5", "Sèche-serviettes Flobain II 750 W"
+    x1, z0, z1, c = x0 + F["L"], F["bas"], F["bas"] + F["H"], F["collecteur"]
+    yf = y_mur + F["P"]                        # face avant hors-tout
+    yc0, ym = yf - c, yf - c / 2               # montants : 4 × 4, axe des tubes au milieu
+    pz = lambda px: z1 - (px - FLOBAIN_PX[0]) / (FLOBAIN_PX[1] - FLOBAIN_PX[0]) * F["H"]
+    bw, bh, bp = F["boitier"]
+    # Face au sèche-serviettes (on regarde vers −y), la droite est du côté des x décroissants : boîtier côté x0 (porte)
+    s = [_boite(nom + " (montant gauche)", x1 - c, yc0, x1, yf, pz(1080), z1, B),
+         _boite(nom + " (montant droit)", x0, yc0, x0 + c, yf, z0 + bh, z1, B),
+         _boite(nom + " (boîtier de commande, estimé)", x0, yf - bp, x0 + bw, yf + 0.4, z0, z0 + bh, "#eceeee"),
+         _boite(nom + " (écran)", x0 + bw - 6.5, yf + 0.4, x0 + bw - 1.5, yf + 0.5, z0 + 2.5, z0 + 6, "#5d8fa8")]
+    for i, px in enumerate(FLOBAIN_TUBES):
+        s.append(_cyl(f"{nom} (tube {i + 1})", (x0 + F["L"] / 2, ym, pz(px)), (1, 0, 0), F["tube"] / 2, F["L"] - 2 * c, B))
+    for px in (173, 1003):                     # pattes de fixation au mur, derrière les tubes 2 et 17
+        for xp in (x0 + 8, x1 - 8):
+            s.append(_cyl(nom + " (patte de fixation)", (xp, (y_mur + yc0) / 2, pz(px)), (0, 1, 0), 1, yc0 - y_mur, "#d9dbdb"))
+    for xp, px in ((x1 - 0.3 * F["L"], 150), (x1 - 0.7 * F["L"], 240)):   # 2 patères clipsées (photo : gauche en haut)
+        s.append(_cyl(nom + " (patère)", (xp, yf + 1, pz(px)), (0, 1, 0), 1.8, 2, "#e4e6e6"))
+    return s
+
+
+def milla(x_mur, y0):
+    """Radiateur contre le mur x = x_mur (mur droit), de y0 à y0 + 69,2 ; profondeur vers −x."""
+    M, B, nom = MILLA, "#f6f6f4", "Radiateur Milla 1000 W"
+    y1, z0, z1 = y0 + M["L"], M["bas"], M["bas"] + M["H"]
+    xf = x_mur - M["P"]
+    return [
+        _boite(nom + " (façade)", xf, y0, xf + M["corps"], y1, z0, z1, B),
+        _boite(nom + " (support mural, estimé)", xf + M["corps"], y0 + 8, x_mur, y1 - 8, z0 + 6, z1 - 6, "#c9cbcb"),
+        _boite(nom + " (fente basse, estimée)", xf - 0.1, y0 + 4, xf, y1 - 4, z0 + 2.5, z0 + 3.1, "#bfc1c1"),
+        _boite(nom + " (logo)", xf - 0.1, y0 + 4, xf, y0 + 9, z0 + 4, z0 + 4.8, "#a7a9a9"),
+    ]
+
+
+def chauffage(Z):
+    sol = Z["solides"]
+    ancien = next(o for o in sol if o["nom"] == "Radiateur SDB")
+    x0, y_mur, x1, _ = _bornes(ancien)
+    sol.remove(ancien)
+    droit = next(o for o in sol if o["nom"] == "Mur droit SDB")
+    x_mur = _bornes(droit)[0]
+    plan = next(o for o in sol if o["nom"].startswith("Plan du lavabo"))
+    y_plan = _bornes(plan)[1]
+    # Milla : 69,2 > les 59 cm du petit mur → mur droit, centré entre le mur de l'entrée et le bord avant du plan
+    y_m0 = y_mur + (y_plan - y_mur - MILLA["L"]) / 2
+    marge = round(y_m0 - y_mur, 1)
+    A, B = flobain(x0, y_mur), milla(x_mur, y_m0)
+    for o in A:
+        o["chauffage"] = "A"
+    for o in B:
+        o["chauffage"] = "B"
+    sol.extend(A)                               # option A dans la scène (et donc dans Blender) ; B posée par la page
+    Z["zone"]["chauffage"] = {
+        "A": {"titre": "Sèche-serviettes", "sous": "Noirot Flobain II 750 W", "solides": A,
+              "texte": f"50 × 140 cm, 8,6 cm du mur (catalogue Noirot), bas à {FLOBAIN['bas']:g} cm (supposé). "
+                       f"Sur le petit mur, à la place de l'ancien radiateur : 9 cm jusqu'à la porte ouverte.",
+              "prix": "prix non relevé (fiche Leroy Merlin illisible pour moi)"},
+        "B": {"titre": "Radiateur", "sous": "Thomson Milla 1000 W", "solides": B,
+              "texte": f"69,2 × 48,5 × 12,5 cm (fiche). Trop large pour le petit mur (59 cm) : posé sur le mur droit, "
+                       f"centré entre le mur de l'entrée et le plan, {str(marge).replace('.', ',')} cm de chaque côté au lieu des 25 de la notice ; "
+                       f"bas à {MILLA['bas']:g} cm (minimum de la notice). Il avance de 12,5 cm dans le passage.",
+              "prix": "≈ 170 € (Bestherm)"},
+    }
+    P = Z["parametres"]
+    i = next(k for k, p in enumerate(P) if p["nom"] == "radiateur_epaisseur")
+    for k in ("radiateur_hauteur", "radiateur_bas", "radiateur_epaisseur"):
+        j = next(n for n, p in enumerate(P) if p["nom"] == k)
+        P[j]["note"] = "Ancien radiateur, remplacé dans la zone par l'option A ou B. " + P[j]["note"]
+    for k, (nom, val, origine, note) in enumerate([
+        ("flobain_largeur", 50, "projet", "Option A, Noirot Flobain II 750 W : catalogue Noirot 2026"),
+        ("flobain_hauteur", 140, "projet", "Catalogue Noirot 2026 (1400 mm)"),
+        ("flobain_epaisseur", 8.6, "projet", "Installé au mur avec ses pattes (catalogue)"),
+        ("flobain_bas", FLOBAIN["bas"], "proxy", "Sol → bas du sèche-serviettes, supposé ; tubes et boîtier relevés sur la photo"),
+        ("milla_largeur", 69.2, "projet", "Option B, Thomson Milla 1000 W : fiche Bestherm / Leroy Merlin"),
+        ("milla_hauteur", 48.5, "projet", "Fiche"),
+        ("milla_epaisseur", 12.5, "projet", "Fiche (hors-tout)"),
+        ("milla_bas", MILLA["bas"], "projet", "Notice : au moins 250 mm du sol ; 250 mm sur les côtés, 300 mm sous une tablette"),
+        ("milla_degagement_lateral", marge, "deduit", "Sur le mur droit, entre le mur de l'entrée et le bord avant du plan (notice : 25)"),
+    ]):
+        P.insert(i + 1 + k, {"section": "salle_de_bain", "nom": nom, "valeur": val, "origine": origine, "note": note})
+    for c in Z["controles"]:
+        if c["quoi"].startswith("Espace libre entre la porte"):
+            c["quoi"] += " (option A, porte fermée)"
+    Z["controles"].append({"quoi": "Radiateur Milla : dégagement de chaque côté (notice : 25)", "modele": marge, "mesure": None})
