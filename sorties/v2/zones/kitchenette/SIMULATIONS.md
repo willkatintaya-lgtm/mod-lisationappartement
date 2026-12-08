@@ -63,3 +63,13 @@ capot pliant (référence) + le rangement au-dessus du meuble haut, côté droit
 plaque, évier et robinet à remplacer, prochaine étape). Retenu : capot pliant et table en bas, rangement haut à droite de la ventilation.
 Les anciennes options (colonnes, encastré, fiche `four_encastre.png`) sont retirées des pages ; elles restent dans l'historique git.
 `index.html` / `page.html` (visionneuse de zone) ne gardent que le retenu, en volumes simplifiés.
+
+## 5. Équipements retenus et capot détaillé (08/12)
+
+`modele/kitchenette_equipements.py` : plaque Electrolux LIT30230C (29 × 52 × 4,4, découpe 27 × 49, fiche), évier Leroy Merlin Stylo
+46,5 × 48,5 posé tourné (fiche ; cuve 38 × 34 × 18 proxy), robinet Grohe Minta 32488000 (30,9 de haut, fiche ; portée 20 proxy).
+Positions le long du plan : 8 cm des murs comme les anciens (proxy). Ils remplacent les anciens dans la zone (Blender) et dans la 3D de
+`kitchenette.html`. Capot pliant détaillé pour Blender (panneau découpé autour de la prise, tasseaux, joues percées 3 × 6, charnières
+piano, vérins, four Optimo 19 L avec vitre et boutons, consoles Häfele) d'après les cotes de la page de référence.
+Point à vérifier : le caisson de la plaque (4,4 sous le plan, jusqu'à 85,1) descend dans le volume du réfrigérateur (dessus à 86,6, supposé).
+`rendu_blender.py` : une ligne ajoutée (matière « Vitrocéramique… » en verre noir).

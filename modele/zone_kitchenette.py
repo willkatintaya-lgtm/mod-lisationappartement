@@ -12,6 +12,7 @@ import sys
 from pathlib import Path
 
 import zones
+import kitchenette_equipements as KE
 
 DOSSIER = zones.RACINE / "sorties" / "v2" / "zones" / "kitchenette"
 
@@ -221,10 +222,24 @@ DETAIL = "references/mur_kitchenette_capot_pliant.html"
 FUSION = "kitchenette.html"     # LA page de la kitchenette, celle qu'on publie
 
 
-def page_fusionnee():
+def page_fusionnee(Z, cuve):
     """La page de travail du capot pliant (reçue), plus le rangement au-dessus du meuble haut, côté droit.
     Repère de cette page : x = 127,25 − y, hauteur = z, profondeur = 375 − x (négative dans la niche)."""
     p = (DOSSIER / DETAIL).read_text()
+    # plaque, évier et robinet retenus à la place des anciens ; plan et meuble bas découpés autour de la cuve
+    neufs = [o for o in Z["solides"] if o["nom"].startswith(("Vitrocéramique", "Plaque :", "Évier Stylo", "Bonde", "Robinet Minta"))]
+    xs, ys = [q[0] for q in cuve], [q[1] for q in cuve]
+    a0, a1, c0, c1 = 127.25 - max(ys), 127.25 - min(ys), 375 - max(xs), 375 - min(xs)        # cuve dans le repère de la page
+    def autour(x0, x1, y0, y1, z0, z1, m):
+        return (f"B({x0},{a0},{y0},{y1},{z0},{z1},{m});B({a1},{x1},{y0},{y1},{z0},{z1},{m});"
+                f"B({a0},{a1},{y0},{y1},{z0},{c0},{m});B({a0},{a1},{y0},{y1},{c1},{z1},{m});")
+    rempl = {"B(-156.75,-38.25,86.6,89.5,-59,0,mWhite);": autour(-156.75, -38.25, 86.6, 89.5, -59, 0, "mWhite"),
+             "B(-156.75,-38.25,0,86.6,-58,-1,mCab);": f"B(-156.75,-38.25,0,{PLAN - 18.5},-58,-1,mCab);" + autour(-156.75, -38.25, PLAN - 18.5, 86.6, -58, -1, "mCab"),
+             "B(-148.75,-101.75,89.4,89.6,-51,-7.5,M(0xc8ccd0));": "/* évier, robinet et plaque retenus (modele/kitchenette_equipements.py) */\n" + KE.vers_js(neufs) + "\n",
+             "B(-75,-46.25,89.5,89.8,-55,-4,mDark);": ""}
+    for a, b in rempl.items():
+        assert p.count(a) == 1, a
+        p = p.replace(a, b)
     px = lambda y: round(127.25 - y, 2)
     pz = lambda x: round(X_MUR - x, 2)
     x0, x1 = px(RH_Y1), px(Y_NICHE)
@@ -239,14 +254,20 @@ def page_fusionnee():
              f"d'aération ({fr(round(RH_Y1 - Y_NICHE, 1))} × {fr(round(HAUT_Z1 - HAUT_Z0, 1))} cm de façade), {RH_PROF} cm de profondeur comme le meuble haut, porte relevable. "
              "Rien côté ventilation</td><td>La bouche doit rester dégagée ; à gauche il ne resterait qu'environ 15 cm. "
              "À relever : hauteur réelle sous plafond au-dessus du meuble haut (48,5 dans le modèle, « 56 » dicté), position de la bouche</td></tr>\n"
-             "   <tr><td>Plaque de cuisson, évier et robinet</td><td>À remplacer (anciens) : prochaine étape</td><td>Demande du propriétaire</td></tr>\n   ")
+             "   <tr><td>Plaque de cuisson</td><td>Electrolux LIT30230C : domino induction 2 foyers, verre noir sans cadre, 29 × 52 × 4,4 cm, découpe 27 × 49, "
+             "à 8 cm de la cloison (position estimée)</td><td>Moderne, verre qui chauffe peu, recouvre l'ancienne plaque (51 × 28,8). À vérifier : notice (installation "
+             "au-dessus du réfrigérateur), place sous le plan (4,4 cm), ligne électrique, câble sans prise</td></tr>\n"
+             "   <tr><td>Évier</td><td>Leroy Merlin « Stylo », inox, 1 bac, 46,5 × 48,5 cm (réf. 66807615, ≈ 90 €), posé tourné : 48,5 le long du plan</td>"
+             "<td>Couvre l'ancien rebord (47 × 43,5) dans les deux sens. À vérifier : découpe exacte, profondeur de cuve (18 supposée), trou de robinet</td></tr>\n"
+             "   <tr><td>Robinet</td><td>Grohe Minta 32488000, bec en U pivotant, 30,9 cm de haut, sur la plage arrière de l'évier</td>"
+             "<td>Lignes épurées ; passe sous le meuble haut (61,5 cm au-dessus du plan). Portée du bec supposée 20 cm</td></tr>\n   ")
     cle = "<tr><td>Four</td><td>Posé, jamais encastré"
     assert p.count(cle) == 1
     p = p.replace(cle, ligne + cle)
     p = p.replace("<title>Mur de la kitchenette</title>", "<title>Kitchenette</title>")
     # rendus Blender (rendu_blender.py --zone kitchenette, puis --option capot_cuisson), en JPEG pour la page
     from PIL import Image
-    rendus = [("ensemble", "Vue d'ensemble · capot fermé"), ("ensemble_cuisson", "Vue d'ensemble · cuisson, table ouverte"),
+    rendus = [("plan_travail", "Plan de travail : évier Stylo, robinet Grohe Minta, plaque Electrolux LIT30230C"), ("ensemble", "Vue d'ensemble · capot fermé"), ("ensemble_cuisson", "Vue d'ensemble · cuisson, table ouverte"),
               ("mur_capot", "Le mur du four · fermé"), ("mur_capot_cuisson", "Le mur du four · cuisson"),
               ("rangement_haut", "Rangement au-dessus du meuble haut, à droite de la bouche")]
     rendus = [(n, t) for n, t in rendus if (DOSSIER / "rendus" / f"{n}.png").exists()]
@@ -258,8 +279,8 @@ def page_fusionnee():
                          f'style="width:100%;height:auto;display:block;border-radius:6px;background:#111"></a><figcaption style="font-size:13px;margin-top:4px">{t}</figcaption></figure>'
                          for n, t in rendus)
         bloc = ('<section class="band" id="rendus" style="padding-top:0"><div class="wrap"><h3>Rendus Blender</h3>'
-                '<p style="margin:0 0 10px">Lumière et matières calculées dans Blender (Cycles), avec les cotes de la maquette. Le capot et la table y sont '
-                'en volumes simples ; le mécanisme détaillé est dans la vue 3D au-dessus. Plaque, évier et robinet : les anciens, à remplacer.</p>'
+                '<p style="margin:0 0 10px">Lumière et matières calculées dans Blender (Cycles), avec les cotes de la maquette. Capot, table, plaque, '
+                'évier et robinet y sont aux cotes de leurs fiches ; ce qui n\'est pas publié (cuve, portée du bec, position le long du plan) est supposé.</p>'
                 f'<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px">{cartes}</div></div></section>\n')
         cle = '<section class="band" id="decisions"'
         assert p.count(cle) == 1
@@ -286,6 +307,7 @@ def main():
     f = DOSSIER / "scene.json"
     Z = json.loads(f.read_text())
     Z["solides"] += placard()
+    cuve = KE.equipements(Z)            # plaque, évier et robinet retenus, à la place des anciens
 
     # B (proposée) : colonne du sol au plafond, four posé à hauteur du plan de travail
     zb = PLAN
@@ -314,10 +336,10 @@ def main():
     couper_cloison(Z, [("encastre_haut", zc1, zc1 + NICHE_H), ("encastre_bas", zc2, zc2 + NICHE_H)])
     ucf, bcf = unite("capot_ferme", "Colonne du mini-four", "Capot pliant · fermé (retenu)",
                      "Option retenue avec l'autre session (page « Mur de la kitchenette ») : Optimo 19 L posé à 143 cm dos au mur, caisson 74 × 45, "
-                     "capot qui le cache entièrement. Table 60 × 58 repliée. Version A (sans rallonge), avec panneau mural.", capot("ferme"), True, 31.5)
+                     "capot qui le cache entièrement. Table 60 × 58 repliée. Version A (sans rallonge), avec panneau mural.", KE.capot_detail("ferme"), True, 31.5)
     ucc, bcc = unite("capot_cuisson", "Colonne du mini-four", "Capot pliant · cuisson",
                      "Même meuble pendant la cuisson : capot relevé contre le mur, rien au-dessus du four, table ouverte à 89,5 cm (58 cm de profondeur).",
-                     capot("cuisson"), False, 86.9)
+                     KE.capot_detail("cuisson"), False, 86.9)
     for u in (ucf, ucc):
         u["o"], u["lg"], u["prof"] = [X_MUR, yy(CP["bx0"] + CP["bw"])], CP["bw"], CP["prof"]
     ucc["defaut"], ucc["suffixe"] = False, "cuisson"        # Blender : rendu_blender.py --option capot_cuisson
@@ -350,11 +372,11 @@ def main():
     ]
     # vues Blender propres à ce qui est retenu (rendu_blender.py --zone kitchenette lit celles de scene.json)
     Z["zone"]["vues"] = {"ensemble": ((175, 205, 160), (400, 165, 138)), "mur_capot": ((185, 92, 150), (375, 126, 132)),
-                         "rangement_haut": ((300, 205, 175), (432, 205, 232))}
+                         "rangement_haut": ((300, 205, 175), (432, 205, 232)), "plan_travail": ((318, 222, 152), (412, 222, 92))}
     f.write_text(json.dumps(Z, ensure_ascii=False))
     (DOSSIER / "index.html").write_text(zones.page(Z, True))
     (DOSSIER / "page.html").write_text(zones.page(Z, False))
-    page_fusionnee()
+    page_fusionnee(Z, cuve)
     print(f"Colonne {LARG:g} × {PROF:g}, y {Y0:g} → {Y1:g} ; niche {NICHE_H:g} ; reste vers la porte {passage:g}")
 
 

@@ -197,6 +197,8 @@ def materiau(o):
         return principe("noir", "#161618", 0.35)
     if n.startswith("Foyer"):
         return principe("fonte", "#242426", 0.65)
+    if n.startswith("Vitrocéramique"):
+        return principe("vitrocéramique noire", "#0e0f11", 0.06, 0.0, 0.5)
     if n.startswith("Plaque de cuisson"):
         return principe("inox brossé", "#c4c8cb", 0.36, 1.0)
     if n.startswith("Bouton rond"):
