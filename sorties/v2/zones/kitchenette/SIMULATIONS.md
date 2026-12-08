@@ -55,3 +55,11 @@ avec panneau mural : Optimo 19 L (46,2 × 27,9 × 31,8, fiche produit) posé à 
 (y 91,25 → 165,25), capot pliant qui le cache fermé, relevé contre le mur en cuisson ; table 60 × 58 sur consoles Häfele, dessus à 89,5,
 centrée sous le caisson. Options « Capot pliant · fermé (retenu) » et « Capot pliant · cuisson » ; les anciennes restent pour mémoire.
 Leur repère concorde avec le nôtre (mur 87,5, placard 62,5 × 53, découpe de porte identique) : x_page = 127,25 − y, z_page = 375 − x.
+
+## 4. Harmonisation (08/12) : une seule page
+
+À la demande du propriétaire, une seule page publiée : `kitchenette.html`, écrite par `zone_kitchenette.py` = la page détaillée du
+capot pliant (référence) + le rangement au-dessus du meuble haut, côté droit, + deux lignes au tableau des décisions (rangement haut ;
+plaque, évier et robinet à remplacer, prochaine étape). Retenu : capot pliant et table en bas, rangement haut à droite de la ventilation.
+Les anciennes options (colonnes, encastré, fiche `four_encastre.png`) sont retirées des pages ; elles restent dans l'historique git.
+`index.html` / `page.html` (visionneuse de zone) ne gardent que le retenu, en volumes simplifiés.

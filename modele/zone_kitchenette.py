@@ -218,6 +218,33 @@ def couper_cloison(Z, trous):
 
 
 DETAIL = "references/mur_kitchenette_capot_pliant.html"
+FUSION = "kitchenette.html"     # LA page de la kitchenette, celle qu'on publie
+
+
+def page_fusionnee():
+    """La page de travail du capot pliant (reçue), plus le rangement au-dessus du meuble haut, côté droit.
+    Repère de cette page : x = 127,25 − y, hauteur = z, profondeur = 375 − x (négative dans la niche)."""
+    p = (DOSSIER / DETAIL).read_text()
+    px = lambda y: round(127.25 - y, 2)
+    pz = lambda x: round(X_MUR - x, 2)
+    x0, x1 = px(RH_Y1), px(Y_NICHE)
+    zf, zd = pz(435.0 - RH_PROF + 1.9), pz(435.0 - RH_PROF)
+    js = (f"/* rangement au-dessus du meuble haut, côté droit (ajouté par modele/zone_kitchenette.py) */\n"
+          f"B({x0},{x1},{HAUT_Z0},{HAUT_Z1},-60,{zf},mCab);B({x0},{x1},{HAUT_Z0},{HAUT_Z1},{zf},{zd},mWhite);"
+          f"B({x0}+0.15,{x1}-0.15,{HAUT_Z0}-0.3,{HAUT_Z0},{zf},{zd},mDark);B({x0}+8,{x1}-8,{HAUT_Z0}+2,{HAUT_Z0}+3.5,{zd},{zd}+1.6,mSteel);\n")
+    cle = "/* prise murale"
+    assert p.count(cle) == 1
+    p = p.replace(cle, js + cle)
+    ligne = ("<tr><td>Rangement au-dessus du meuble haut</td><td>Côté droit seulement : de la cloison du placard jusqu'à 15 cm de la bouche "
+             f"d'aération ({fr(round(RH_Y1 - Y_NICHE, 1))} × {fr(round(HAUT_Z1 - HAUT_Z0, 1))} cm de façade), {RH_PROF} cm de profondeur comme le meuble haut, porte relevable. "
+             "Rien côté ventilation</td><td>La bouche doit rester dégagée ; à gauche il ne resterait qu'environ 15 cm. "
+             "À relever : hauteur réelle sous plafond au-dessus du meuble haut (48,5 dans le modèle, « 56 » dicté), position de la bouche</td></tr>\n"
+             "   <tr><td>Plaque de cuisson, évier et robinet</td><td>À remplacer (anciens) : prochaine étape</td><td>Demande du propriétaire</td></tr>\n   ")
+    cle = "<tr><td>Four</td><td>Posé, jamais encastré"
+    assert p.count(cle) == 1
+    p = p.replace(cle, ligne + cle)
+    p = p.replace("<title>Mur de la kitchenette</title>", "<title>Kitchenette</title>")
+    (DOSSIER / FUSION).write_text(p)
 
 
 def avec_detail(page):
@@ -286,36 +313,24 @@ def main():
                boites=[dict(poly=b["poly"], z0=b["z0"], z1=b["z1"]) for b in rh], reglable=True, pmin=20, pmax=59)
     for b in rh:
         Z["solides"].append(dict(b, cat="agencement", groupe="rangement_haut", tex=None, trous=[], cuve=None, forme=None))
-    Z["agencement"] = [ucf, ucc, ub, ua, uc1, uc2, urh]
+    # seules les options retenues restent dans la page ; les anciennes (colonnes, encastré) sont dans l'historique git
+    Z["agencement"] = [ucf, ucc, urh]
+    garde = {u["cle"] for u in Z["agencement"]}
+    Z["solides"] = [o for o in Z["solides"] if o["cat"] != "agencement" or o["groupe"] in garde]
+    Z["solides"] = [dict(o, masque_si=None) if o.get("masque_si") else o for o in Z["solides"]]
 
     passage = round(Y0 - Y_PORTE, 1)
-    Z["zone"]["ag_titre"] = "Projets de la kitchenette"
-    Z["zone"]["ag_texte"] = ("Mini-four Moulinex OX484100 (56,4 × 36,4 × 40,4 cm, fiche revendeur), sur le mur du placard ou encastré, air autour à confirmer dans la notice. "
-                             "Rangement au-dessus du meuble haut, côté droit. Chaque élément s'affiche ou se masque.")
+    Z["zone"]["ag_titre"] = "Ce qui est retenu"
+    Z["zone"]["ag_texte"] = ("Capot pliant avec le mini-four Optimo 19 L et la table rabattable ; rangement au-dessus du meuble haut, côté droit.")
     Z["zone"]["ag_notes"] = [
-        "Capot pliant (retenu) : repris de la page « Mur de la kitchenette » ; table dépliée jusqu'à 61 cm du mur, caisson à 45 cm. "
-        "La porte de la pièce, telle que modélisée (charnières côté opposé à ce mur), ne touche pas la table : 20 cm de marge.",
-        '<span class="etroit">Anciennes options gardées pour mémoire. Les versions « encastré » ne valent pas pour l\'OX484100 : c\'est un four posable, qui doit avoir de l\'air libre tout autour. '
-        'Les colonnes à niche ouverte restent limites pour la même raison. À refaire avec un four encastrable, après vérification de la cloison, des câbles et de l\'électricité.</span>',
-        f"Rangement du haut : {fr(round(RH_Y1 - Y_NICHE, 1))} × {fr(round(HAUT_Z1 - HAUT_Z0, 1))} cm de façade. La hauteur suit le modèle (48,5 sous plafond) ; ta dictée disait « 56 » : "
-        f"<span class=\"etroit\">7 cm d'écart à relever</span>. Position de la bouche estimée sur photo.",
-        f"Côté bouche (gauche) : il resterait {fr(round(284 - (BOUCHE_Y0 + 13) - RECUL_BOUCHE, 1))} cm entre la bouche (+{RECUL_BOUCHE} d'air) et le mur : trop étroit pour un placard, au mieux une étagère.",
-        f"Colonne : <b>{LARG:g} cm</b> de large, <b>{PROF:g} cm</b> de profondeur (du mur à la façade). Porte du four ouverte : environ {PORTE_FOUR_SAILLIE} cm de plus devant.",
-        f"Reste entre la colonne et la porte de la pièce : <b>{passage:g} cm</b> (le mur fait 87,5 cm dans le modèle, d'après deux cotes non mesurées : largeur de la porte et distance à l'angle).",
-        "Four à hauteur du plan : la porte s'ouvre à 91 cm, comme un four de cuisine.",
-        "Four au-dessus de la table : on sort les plats à 147 cm, et le dessous du caisson est à 145 cm, à hauteur de tête.",
-        f"Encastré : la niche prend toute la profondeur du placard, {fr(PL_Y1 - PL_Y0)} cm (non mesurée). Il reste <b>{fr((PL_Y1 - PL_Y0 - FOUR['l']) / 2)} cm</b> "
-        f"d'air de chaque côté du four, au lieu des 5 supposés : <span class=\"etroit\">trop juste si la notice demande plus</span>. "
-        f"Le caisson va jusqu'à {fr(X_MUR + 0.5 + FOUR['p'] + DEGAGE['arriere'] + EP - PL_X0)} cm dans le placard, sur {fr(PL_X1 - PL_X0)} cm.",
+        "Capot pliant et table : tirés de la page détaillée (kitchenette.html). Table dépliée jusqu'à 61 cm du mur, caisson à 45 cm.",
+        f"Rangement du haut : {fr(round(RH_Y1 - Y_NICHE, 1))} × {fr(round(HAUT_Z1 - HAUT_Z0, 1))} cm de façade, 15 cm avant la bouche. "
+        f"<span class=\"etroit\">À relever : hauteur au-dessus du meuble haut (48,5 dans le modèle, « 56 » dicté) et position de la bouche.</span>",
     ]
-    import fiche_four_encastre
-    fiche_four_encastre.dessiner(DOSSIER / "fiches" / "four_encastre.png", dict(
-        four=FOUR, z=zc1, ep=EP, ep_cl=EP_CL, y_niche=Y_NICHE, pl_y0=PL_Y0, pl_y1=PL_Y1, y_porte=Y_PORTE, x_mur=X_MUR, pl_x1=PL_X1,
-        niche_h=NICHE_H, arriere=DEGAGE["arriere"], dessus=DEGAGE["dessus"], table=dict(x0=361, y0=90, y1=154, z0=87, z1=142)))
-    Z["zone"]["ag_notes"].append('<a href="fiches/four_encastre.png" target="_blank" rel="noopener">Fiche cotée de l\'encastrement (vue du mur, coupe en plan, coupe de côté)</a>')
     f.write_text(json.dumps(Z, ensure_ascii=False))
-    (DOSSIER / "index.html").write_text(avec_detail(zones.page(Z, True)))
-    (DOSSIER / "page.html").write_text(avec_detail(zones.page(Z, False)))
+    (DOSSIER / "index.html").write_text(zones.page(Z, True))
+    (DOSSIER / "page.html").write_text(zones.page(Z, False))
+    page_fusionnee()
     print(f"Colonne {LARG:g} × {PROF:g}, y {Y0:g} → {Y1:g} ; niche {NICHE_H:g} ; reste vers la porte {passage:g}")
 
 
