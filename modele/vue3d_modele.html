@@ -173,6 +173,12 @@
         <p class="sous">Pour chaque passage : une porte battante ordinaire, la porte pliante-pivotante, ou rien. Les passages et les butées se recalculent.</p>
         <div id="pli-liste"></div>
       </div>
+      <div class="bloc" id="bloc-zones" hidden>
+        <h3>Kitchenette, douche, lavabo</h3>
+        <p class="sous">Ces trois zones ont été travaillées à part ; ce qui y a été retenu est reporté ici. Là où le choix reste ouvert, la maquette montre une option : change-la ci-dessous.</p>
+        <div id="zones-options" style="display:flex;flex-direction:column;gap:6px"></div>
+        <div id="zones-liste" style="display:flex;flex-direction:column;gap:8px"></div>
+      </div>
       <div class="bloc" id="bloc-lit-plafond">
         <h3>Lit 140 × 190 au plafond</h3>
         <p class="sous">Les 4 emplacements où le lit, relevé à plat contre le plafond, ne touche pas le plafonnier. Un clic pose le lit dans la variante en cours.</p>
@@ -564,12 +570,13 @@ function chargerPliantes() {
 // Porte de douche pliante d'une zone (Z.porte, modele/zone_douche.py) : 2 volets égaux. Le premier tourne autour du profilé mural,
 // le second suit, son bout guidé le long de la ligne de pose ; le paquet se range du côté « sens » de la ligne.
 // Zone à options (Z.options : une liste de groupes, par exemple la robinetterie et l'emplacement des tablettes de la douche) : les solides marqués « option » ne sont montrés que si leur option est celle choisie dans son groupe.
-const GRZ = Z && Z.options ? Z.options : [], OPTZ = GRZ.map(g => g.defaut);
-GRZ.forEach((g, i) => { try { const v = localStorage.getItem("zone-" + Z.cle + "-option" + (i || "")); if (v != null && (v === "" || g.choix.some(c => c.cle === v))) OPTZ[i] = v || null; } catch (e) {} });
-const PZ = Z && Z.porte ? { t: 0, cible: 0, g: new THREE.Group() } : null;
+// Dans la maquette complète, les mêmes groupes viennent des zones reportées (D.options, D.porte_douche : modele/integrer_zones.py).
+const GRZ = (Z ? Z.options : D.options) || [], OPTZ = GRZ.map(g => g.defaut), CLE_OPT = "zone-" + (Z ? Z.cle : "complet") + "-option", PORTEZ = (Z ? Z.porte : D.porte_douche) || null;
+GRZ.forEach((g, i) => { try { const v = localStorage.getItem(CLE_OPT + (i || "")); if (v != null && (v === "" || g.choix.some(c => c.cle === v))) OPTZ[i] = v || null; } catch (e) {} });
+const PZ = PORTEZ ? { t: 0, cible: 0, g: new THREE.Group() } : null;
 if (PZ) scene.add(PZ.g);
 function dessinerPorteZone() {
-  const d = Z.porte, coupe = +$("coupe").value, a = d.max * PZ.t * Math.PI / 180, H = d.charniere;
+  const d = PORTEZ, coupe = +$("coupe").value, a = d.max * PZ.t * Math.PI / 180, H = d.charniere;
   while (PZ.g.children.length) PZ.g.children.pop().geometry.dispose();
   if (d.z0 >= coupe) return;
   const d1 = [d.u[0] * Math.cos(a) + d.n[0] * d.sens * Math.sin(a), d.u[1] * Math.cos(a) + d.n[1] * d.sens * Math.sin(a)];
@@ -727,28 +734,41 @@ for (const pt of (Z && Z.pointages) || []) {
     $("selection").textContent = g.visible ? pt.texte : "Clique sur un élément pour l'identifier, ou attrape un meuble pour le déplacer.";
   };
 }
-{   // sélecteurs d'option : par groupe, un bouton par option, plus « Sans »
+{   // sélecteurs d'option : par groupe, un bouton par option, plus « Sans ». Zone : dans la barre ; maquette complète : dans le panneau
   let ancre = $("cotes");
+  const hote = Z ? null : $("zones-options");
   GRZ.forEach((g, i) => {
     const gr = Object.assign(document.createElement("div"), { className: "groupe" }); gr.setAttribute("role", "group"); gr.setAttribute("aria-label", g.titre);
+    if (hote) hote.append(Object.assign(document.createElement("span"), { className: "sous", textContent: g.titre }), gr);
     for (const c of g.choix.concat([{ cle: null, nom: g.sans || "Sans", texte: g.titre + " : rien d'affiché." }])) {
       const b = Object.assign(document.createElement("button"), { textContent: c.nom }); b.setAttribute("aria-pressed", String(c.cle === OPTZ[i]));
       b.onclick = () => {
         OPTZ[i] = c.cle; [...gr.children].forEach(x => x.setAttribute("aria-pressed", String(x === b)));
-        try { localStorage.setItem("zone-" + Z.cle + "-option" + (i || ""), c.cle || ""); } catch (e) {}
-        construireFixe(); $("selection").textContent = c.texte;
+        try { localStorage.setItem(CLE_OPT + (i || ""), c.cle || ""); } catch (e) {}
+        construireFixe(); if (!Z) montrerCuit(); $("selection").textContent = c.texte;
       };
       gr.append(b);
     }
-    ancre.after(gr); ancre = gr;
+    if (!hote) { ancre.after(gr); ancre = gr; }
   });
+}
+if (!Z && D.zones) {   // maquette complète : les zones reportées, leur page et ce qui reste ouvert
+  $("bloc-zones").hidden = false;
+  for (const z of D.zones) {
+    const d = document.createElement("div"); d.style.cssText = "display:flex;flex-direction:column;gap:2px";
+    const t = document.createElement(z.page && z.page.startsWith("https://") ? "a" : "b"); t.textContent = z.titre + (z.page ? " : la page de la zone" : "");
+    if (t.tagName === "A") { t.href = z.page; t.target = "_blank"; t.rel = "noopener"; }
+    d.append(t);
+    for (const o of z.ouvert) d.append(Object.assign(document.createElement("span"), { className: "sous", textContent: "· " + o }));
+    $("zones-liste").append(d);
+  }
 }
 if (PZ) {   // bouton d'ouverture de la porte de douche
   const b = Object.assign(document.createElement("button"), { textContent: "Ouvrir la porte de douche" }); b.setAttribute("aria-pressed", "false");
-  $("cotes").after(b);
+  if (Z) $("cotes").after(b); else $("zones-options").append(b);
   b.onclick = () => {
     PZ.cible = PZ.cible ? 0 : 1; b.setAttribute("aria-pressed", String(!!PZ.cible)); b.textContent = PZ.cible ? "Fermer la porte de douche" : "Ouvrir la porte de douche";
-    $("selection").textContent = PZ.cible ? `Porte ouverte : les 2 volets de ${fr(Z.porte.w)} cm se rangent dans la douche, contre le muret bas. Passage libre d'environ ${fr(Z.porte.passage)} cm sur une ouverture de ${fr(Z.porte.ouverture)} cm (cote de la maquette, à re-mesurer).`
+    $("selection").textContent = PZ.cible ? `Porte ouverte : les 2 volets de ${fr(PORTEZ.w)} cm se rangent dans la douche, contre le muret bas. Passage libre d'environ ${fr(PORTEZ.passage)} cm sur une ouverture de ${fr(PORTEZ.ouverture)} cm (cote de la maquette, à re-mesurer).`
       : "Porte fermée : 2 volets de verre entre deux profilés, rail en haut, rien au sol.";
   };
 }
@@ -1746,7 +1766,7 @@ const CUITS = {};   // dossier → { etat: "charge" | "pret" | "echec", scene, m
 function montrerCuit() {
   const dossier = dossierCuit();
   if (interieur && !CUITS[dossier] && !Z) chargerVisite(dossier);   // une zone n'a pas d'éclairage calculé
-  const jeu = CUITS[dossier], actif = interieur && !!jeu && jeu.etat === "pret";
+  const jeu = CUITS[dossier], actif = interieur && !!jeu && jeu.etat === "pret" && GRZ.every((g, i) => OPTZ[i] === g.defaut);   // la lumière calculée vaut pour les options par défaut
   for (const [k, j] of Object.entries(CUITS)) if (j.scene) j.scene.visible = actif && k === dossier;
   gFixe.visible = !actif; gPlafond.visible = interieur && !actif;
   // le mobilier cuit (mode salon, fermé) remplace le mobilier temps réel quand il correspond à ce qui est affiché

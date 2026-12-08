@@ -328,8 +328,15 @@ def archiver(cle):
     return cible
 
 
+def scene_source():
+    """La scène dont les zones sont découpées : la maquette telle que generer.py la construit, avant que les choix faits dans
+    les zones n'y soient reportés (scene_base.json, écrit quand la variante intègre ses zones ; sinon scene.json)."""
+    f = BASE / "scene_base.json"
+    return json.loads((f if f.exists() else BASE / "scene.json").read_text())
+
+
 def main():
-    D = json.loads((BASE / "scene.json").read_text())
+    D = scene_source()
     defs = zones(D)
     choix = [a for i, a in enumerate(sys.argv[1:], 1) if not a.startswith("--") and sys.argv[i - 1] != "--variante"] or list(defs)
     for cle in choix:

@@ -343,10 +343,9 @@ def avec_detail(page):
     return page.replace(cle, bloc + cle)
 
 
-def main():
-    subprocess.run([sys.executable, str(zones.ICI / "zones.py"), "--variante", "v2", "kitchenette"], check=True, stdout=subprocess.DEVNULL)
-    f = DOSSIER / "scene.json"
-    Z = json.loads(f.read_text())
+def ajuster(Z):
+    """La zone découpée par zones.py, complétée par ce qui est retenu pour la kitchenette. Rend la zone et la cuve de l'évier.
+    Sert à la page de la zone (main) et à la maquette complète (modele/integrer_zones.py)."""
     Z["solides"] += placard()
     cuve = KE.equipements(Z)            # plaque, évier et robinet retenus, à la place des anciens
 
@@ -414,6 +413,14 @@ def main():
     # vues Blender propres à ce qui est retenu (rendu_blender.py --zone kitchenette lit celles de scene.json)
     Z["zone"]["vues"] = {"ensemble": ((175, 205, 160), (400, 165, 138)), "mur_capot": ((185, 92, 150), (375, 126, 132)),
                          "rangement_haut": ((300, 205, 175), (432, 205, 232)), "plan_travail": ((318, 222, 152), (412, 222, 92)), "table": ((268, 92, 128), (370, 128, 90))}
+    return Z, cuve
+
+
+def main():
+    subprocess.run([sys.executable, str(zones.ICI / "zones.py"), "--variante", "v2", "kitchenette"], check=True, stdout=subprocess.DEVNULL)
+    f = DOSSIER / "scene.json"
+    Z, cuve = ajuster(json.loads(f.read_text()))
+    passage = round(Y0 - Y_PORTE, 1)
     f.write_text(json.dumps(Z, ensure_ascii=False))
     (DOSSIER / "index.html").write_text(zones.page(Z, True))
     (DOSSIER / "page.html").write_text(zones.page(Z, False))

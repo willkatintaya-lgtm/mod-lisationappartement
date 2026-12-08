@@ -810,6 +810,10 @@ def plan_2d(geo, table):
             ax.add_patch(Polygon(bt["poly"], closed=True, fc=SAUGE, ec="#4a4a4a", lw=0.8, alpha=0.8, zorder=5))
             cxm, cym = (min(xs) + max(xs)) / 2, (min(ys) + max(ys)) / 2
             dehors = u["n"][1] * (u["prof"] / 2 + 9)
+            if u.get("zone"):   # meuble d'une zone reportée : nom court, posé dans la pièce, à l'écart du meuble
+                ax.text(cxm + u["n"][0] * (u["prof"] / 2 + 6), cym, f"{u.get('etiquette', u['nom'])}\n{u['lg']:.1f} × {u['prof']:g}".replace(".", ","),
+                        ha="right" if u["n"][0] < 0 else "left", va="center", fontsize=6.5, color="#2b2b2b", zorder=8)
+                continue
             ax.text(cxm, cym if u["cle"] == "tele" else cym + dehors, f"{u['nom']} {u['lg']:g} × {u['prof']:g}".replace(".", ","),
                     ha="center", va="center", fontsize=6.5, color="#2b2b2b", zorder=8)
     mob = geo.get("mobilier")
@@ -946,7 +950,8 @@ def ifc(geo):
 
 
 # ---------------------------------------------------------------- vue 3D web
-def vue_3d(geo, table):
+def scene_3d(geo, table):
+    """La scène complète (solides, cotes, pièces…) telle que la page et Blender la lisent."""
     solides = []
     for m in geo["murs"]:
         for q, z0, z1 in volumes_mur(m):
@@ -966,6 +971,10 @@ def vue_3d(geo, table):
         data.update(variante=VARIANTE, titre=geo["variante"].get("titre"), mobilier_sans=geo["variante"].get("mobilier_sans", []),
                     reperes=geo.get("reperes"), portes_pliantes=geo.get("pliantes", []), portes_choix=geo.get("portes_choix", []),
                     passages=[quad(m, o["pos"], o["pos"] + o["larg"]) for m in geo["murs"] for o in m["ouv"] if o["type"] == "passage"], agencement=[{k: v for k, v in u.items() if k != "solides"} for u in geo.get("agencement", [])])
+    return data
+
+
+def vue_3d(data):
     (SORTIES / "scene.json").write_text(json.dumps(data, ensure_ascii=False))  # lu par rendu_blender.py
     modele = (ICI / "vue3d_modele.html").read_text()
     if VARIANTE and data.get("titre"):
@@ -996,13 +1005,34 @@ def main():
             {"quoi": f"{pl['nom']} : passage libre, porte repliée", "modele": c["passage_ouvert"], "mesure": None},
             {"quoi": f"{pl['nom']} : dépassement de la porte repliée, côté du grand vantail", "modele": c["saillie_couloir"], "mesure": None},
             {"quoi": f"{pl['nom']} : dépassement de la porte repliée, de l'autre côté", "modele": c["saillie_piece"], "mesure": None}]
+    data = scene_3d(geo, table)
+    declarees = p["variante"].get("zones")
+    if declarees:   # zones isolées travaillées à part : leurs choix sont reportés dans la maquette (modele/integrer_zones.py)
+        import integrer_zones
+        (SORTIES / "scene_base.json").write_text(json.dumps(data, ensure_ascii=False))   # la maquette avant report : c'est d'elle que zones.py découpe les zones
+        data, murs_corriges = integrer_zones.integrer(data, declarees)
+        # le plan et l'IFC suivent : équipements des zones (options par défaut), rangements de projet, murs corrigés
+        hors_murs = ("mur", "dalle", "sol", "debattement", "porte", "agencement", "menuiserie", "vitre")
+        geo["objets"] = [o for o in geo["objets"] if o["cat"] in ("mur", "dalle")] + [
+            o for o in integrer_zones.par_defaut(data["solides"], data["options"]) if o["cat"] not in hors_murs]
+        for u in data["agencement"]:
+            if u.get("zone"):
+                o_, u_, n_ = u["o"], u["u"], u["n"]   # sur le plan : l'emprise du meuble, pas sa première planche
+                emprise = [[o_[0] + u_[0] * a + n_[0] * b, o_[1] + u_[1] * a + n_[1] * b] for a, b in ((0, 0), (u["lg"], 0), (u["lg"], u["prof"]), (0, u["prof"]))]
+                geo["agencement"].append(dict(u, boites=[{"poly": emprise, "z0": 0, "z1": u["h"]}] + u["boites"],
+                                              solides=[o for o in data["solides"] if o["cat"] == "agencement" and o.get("groupe") == u["cle"]]))
+        for m in geo["murs"]:
+            if m["nom"] in murs_corriges:   # même mur, à sa longueur corrigée (le long de son axe)
+                lg, d, _ = repere_mur(m)
+                fin = max((q[0] - m["p1"][0]) * d[0] + (q[1] - m["p1"][1]) * d[1] for q in murs_corriges[m["nom"]])
+                m["p2"] = (m["p1"][0] + d[0] * fin, m["p1"][1] + d[1] * fin)
     plan_2d(geo, table)
     if not VARIANTE:   # les fiches de détail ne changent pas d'une variante à l'autre
         import fiches
         fiches.generer(p)
     ifc(geo)
     if (ICI / "vue3d_modele.html").exists():
-        vue_3d(geo, table)
+        vue_3d(data)
     print("Surfaces :", ", ".join(f"{pc['nom']} {pc['aire']} m²" for pc in geo["pieces"]))
     for c in geo["controles"]:
         print("Contrôle :", c)

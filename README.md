@@ -161,6 +161,40 @@ réunit le tout.
   (mesure, coupe des murs, visite à pied, ajout de volumes), aménagements enregistrés à part pour chaque zone.
 - `modele/lib/` : les bibliothèques three.js incluses dans les pages autonomes.
 
+### Les zones reportées dans la maquette complète
+
+Les trois zones ont été travaillées à part, chacune dans sa session et sur sa branche (`claude/zone-kitchenette`,
+`claude/zone-lavabo`, `claude/zone-douche`), puis fusionnées ici. Ce que chacune a retenu est décrit dans
+`sorties/v2/zones/CLE/DECISIONS.md` (choix, cotes avec leur origine, points encore ouverts).
+
+La variante `v2` déclare ces zones (`zones` dans `modele/variantes/v2.yaml`) ; `generer.py` reporte alors leur contenu dans
+la maquette complète avec `modele/integrer_zones.py` :
+
+- dans l'emprise de chaque zone, les équipements de la maquette de départ sont remplacés par ceux de la zone (plaque, évier
+  et robinet neufs, capot du mini-four et table sur le mur du placard, rangement au-dessus du meuble haut ; douche sans
+  receveur avec sa porte pliante, sa robinetterie et ses tablettes ; applique, étagère, miroir et chauffage côté lavabo) ;
+- les murs restent ceux de la maquette, sauf la cloison entre douche et lavabo, que la zone lavabo porte de 40 à 55 cm
+  (constat du propriétaire, à mesurer) ;
+- les choix encore ouverts restent des options (solides marqués `option`) : robinetterie de la douche A ou B, tablettes sur le
+  pan coupé ou le muret bas, chauffage A ou B. La page en montre une par groupe et permet d'en changer (bloc « Kitchenette,
+  douche, lavabo ») ; Blender, le plan et l'IFC posent l'option par défaut (`--choix CLE` pour une autre dans Blender) ;
+- le capot du four (fermé ou en cuisson) et le rangement haut de la kitchenette sont des rangements de projet comme ceux de
+  l'entrée ; la table de cuisine rabattable du mobilier retenu (`bureau2`) est retirée, la table de la kitchenette la remplace ;
+- la comparaison des lavabos (options A et B) reste dans la page de la zone lavabo : la maquette garde la vasque actuelle.
+
+`sorties/v2/scene_base.json` est la maquette avant report : c'est d'elle que `zones.py` découpe les zones, pour qu'elles ne
+changent pas quand leurs choix reviennent dans `scene.json`. Ordre de génération :
+
+```bash
+python3 modele/generer.py --variante v2                 # maquette complète, zones reportées, scene_base.json
+python3 modele/zones.py --variante v2 douche lavabo     # pages des zones
+python3 modele/zone_kitchenette.py                      # la kitchenette a son propre script (il relance zones.py)
+```
+
+Une incohérence reste ouverte à la frontière de deux zones : la porte de douche a été dessinée sur une cloison de 40 cm
+(ouverture de 84,3 cm, non confirmée), la zone lavabo dit que cette cloison fait 55 cm. La maquette garde les deux tels
+quels ; il faut mesurer la cloison et l'ouverture de la douche avant toute commande.
+
 ## Modifier le modèle
 
 1. Changer une valeur dans `modele/parametres.yaml`.

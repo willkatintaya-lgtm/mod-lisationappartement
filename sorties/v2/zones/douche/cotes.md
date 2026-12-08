@@ -21,7 +21,9 @@ Unité : cm. Origine : **mesure** = relevé sur place ; **deduit** = calculé d'
 | salle_de_bain | mur_lavabo | 98 | mesure | Du muret jusqu'au mur de droite |
 | salle_de_bain | mur_droit | 153 | mesure | Le modèle donne 157 (80 + 7 + 70) : 4 cm d'écart non résolu |
 | salle_de_bain | radiateur_largeur | 50 | mesure |  |
-| salle_de_bain | radiateur_hauteur | 120 | proxy | Type sèche-serviettes |
+| salle_de_bain | radiateur_hauteur | 45 | proxy | Radiateur horizontal bas (vu sur la vidéo, non mesuré) : taille moyenne supposée |
+| salle_de_bain | radiateur_bas | 12 | proxy | Sol → bas du radiateur, supposé |
+| salle_de_bain | radiateur_epaisseur | 8 | proxy | Saillie depuis le mur, supposée |
 | salle_de_bain | meuble_profondeur | 55 | mesure | Approximatif |
 | salle_de_bain | meuble_dessous | 56 | mesure | Sol → dessous du plateau |
 | salle_de_bain | meuble_dessus | 79.5 | mesure | Sol → dessus du plateau |

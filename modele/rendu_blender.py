@@ -55,7 +55,7 @@ if OPTION and not _OPT:
 SUF = "_" + _OPT["suffixe"] if _OPT else ""
 # Zone à options (D["zone"]["options"], par exemple la robinetterie de la douche) : --choix CLE pose cette option-là, et les fichiers
 # écrits portent son suffixe ; sans --choix, c'est l'option par défaut, sans suffixe.
-_OPTS_ZONE = (D.get("zone") or {}).get("options")
+_OPTS_ZONE = (D.get("zone") or {}).get("options") or D.get("options")   # maquette complète : options des zones reportées
 # Plusieurs groupes d'options : --choix B,M (une clé par groupe à changer, séparées par des virgules) ; les autres groupes gardent leur défaut.
 _DEMANDE = sys.argv[sys.argv.index("--choix") + 1].split(",") if "--choix" in sys.argv else []
 CHOIX_ZONE = {next((c for c in _DEMANDE if any(x["cle"] == c for x in g["choix"])), g["defaut"]) for g in _OPTS_ZONE or []}
@@ -527,6 +527,8 @@ def construire():
             continue
         if o.get("option") and o["option"] not in CHOIX_ZONE:   # zone à options : seule l'option choisie est posée
             continue
+        if CUISSON and o.get("volet"):   # la porte de douche est animée par la page : lumière cuite porte ouverte
+            continue
         mat = materiau(o)
         if o["cat"] == "cuve":
             coque(o, mat)["cat"] = "mobilier"
@@ -587,6 +589,11 @@ def construire():
             c = o["forme"]["c"]
             for dx in (-14, 0, 14):
                 lampe("Réglette", (c[0] + dx, c[1] - 6, c[2]), 6, "#fff0d6", 0.05)
+        elif o["nom"].endswith("(diffuseur LED)"):   # applique LED de la salle de bain (zone lavabo reportée) : seule lumière de la pièce
+            xs, ys = [p[0] for p in o["poly"]], [p[1] for p in o["poly"]]
+            for f in (0.2, 0.5, 0.8):
+                ob = lampe("Applique LED", (min(xs) + f * (max(xs) - min(xs)), sum(ys) / len(ys), o["z0"] - 1.5), 7, "#fff6ea", 0.05)
+                ob.visible_camera = ob.visible_glossy = False
 
 
 def decor_zone():
@@ -632,6 +639,9 @@ VUES = {  # nom : (position de l'œil, point regardé), en cm
     "entree_depuis_porte": ((618, 62, 160), (380, 52, 118)),     # dos à la porte d'entrée, vers la pièce principale
     "entree_mur_sdb": ((505, 22, 160), (478, 120, 125)),         # dos au rangement du mur long, face à celui de la salle de bain
     "entree_mur_long": ((462, 85, 160), (452, 0, 120)),          # dos au rangement de la salle de bain, face à celui du mur long
+    "douche": ((528, 150, 160), (488, 262, 110)),                # la douche et sa porte pliante, depuis la salle de bain
+    "capot_four": ((185, 92, 150), (375, 126, 132)),             # le capot pliant du mini-four et la table, sur le mur du placard
+    "chauffage_sdb": ((585, 262, 150), (640, 127, 85)),          # le petit mur du chauffage, dos au lavabo
     "entree_cles": ((530, 30, 160), (628, 118, 125)),            # le petit rangement à clés, entre la salle de bain et la porte d'entrée
     "porte_piece_entree": ((505, 52, 160), (382, 41, 112)),      # porte de la pièce principale, vue de l'entrée
     "porte_piece_salon": ((245, 62, 160), (382, 41, 112)),       # la même, vue de la pièce principale

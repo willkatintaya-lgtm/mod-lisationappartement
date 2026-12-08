@@ -5,7 +5,27 @@
 #         python3 modele/rendu_blender.py --variante v2 [--cuisson | --export | vues]
 titre: "Maquette, entrée ouverte"
 sans_vantail: ["Porte pièce principale", "Porte SDB"]   # l'ouverture reste, le vantail est déposé
-mobilier_sans: ["rangement"]                            # meubles de la page « Lit-canapé hybride » retirés
+mobilier_sans: ["rangement", "bureau2"]                 # meubles de la page « Lit-canapé hybride » retirés (bureau2 : la table de cuisine rabattable, remplacée par la table de la kitchenette)
+zones:   # zones isolées travaillées à part (modele/zones.py) : leurs choix sont reportés dans la maquette (modele/integrer_zones.py).
+  # page : la page publiée de la zone ; ouvert : ce qui n'est pas encore tranché ou reste à mesurer. L'ordre compte : là où deux
+  # zones se touchent (la cloison entre la douche et le lavabo), c'est la dernière qui a le dernier mot.
+  kitchenette:
+    page: "https://claude.ai/artifact/9WTMkhGbLb7cBvsobHUwo1"
+    ouvert:
+      - "À mesurer : largeur réelle du petit mur du placard, hauteur au-dessus du meuble haut (48,5 dans la maquette, « 56 » dicté), position de la bouche d'aération"
+      - "Avant fabrication : 8,4 cm d'air de chaque côté du four au lieu de 12, trajet du cordon"
+  douche:
+    page: "https://claude.ai/artifact/Ho7CWtSGKeuKcrjbZY86sK"
+    ouvert:
+      - "Robinetterie : barre haute (A) ou colonne (B), pas encore choisi"
+      - "Tablettes : sur le pan coupé ou sur le muret bas, pas encore choisi"
+      - "À mesurer : ouverture de la douche coin à coin (84,3 dans la maquette, « 50 » dicté), position des arrivées d'eau"
+  lavabo:
+    page: "https://claude.ai/artifact/6HQk9SoFJ4sxP4NPGsoNYS"
+    ouvert:
+      - "Chauffage : sèche-serviettes (A) ou radiateur (B), pas encore choisi"
+      - "Lavabo : vasque posée neuve (A) ou vasque actuelle gardée (B), à comparer dans la page de la zone"
+      - "À mesurer : cloison entre douche et lavabo (55 constatés, 40 relevés), mur de droite (153 mesurés, 157 dans la maquette)"
 portes:   # à la place, au choix dans la page pour chaque ouverture : une porte battante, une porte pliante-pivotante, ou rien.
   # retenue : celle du plan, de la maquette IFC et de Blender. battante : charniere (debut ou fin, dans le sens du mur) et sens
   # (+1 : s'ouvre du côté du corps du mur, −1 : de l'autre), comme dans generer.py. pliante : la porte 1/3 – 2/3 du dossier
