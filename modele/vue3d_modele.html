@@ -1489,6 +1489,7 @@ function dessinerListe() {
 }
 function selectionner(id) { selection = id; if (id) selRetenu = null; dessinerMeubles(); }
 const PRO = !Z && (D.page || {}).interface === "pro";   // interface « logiciel » : voir plus bas
+const AIDE_VISITE = "Visite à pied : ZQSD ou flèches pour marcher, clic pour regarder à la souris (Échap pour la libérer). Vise un objet : ses actions s'affichent avec leurs touches. On traverse les meubles et les portes.";
 function selectionnerRetenu(k) { selRetenu = k; selection = null; dessinerMeubles(); }
 function poserRetenus(liste) { retenus = PIECES_ORDRE.filter(k => liste.includes(k)); if (!retenus.includes(selRetenu)) selRetenu = null; majMobilier(); sauver(); }
 $("r-supprimer").onclick = () => { if (selRetenu) poserRetenus(retenus.filter(k => k !== selRetenu)); };
@@ -2142,7 +2143,7 @@ function chargerVisite(dossier) {
       o.userData.nom = "Appartement";
     });
     jeu.scene = g.scene; jeu.scene.visible = false; scene.add(jeu.scene); jeu.etat = "pret"; montrerCuit();
-    if (interieur) $("selection").textContent = "Éclairage réaliste chargé. ZQSD ou flèches pour marcher, clic pour tourner la tête à la souris, E pour ouvrir une porte.";
+    if (interieur) $("selection").textContent = PRO ? AIDE_VISITE : "Éclairage réaliste chargé. ZQSD ou flèches pour marcher, clic pour tourner la tête à la souris, E pour ouvrir une porte.";
   }, undefined, () => { jeu.etat = "echec"; });
 }
 function regarderDepuis(x, y, versX, versY) { visite.x = x; visite.y = y; visite.cap = Math.atan2(versY - y, versX - x); visite.tete = 0; }
@@ -2165,6 +2166,7 @@ function vueInterieure() {
   const entree = D.pieces.find(p => p.nom === "Entrée");   // on arrive par l'entrée, face à la porte de la pièce principale
   if (Z) regarderDepuis(...Z.visite); else regarderDepuis(entree.label[0] + 45, entree.label[1] + 5, entree.label[0] - 200, entree.label[1] + 5);
   $("viseur").hidden = $("manette").hidden = false;
+  if (PRO) { $("selection").textContent = AIDE_VISITE; return; }
   $("selection").textContent = "Visite à pied : clique dans l'image pour tourner la tête à la souris. ZQSD ou flèches pour marcher, E pour ouvrir une porte" + (PLIANTES.length ? " (ou double-clic sur une porte pliante)" : "") + ", Échap pour libérer la souris.";
 }
 addEventListener("keydown", e => {
