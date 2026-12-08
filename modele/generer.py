@@ -134,7 +134,8 @@ def construire(p):
     mur("Mur long (radiateur)", (x_ent_bas1 + E, 0), (0, 0), E)
     mur("Mur long (kitchenette, SDB)", (0, W), (x_sdb + E, W), E)
     mur("Mur droit SDB", (x_sdb, W + E), (x_sdb, y_ent), E)
-    mur("Retour palier", (x_sdb + E, y_sdb), (x_ent_haut1, y_sdb), E)
+    # Le retour commence à la face côté entrée de la cloison : plus haut, il doublait la cloison et le mur droit (faces confondues)
+    mur("Retour palier", (x_sdb + E, y_ent), (x_ent_haut1, y_ent), E - C)
     mur("Mur porte d'entrée", (x_ent_haut1, y_ent), (x_ent_bas1, 0), E, [dict(
         type="porte", nom="Porte d'entrée", pos=max(0, lg_entree - en["porte_entree_largeur"]),
         larg=min(en["porte_entree_largeur"], lg_entree), allege=0, h=HP, charniere="fin", sens=-1)])
