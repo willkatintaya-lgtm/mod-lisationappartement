@@ -244,6 +244,26 @@ def page_fusionnee():
     assert p.count(cle) == 1
     p = p.replace(cle, ligne + cle)
     p = p.replace("<title>Mur de la kitchenette</title>", "<title>Kitchenette</title>")
+    # rendus Blender (rendu_blender.py --zone kitchenette, puis --option capot_cuisson), en JPEG pour la page
+    from PIL import Image
+    rendus = [("ensemble", "Vue d'ensemble · capot fermé"), ("ensemble_cuisson", "Vue d'ensemble · cuisson, table ouverte"),
+              ("mur_capot", "Le mur du four · fermé"), ("mur_capot_cuisson", "Le mur du four · cuisson"),
+              ("rangement_haut", "Rangement au-dessus du meuble haut, à droite de la bouche")]
+    rendus = [(n, t) for n, t in rendus if (DOSSIER / "rendus" / f"{n}.png").exists()]
+    if rendus:
+        (DOSSIER / "rendus_web").mkdir(exist_ok=True)
+        for n, _ in rendus:
+            Image.open(DOSSIER / "rendus" / f"{n}.png").convert("RGB").save(DOSSIER / "rendus_web" / f"{n}.jpg", quality=86)
+        cartes = "".join(f'<figure style="margin:0"><a href="rendus_web/{n}.jpg" target="_blank" rel="noopener"><img src="rendus_web/{n}.jpg" alt="{t}" '
+                         f'style="width:100%;height:auto;display:block;border-radius:6px;background:#111"></a><figcaption style="font-size:13px;margin-top:4px">{t}</figcaption></figure>'
+                         for n, t in rendus)
+        bloc = ('<section class="band" id="rendus" style="padding-top:0"><div class="wrap"><h3>Rendus Blender</h3>'
+                '<p style="margin:0 0 10px">Lumière et matières calculées dans Blender (Cycles), avec les cotes de la maquette. Le capot et la table y sont '
+                'en volumes simples ; le mécanisme détaillé est dans la vue 3D au-dessus. Plaque, évier et robinet : les anciens, à remplacer.</p>'
+                f'<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px">{cartes}</div></div></section>\n')
+        cle = '<section class="band" id="decisions"'
+        assert p.count(cle) == 1
+        p = p.replace(cle, bloc + cle).replace('<a href="#decisions">Décisions</a>', '<a href="#rendus">Rendus</a><a href="#decisions">Décisions</a>')
     (DOSSIER / FUSION).write_text(p)
 
 
@@ -300,6 +320,7 @@ def main():
                      capot("cuisson"), False, 86.9)
     for u in (ucf, ucc):
         u["o"], u["lg"], u["prof"] = [X_MUR, yy(CP["bx0"] + CP["bw"])], CP["bw"], CP["prof"]
+    ucc["defaut"], ucc["suffixe"] = False, "cuisson"        # Blender : rendu_blender.py --option capot_cuisson
     for u in (ub,):
         u["retenu"] = False
     for u, boites in ((ucf, bcf), (ucc, bcc), (ub, bb), (ua, ba), (uc1, bc1), (uc2, bc2)):
@@ -327,6 +348,9 @@ def main():
         f"Rangement du haut : {fr(round(RH_Y1 - Y_NICHE, 1))} × {fr(round(HAUT_Z1 - HAUT_Z0, 1))} cm de façade, 15 cm avant la bouche. "
         f"<span class=\"etroit\">À relever : hauteur au-dessus du meuble haut (48,5 dans le modèle, « 56 » dicté) et position de la bouche.</span>",
     ]
+    # vues Blender propres à ce qui est retenu (rendu_blender.py --zone kitchenette lit celles de scene.json)
+    Z["zone"]["vues"] = {"ensemble": ((175, 205, 160), (400, 165, 138)), "mur_capot": ((185, 92, 150), (375, 126, 132)),
+                         "rangement_haut": ((300, 205, 175), (432, 205, 232))}
     f.write_text(json.dumps(Z, ensure_ascii=False))
     (DOSSIER / "index.html").write_text(zones.page(Z, True))
     (DOSSIER / "page.html").write_text(zones.page(Z, False))
