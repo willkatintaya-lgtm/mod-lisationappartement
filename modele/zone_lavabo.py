@@ -270,10 +270,10 @@ def lara(x0, y_mur):
     yc0, yc1 = y_mur + 2.5, yf - ep               # caisson : de 2,5 cm du mur (support) à l'arrière de la façade
     s = [
         dict(_boite(nom + " (façade acier)", 0, 0, 0, 0, z0, z1, B), poly=_arrondi_avant(x0, x1, yc1, yf, 1.2)),
-        _boite(nom + " (caisson)", x0 + 0.8, yc0, x1 - 0.8, yc1, z0 + 0.8, z1 - 0.8, "#eeeeec"),
+        _boite(nom + " (caisson)", x0 + 0.8, yc0, x1 - 0.8, yc1, z0, z1, "#eeeeec"),
         _boite(nom + " (support mural, estimé)", x0 + 6, y_mur, x1 - 6, yc0, z0 + 8, z1 - 8, "#c9cbcb"),
-        _boite(nom + " (boîtier de commande, estimé)", x1 - 11, yc0 + 1, x1 - 0.8, yc1, z1 - 0.8, z1 - 0.2, "#e2e3e3"),
-        _boite(nom + " (écran, estimé)", x1 - 9, yc1 - 4, x1 - 4, yc1 - 1.5, z1 - 0.2, z1 - 0.15, "#4a6d80"),
+        _boite(nom + " (boîtier de commande, estimé)", x1 - 11, yc0 + 1, x1 - 0.8, yc1, z1, z1 + 0.5, "#e2e3e3"),
+        _boite(nom + " (écran, estimé)", x1 - 9, yc1 - 4, x1 - 4, yc1 - 1.5, z1 + 0.5, z1 + 0.55, "#4a6d80"),
         _boite(nom + " (voyant)", x0 + 3, yf, x0 + 3.6, yf + 0.05, z1 - 4, z1 - 3.4, "#6fb38a"),
     ]
     # Grilles : fentes sombres sur le dessus (sortie d'air) et le dessous (entrée), entre les bords de la façade
@@ -281,12 +281,12 @@ def lara(x0, y_mur):
     k = 0
     while xg0 + k * pas + 1.2 <= xg1:
         xa = xg0 + k * pas
-        s.append(_boite(nom + " (grille haute)", xa, yc0 + 1.5, xa + 1.2, yc1 - 0.5, z1 - 0.8, z1 - 0.75, G))
+        s.append(_boite(nom + " (grille haute)", xa, yc0 + 1.5, xa + 1.2, yc1 - 0.5, z1, z1 + 0.05, G))
         k += 1
     k = 0
     while x0 + 3 + k * pas + 1.2 <= x1 - 3:
         xa = x0 + 3 + k * pas
-        s.append(_boite(nom + " (grille basse)", xa, yc0 + 1.5, xa + 1.2, yc1 - 0.5, z0 + 0.75, z0 + 0.8, G))
+        s.append(_boite(nom + " (grille basse)", xa, yc0 + 1.5, xa + 1.2, yc1 - 0.5, z0 - 0.05, z0, G))
         k += 1
     return s
 
