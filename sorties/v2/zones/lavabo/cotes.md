@@ -25,11 +25,10 @@ Unité : cm. Origine : **mesure** = relevé sur place ; **deduit** = calculé d'
 | salle_de_bain | flobain_hauteur | 140 | projet | Catalogue Noirot 2026 (1400 mm) |
 | salle_de_bain | flobain_epaisseur | 8.6 | projet | Installé au mur avec ses pattes (catalogue) |
 | salle_de_bain | flobain_bas | 20 | proxy | Sol → bas du sèche-serviettes, supposé ; tubes et boîtier relevés sur la photo |
-| salle_de_bain | milla_largeur | 69.2 | projet | Option B, Thomson Milla 1000 W : fiche Bestherm / Leroy Merlin |
-| salle_de_bain | milla_hauteur | 48.5 | projet | Fiche |
-| salle_de_bain | milla_epaisseur | 12.5 | projet | Fiche (hors-tout) |
-| salle_de_bain | milla_bas | 25 | projet | Notice : au moins 250 mm du sol ; 250 mm sur les côtés, 300 mm sous une tablette |
-| salle_de_bain | milla_degagement_lateral | 16.4 | deduit | Sur le mur droit, entre le mur de l'entrée et le bord avant du plan (notice : 25) |
+| salle_de_bain | lara_largeur | 50 | projet | Option B, Bestherm Lara 1000 W : fiche Leroy Merlin « 50 x60 x12 cm » |
+| salle_de_bain | lara_hauteur | 60 | projet | Fiche Leroy Merlin |
+| salle_de_bain | lara_epaisseur | 12 | projet | Fiche Leroy Merlin |
+| salle_de_bain | lara_bas | 25 | proxy | Minimum de la notice Milla du même fabricant (250 mm), pas de notice Lara trouvée |
 | salle_de_bain | meuble_profondeur | 55 | mesure | Approximatif |
 | salle_de_bain | meuble_dessous | 56 | mesure | Sol → dessous du plateau |
 | salle_de_bain | meuble_dessus | 79.5 | mesure | Sol → dessus du plateau |
@@ -61,7 +60,7 @@ Unité : cm. Origine : **mesure** = relevé sur place ; **deduit** = calculé d'
 | Vasque → mur droit (repère 4 → façade) | 29 | 32 |
 | Épaisseur de la plaque du plan | 23.5 | 23 |
 | Cloison douche, côté lavabo (profondeur) | 55 | 40 |
-| Radiateur Milla : dégagement de chaque côté (notice : 25) | 16.4 | non mesuré |
+| Radiateur Lara : dégagement côté porte, porte fermée (notice Milla : 25) | 9.2 | non mesuré |
 
 ## Éléments de la zone
 

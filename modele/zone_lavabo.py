@@ -202,13 +202,14 @@ def injecter(html):
 #   Catalogue Noirot 2026 : 500 × 1400 mm, épaisseur 86 mm « installé au mur avec ses pattes », 15,1 kg, IP24, classe II.
 #   Tubes ronds horizontaux, boîtier de commande en façade, en bas à droite ; 2 patères clipsables.
 #   Répartition des 18 tubes (4 + 6 + 8), diamètres, montants et boîtier : relevés sur la photo du catalogue (estimés).
-# Option B : radiateur Thomson Milla 1000 W blanc (HR10-T17W, EAN 3760381652997), inertie sèche céramique.
-#   Bestherm / Leroy Merlin : 69,2 × 48,5 × 12,5 cm, 9,7 kg, IP24, classe II. Notice : au moins 250 mm du sol,
-#   250 mm de chaque côté, 300 mm sous un plafond ou une tablette. Façade plate à coins arrondis, fente basse.
+# Option B : radiateur Bestherm Lara 1000 W blanc, connecté, inertie sèche, façade acier (Leroy Merlin réf. 95511353).
+#   Fiche Leroy Merlin : « Dimension (LxHxP): 50 x60 x12 cm », 7,3 kg. Absent du site Bestherm : pas de notice trouvée.
+#   Dégagements repris de la notice Thomson/Bestherm Milla (même fabricant) : 250 mm du sol, 250 mm de chaque côté.
+#   Façade plate, fente basse et support : estimés.
 FLOBAIN = {"L": 50, "H": 140, "P": 8.6, "bas": 20, "collecteur": 4, "tube": 2.5, "boitier": (13, 8, 5.6)}
 FLOBAIN_TUBES = [127, 173, 218, 263, 395, 440, 485, 528, 572, 615, 745, 790, 832, 875, 918, 960, 1003, 1045]   # px, photo
 FLOBAIN_PX = (95, 1160)        # haut et bas du montant droit sur la photo
-MILLA = {"L": 69.2, "H": 48.5, "P": 12.5, "bas": 25, "corps": 9, "lateral": 25, "plafond": 30}
+LARA = {"L": 50, "H": 60, "P": 12, "bas": 25, "corps": 8.5, "lateral": 25}
 
 
 def _boite(nom, x0, y0, x1, y1, z0, z1, couleur, **plus):
@@ -245,16 +246,15 @@ def flobain(x0, y_mur):
     return s
 
 
-def milla(x_mur, y0):
-    """Radiateur contre le mur x = x_mur (mur droit), de y0 à y0 + 69,2 ; profondeur vers −x."""
-    M, B, nom = MILLA, "#f6f6f4", "Radiateur Milla 1000 W"
-    y1, z0, z1 = y0 + M["L"], M["bas"], M["bas"] + M["H"]
-    xf = x_mur - M["P"]
+def lara(x0, y_mur):
+    """Radiateur contre le mur y = y_mur (petit mur à droite de la porte), de x0 à x0 + 50 ; profondeur vers +y."""
+    M, B, nom = LARA, "#f6f6f4", "Radiateur Lara 1000 W"
+    x1, z0, z1 = x0 + M["L"], M["bas"], M["bas"] + M["H"]
+    yf = y_mur + M["P"]
     return [
-        _boite(nom + " (façade)", xf, y0, xf + M["corps"], y1, z0, z1, B),
-        _boite(nom + " (support mural, estimé)", xf + M["corps"], y0 + 8, x_mur, y1 - 8, z0 + 6, z1 - 6, "#c9cbcb"),
-        _boite(nom + " (fente basse, estimée)", xf - 0.1, y0 + 4, xf, y1 - 4, z0 + 2.5, z0 + 3.1, "#bfc1c1"),
-        _boite(nom + " (logo)", xf - 0.1, y0 + 4, xf, y0 + 9, z0 + 4, z0 + 4.8, "#a7a9a9"),
+        _boite(nom + " (façade acier)", x0, yf - M["corps"], x1, yf, z0, z1, B),
+        _boite(nom + " (support mural, estimé)", x0 + 6, y_mur, x1 - 6, yf - M["corps"], z0 + 8, z1 - 8, "#c9cbcb"),
+        _boite(nom + " (fente basse, estimée)", x0 + 4, yf, x1 - 4, yf + 0.1, z0 + 2.5, z0 + 3.1, "#bfc1c1"),
     ]
 
 
@@ -263,14 +263,8 @@ def chauffage(Z):
     ancien = next(o for o in sol if o["nom"] == "Radiateur SDB")
     x0, y_mur, x1, _ = _bornes(ancien)
     sol.remove(ancien)
-    droit = next(o for o in sol if o["nom"] == "Mur droit SDB")
-    x_mur = _bornes(droit)[0]
-    plan = next(o for o in sol if o["nom"].startswith("Plan du lavabo"))
-    y_plan = _bornes(plan)[1]
-    # Milla : 69,2 > les 59 cm du petit mur → mur droit, centré entre le mur de l'entrée et le bord avant du plan
-    y_m0 = y_mur + (y_plan - y_mur - MILLA["L"]) / 2
-    marge = round(y_m0 - y_mur, 1)
-    A, B = flobain(x0, y_mur), milla(x_mur, y_m0)
+    x_porte = min(_bornes(o)[0] for o in sol if o["nom"] == "Cloison SDB / entrée" and o["z0"] == 0 and _bornes(o)[0] > x0 - 20)
+    A, B = flobain(x0, y_mur), lara(x0, y_mur)
     for o in A:
         o["chauffage"] = "A"
     for o in B:
@@ -281,11 +275,11 @@ def chauffage(Z):
               "texte": f"50 × 140 cm, 8,6 cm du mur (catalogue Noirot), bas à {FLOBAIN['bas']:g} cm (supposé). "
                        f"Sur le petit mur, à la place de l'ancien radiateur : 9 cm jusqu'à la porte ouverte.",
               "prix": "prix non relevé (fiche Leroy Merlin illisible pour moi)"},
-        "B": {"titre": "Radiateur", "sous": "Thomson Milla 1000 W", "solides": B,
-              "texte": f"69,2 × 48,5 × 12,5 cm (fiche). Trop large pour le petit mur (59 cm) : posé sur le mur droit, "
-                       f"centré entre le mur de l'entrée et le plan, {str(marge).replace('.', ',')} cm de chaque côté au lieu des 25 de la notice ; "
-                       f"bas à {MILLA['bas']:g} cm (minimum de la notice). Il avance de 12,5 cm dans le passage.",
-              "prix": "≈ 170 € (Bestherm)"},
+        "B": {"titre": "Radiateur", "sous": "Bestherm Lara 1000 W", "solides": B,
+              "texte": f"50 × 60 × 12 cm (fiche Leroy Merlin), bas à {LARA['bas']:g} cm. Sur le petit mur, à la place de "
+                       f"l'ancien radiateur : contre le mur droit d'un côté, 9 cm jusqu'à la porte de l'autre "
+                       f"(la notice du même fabricant demande 25 cm de chaque côté).",
+              "prix": "prix non relevé (fiche Leroy Merlin illisible pour moi)"},
     }
     # L'ancien radiateur disparaît dans les deux options : on ne garde que sa largeur mesurée (50), pour mémoire.
     # (Ainsi la zone ne dépend pas de la version de ses cotes dans la maquette complète.)
@@ -298,14 +292,13 @@ def chauffage(Z):
         ("flobain_hauteur", 140, "projet", "Catalogue Noirot 2026 (1400 mm)"),
         ("flobain_epaisseur", 8.6, "projet", "Installé au mur avec ses pattes (catalogue)"),
         ("flobain_bas", FLOBAIN["bas"], "proxy", "Sol → bas du sèche-serviettes, supposé ; tubes et boîtier relevés sur la photo"),
-        ("milla_largeur", 69.2, "projet", "Option B, Thomson Milla 1000 W : fiche Bestherm / Leroy Merlin"),
-        ("milla_hauteur", 48.5, "projet", "Fiche"),
-        ("milla_epaisseur", 12.5, "projet", "Fiche (hors-tout)"),
-        ("milla_bas", MILLA["bas"], "projet", "Notice : au moins 250 mm du sol ; 250 mm sur les côtés, 300 mm sous une tablette"),
-        ("milla_degagement_lateral", marge, "deduit", "Sur le mur droit, entre le mur de l'entrée et le bord avant du plan (notice : 25)"),
+        ("lara_largeur", 50, "projet", "Option B, Bestherm Lara 1000 W : fiche Leroy Merlin « 50 x60 x12 cm »"),
+        ("lara_hauteur", 60, "projet", "Fiche Leroy Merlin"),
+        ("lara_epaisseur", 12, "projet", "Fiche Leroy Merlin"),
+        ("lara_bas", LARA["bas"], "proxy", "Minimum de la notice Milla du même fabricant (250 mm), pas de notice Lara trouvée"),
     ]):
         P.insert(i + 1 + k, {"section": "salle_de_bain", "nom": nom, "valeur": val, "origine": origine, "note": note})
     for c in Z["controles"]:
         if c["quoi"].startswith("Espace libre entre la porte"):
             c["quoi"] += " (option A, porte fermée)"
-    Z["controles"].append({"quoi": "Radiateur Milla : dégagement de chaque côté (notice : 25)", "modele": marge, "mesure": None})
+    Z["controles"].append({"quoi": "Radiateur Lara : dégagement côté porte, porte fermée (notice Milla : 25)", "modele": round(x0 - x_porte, 1), "mesure": None})
