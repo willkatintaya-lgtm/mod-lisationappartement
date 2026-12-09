@@ -236,11 +236,12 @@ ajout de meubles).
   (flèches ou souris), chaque ligne ouvre son texte. La liste vient de `page.informations` dans la variante
   (`[{titre, texte}]`) ; tant qu'elle n'y est pas, des lignes « X » sans texte. Au doigt, le petit bouton pause à droite
   de la barre remplace `Échap`.
-- **Outils de la vue 3D**, réunis en bas à droite de la vue (`#outils3d`) : « Coupe des murs » (un bouton qui déplie sa jauge), « Mesurer »
-  (trait épais, distance écrite près du trait), « Informations »,
+- **Outils de la vue**, réunis en bas à droite (`#outils3d`). En vue 3D : « Coupe des murs » (un bouton qui déplie sa jauge), « Informations »,
   « Étiquettes ». « Informations » pose un point rouge sur chaque objet qui a une fiche (`ciblesInfo`, `majPointsInfo`) ; le
   point grossit sous le pointeur, un clic ouvre la fiche. « Étiquettes » affiche ou non l'étiquette au survol (le double-clic
-  ouvre toujours « Manipuler »). En vue 2D : seulement « Mesurer », aucune étiquette. En visite à pied : aucun de ces outils,
+  ouvre toujours « Manipuler »). Les points s'estompent puis disparaissent quand on regarde d'en haut (ils se confondraient), et s'écartent s'ils se
+  touchent. En vue 2D : seulement « Mesurer » (premier point posé au clic, trait rouge épais qui suit le pointeur, distance
+  écrite au-dessus du trait une fois le second point posé), aucune étiquette. En visite à pied : aucun de ces outils,
   et « Plus d'informations » (`I`) reste sur l'étiquette de l'objet visé.
 - **Table basse** : « Hauteur » et « Rallonges » ouvrent chacun leur panneau. **En visite à pied**, le bureau et le meuble
   télé ne se déplacent pas (on les déplace en vue 3D) et la coupe des murs n'est pas affichée.

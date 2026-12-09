@@ -2867,7 +2867,8 @@ $("etiquettes").onchange = e => { gNoms.visible = e.target.checked && !gCotes.vi
 // =================================================================== souris et doigts
 const rayon = new THREE.Raycaster(), planSol = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
 let geste = null;
-const mesure = { actif: false, points: [], trait: null, texte: etiquette(0.9) };
+const mesure = { actif: false, points: [], trait: null, texte: etiquette(0.62) };
+if (mesure.texte.center) mesure.texte.center.set(0.5, -0.9);   // le chiffre se pose au-dessus du trait, sans le couvrir
 function viser(e) {
   const r = toile.getBoundingClientRect();
   rayon.setFromCamera(new THREE.Vector2((e.clientX - r.left) / r.width * 2 - 1, -(e.clientY - r.top) / r.height * 2 + 1), camera);
@@ -2882,19 +2883,21 @@ function aimanter(p) {  // un point de mesure s'accroche aux angles des murs et 
 function dessinerMesure() {
   if (mesure.trait) { scene.remove(mesure.trait); mesure.trait.traverse(o => { if (o.geometry) o.geometry.dispose(); }); mesure.trait = null; }
   scene.remove(mesure.texte);
-  if (mesure.points.length < 2) return;
-  const [a, b] = mesure.points;
+  if (!mesure.points.length) return;
+  const a = mesure.points[0], fige = mesure.points.length >= 2, b = fige ? mesure.points[1] : mesure.vif || a;   // un seul point posé : le trait suit le pointeur
   {   // un trait épais (un cylindre de 4 cm, visible de loin) et ses deux bouts
     const A = V(a[0], a[1], 3), B = V(b[0], b[1], 3), d = B.clone().sub(A), l = d.length(), mat = new THREE.MeshBasicMaterial({ color: new THREE.Color("#d42a1e").convertSRGBToLinear(), depthTest: false, toneMapped: false });   // rouge franc, lisible sur le parquet
     mesure.trait = new THREE.Group();
     if (l > 1e-4) { const c = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, l, 10), mat); c.position.copy(A).addScaledVector(d, 0.5); c.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.clone().normalize()); c.renderOrder = 9; mesure.trait.add(c); }
     for (const P of [A, B]) { const s = new THREE.Mesh(new THREE.SphereGeometry(0.04, 12, 8), mat); s.position.copy(P); s.renderOrder = 9; mesure.trait.add(s); }
   }
+  scene.add(mesure.trait);
+  if (!fige) return;   // la distance n'est donnée qu'une fois le second point posé
   mesure.texte.ecrire(fr(Math.hypot(b[0] - a[0], b[1] - a[1])), "", "#1d2329"); mesure.texte.position.copy(V((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, 14));
-  scene.add(mesure.trait, mesure.texte);
+  scene.add(mesure.texte);
 }
 $("mesurer").onclick = () => {
-  mesure.actif = !mesure.actif; $("mesurer").setAttribute("aria-pressed", String(mesure.actif)); mesure.points = []; dessinerMesure();
+  mesure.actif = !mesure.actif; $("mesurer").setAttribute("aria-pressed", String(mesure.actif)); mesure.points = []; mesure.vif = null; dessinerMesure();
   $("selection").textContent = mesure.actif ? "Mesure : clique deux points au sol. Le point s'accroche aux angles." : "Clique sur un élément pour l'identifier, ou attrape un meuble pour le déplacer.";
 };
 toile.addEventListener("pointerdown", e => {
@@ -2925,6 +2928,10 @@ toile.addEventListener("pointerdown", e => {
   geste = { type: "glisser", id: m.id, dx: m.x - p[0], dy: m.y - p[1], x: e.clientX, y: e.clientY, action: dejaSel ? touche.object.userData.action : null };
   controle.enabled = false; toile.setPointerCapture(e.pointerId);
 }, { capture: true });
+toile.addEventListener("pointermove", e => {   // mesure en cours : le trait se tend du premier point jusqu'au pointeur
+  if (interieur || !mesure.actif || mesure.points.length !== 1) return;
+  viser(e); const p = pointSol(); if (p) { mesure.vif = aimanter(p); dessinerMesure(); }
+});
 toile.addEventListener("pointermove", e => {
   if (interieur) {
     const g = visite.glisse; if (!g || visite.verrou) return;
@@ -3002,7 +3009,8 @@ toile.addEventListener("pointerup", e => {
   if (mesure.actif) {
     const p = pointSol(); if (!p) return;
     if (mesure.points.length >= 2) mesure.points = [];
-    mesure.points.push(aimanter(p)); dessinerMesure();
+    mesure.points.push(aimanter(p)); mesure.vif = null; dessinerMesure();
+    if (mesure.points.length === 1) $("selection").textContent = "Premier point posé : clique le second.";
     if (mesure.points.length === 2) $("selection").textContent = `Distance : ${fr(Math.hypot(mesure.points[1][0] - mesure.points[0][0], mesure.points[1][1] - mesure.points[0][1]))} cm.`;
     return;
   }
@@ -3313,9 +3321,21 @@ function majPointsInfo(t) {
     });
     INFO3D.points = L;
   }
-  const r = toile.getBoundingClientRect(), h = INFO3D.el.getBoundingClientRect();
+  // Vue d'en haut, les points de deux objets superposés se confondent : ils s'estompent quand la vue se redresse (24° de la
+  // verticale) et disparaissent sous 16°. Ailleurs, deux points qui se touchent encore sont écartés l'un de l'autre.
+  const angle = controle.getPolarAngle() * 180 / Math.PI, vu = Math.max(0, Math.min(1, (angle - 16) / 8));
+  INFO3D.el.style.opacity = vu; INFO3D.el.style.visibility = vu > 0 ? "visible" : "hidden";
+  if (!vu) return;
+  const r = toile.getBoundingClientRect(), h = INFO3D.el.getBoundingClientRect(), P = [];
   for (const x of INFO3D.points) { const v = x.p.clone().project(camera); x.b.hidden = v.z > 1 || v.z < -1;
-    x.b.style.left = (r.left - h.left + (v.x + 1) / 2 * r.width) + "px"; x.b.style.top = (r.top - h.top + (1 - v.y) / 2 * r.height) + "px"; }
+    if (!x.b.hidden) P.push({ b: x.b, x: r.left - h.left + (v.x + 1) / 2 * r.width, y: r.top - h.top + (1 - v.y) / 2 * r.height }); }
+  const ECART = 16;
+  for (let tour = 0; tour < 4; tour++) for (let i = 0; i < P.length; i++) for (let j = i + 1; j < P.length; j++) {
+    let dx = P[j].x - P[i].x, dy = P[j].y - P[i].y, d = Math.hypot(dx, dy); if (d >= ECART) continue;
+    if (d < 0.01) { dx = 1; dy = 0; d = 1; }
+    const k = (ECART - d) / 2 / d; P[i].x -= dx * k; P[i].y -= dy * k; P[j].x += dx * k; P[j].y += dy * k;
+  }
+  for (const q of P) { q.b.style.left = q.x + "px"; q.b.style.top = q.y + "px"; }
 }
 function ouvrirCtx(c, x, y) { fermerManip(); if (!interieur && !etiquettesActives()) { cacherEtiquette(); return; } etiquetteDe(c, "epingle", x, y); }   // clic ou toucher : l'étiquette reste, ses lignes se cliquent
 function fermerCtx() { fermerManip(); cacherEtiquette(); }
@@ -3333,7 +3353,7 @@ if (PRO) {
   // messages : seulement la mesure en cours et les verrous des mécanismes, quelques secondes ; plus de commentaire des mouvements
   const msg = Object.assign(document.createElement("div"), { id: "pro-msg", hidden: true }); document.querySelector(".vue").append(msg);
   let fin = 0; const dire = (t, duree) => { msg.textContent = t; msg.hidden = !t; clearTimeout(fin); if (t && duree) fin = setTimeout(() => { msg.hidden = true; }, duree); };
-  new MutationObserver(() => { if (mesure.actif) dire(mesure.points.length >= 2 ? "" : "Cliquer deux points sur le sol"); }).observe($("selection"), { childList: true, characterData: true, subtree: true });   // la distance s'écrit près du trait, pas ici
+  new MutationObserver(() => { if (mesure.actif) dire(mesure.points.length >= 2 ? "" : mesure.points.length === 1 ? "Cliquer le second point" : "Cliquer deux points sur le sol"); }).observe($("selection"), { childList: true, characterData: true, subtree: true });   // la distance s'écrit près du trait, pas ici
   new MutationObserver(() => { const t = $("mob-etat").textContent; if (/^Verrou/.test(t)) dire(t, 4000); }).observe($("mob-etat"), { childList: true, characterData: true, subtree: true });
   $("mesurer").addEventListener("click", () => setTimeout(() => dire(mesure.actif ? "Cliquer deux points sur le sol" : ""), 0));
   // survol : l'étiquette suit le pointeur (hors visite, hors mesure, hors glisser)
@@ -3358,12 +3378,12 @@ if (PRO) {
   for (const n of [...jauge.childNodes]) if (n.nodeType === 3) n.remove();
   $("coupe").setAttribute("aria-label", "Hauteur de coupe des murs"); bq.setAttribute("aria-expanded", "false"); jauge.hidden = true;
   bq.onclick = () => { const o = bq.getAttribute("aria-expanded") !== "true"; bq.setAttribute("aria-expanded", String(o)); bq.setAttribute("aria-pressed", String(o)); jauge.hidden = !o; };
-  outils.append(jauge, bq, $("mesurer"), bi, be); document.querySelector(".vue").append(outils); majOutils();
+  outils.append(jauge, bq, $("mesurer"), bi, be); document.querySelector(".vue").append(outils); majOutils(); $("mesurer").hidden = true;   // vue 3D au départ
   const visiteUi = () => { const v = vueCourante(); fermerPause(); outils.hidden = v === "visite";
     for (const e of [bq, bi, be]) e.hidden = v !== "3d";
+    $("mesurer").hidden = v !== "2d"; if (v !== "2d" && mesure.actif) $("mesurer").click();   // la mesure se fait en vue 2D
     jauge.hidden = v !== "3d" || bq.getAttribute("aria-expanded") !== "true";
     if (v !== "3d" && OUT.info) { OUT.info = false; majOutils(); }
-    if (v === "visite" && mesure.actif) $("mesurer").click();
     if (v !== "visite") fermerManip(); cacherEtiquette(); };
   for (const id of ["vue-3d", "vue-dessus", "vue-interieure"]) $(id).addEventListener("click", () => setTimeout(visiteUi, 0));
 }
