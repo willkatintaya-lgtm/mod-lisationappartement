@@ -266,6 +266,17 @@ table de la kitchenette est en bois foncé. `poignees: barres` pose des barres v
 `entree_long_niche: 0` remplace la niche du rangement du mur long par une porte (la niche du rangement à clés reste).
 Les rendus Blender et l'éclairage calculé de la visite n'ont pas été refaits depuis : ils montrent encore les anciennes couleurs.
 
+### Fiches d'information (`modele/variantes/v2_informations.yaml`)
+
+Une fiche par objet : son titre, son texte (repris du document « Objets » du propriétaire ; trois fiches qui n'y étaient pas
+— rangement mural, chauffage de la salle de bain, rangements de la kitchenette — ont été rédigées d'après le projet et sont
+à relire), et ce qui la rattache à la maquette : `cibles` (objets manipulables), `noms` (expression sur le nom des volumes
+fixes, limitée à une `zone`), `agencement` (rangements du projet), `sols` (pièces). `generer.py` retrouve les volumes et
+passe le tout à la page (`page.informations`). La page les montre de trois façons : « Plus d'informations » (`I`) sur
+l'objet visé en visite à pied, un point rouge par objet en vue 3D (bouton « Informations »), et la liste du menu pause.
+Un objet sans fiche (le meuble télé, par exemple) ne propose pas d'information. Pour changer un texte : modifier le fichier,
+puis `python3 modele/generer.py --variante v2`.
+
 ### Rendu réaliste (`page.rendu: realiste`)
 
 Trois couches, aucune ne demande de calcul lourd au navigateur et aucune ne touche à l'interactivité :

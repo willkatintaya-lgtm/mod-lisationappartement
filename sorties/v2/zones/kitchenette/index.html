@@ -7020,7 +7020,7 @@ function montrerOcclusion() {
     for (const grp of OCC.def.par_jeu) { const t = texOcc(jeu, grp); if (!t.pret) continue;
       for (const o of OCC.groupes[grp] || []) if (o.material.aoMap && o.material.aoMap !== t) { o.material.aoMap = t; o.material.needsUpdate = true; } }
   }
-  for (const m of gFixe.children) m.visible = !actif || VIFS.has(m);
+  for (const m of gFixe.children) { const vif = VIFS.has(m); m.visible = !actif || vif; m.userData.masqueCuit = actif && !vif; }   // cachée par la géométrie cuite, mais toujours là pour être visée
   gFixe.visible = true; gAg.visible = !agCuit; gPlafond.visible = interieur && !actif; if (MECA) MECA.g.visible = true;
   majCoupeMob();
   gMob.visible = $("mob-affiche").checked && !ANIM; gAnim.visible = !!ANIM && $("mob-affiche").checked;
@@ -7342,32 +7342,43 @@ toile.addEventListener("dblclick", e => {   // double-clic sur une porte pliante
 // et « Plus d'informations » (I). Manipuler ouvre un panneau d'actions explicites, chacune avec sa touche (1 à 9). Une porte s'ouvre
 // ou se ferme directement ; le chauffage, encore à choisir, se change directement. La fenêtre d'information bloque la maquette.
 const estDans = (o, g) => { for (let a = o; a; a = a.parent) if (a === g) return true; return false; };
+// Fiches d'information (page.informations) : un texte par objet, rattaché aux objets manipulables (cibles), aux volumes fixes
+// (par leur nom), aux rangements du projet et aux sols.
+const FICHES = (D.page && D.page.informations) || [], FICHE_NOM = new Map(), FICHE_AG = new Map(), FICHE_CIBLE = new Map();
+for (const f of FICHES) { for (const n of f.noms || []) FICHE_NOM.set(n, f); for (const k of f.agencement || []) FICHE_AG.set(k, f); for (const k of f.cibles || []) FICHE_CIBLE.set(k, f); }
 function cibleSous(dmax) {   // l'objet sous le rayon courant, classé par nature ; dmax en mètres
-  // Les groupes cachés quand la lumière calculée est affichée (fixe, rangements, mobilier, meuble du four) comptent quand même :
-  // ils ont la même géométrie. Seule la visibilité des pièces à l'intérieur d'un groupe est regardée.
+  // Les groupes cachés (rangements remplacés par la géométrie cuite) comptent quand même : ils ont la même géométrie. Une pièce
+  // cachée par l'occlusion cuite compte aussi (masqueCuit) ; une pièce cachée pour une autre raison ne compte pas.
   const racines = [gPortes, gPortesObj, gFrigo, gFixe, gAg, gMeubles].concat(PZ ? [PZ.g] : [], MECA ? [MECA.g] : [], ANIM ? [gAnim] : []);
-  const vuDans = o => { for (let a = o; a && !racines.includes(a); a = a.parent) if (!a.visible) return false; return true; };
+  const vuDans = o => { for (let a = o; a && !racines.includes(a); a = a.parent) if (!a.visible && !a.userData.masqueCuit) return false; return true; };
+  const F = k => FICHE_CIBLE.get(k) || null, fiche = (base, f) => f ? { ...base, type: "fiche", cle: "fiche:" + f.cle, fiche: f } : { ...base, type: "info", cle: "" };
   for (const h of rayon.intersectObjects(racines, true)) {
     const o = h.object;
     if (!o.isMesh || !vuDans(o)) continue;   // les arêtes dessinées en traits ne comptent pas
     if (dmax && h.distance > dmax) return null;
     const u = o.userData, base = { distance: h.distance, nom: u.nom || "" };
-    if (u.porte) return { ...base, type: "porte", porte: u.porte, cle: "porte:" + u.porte.o.nom };
-    if (u.frigo) return { ...base, type: "frigo", cle: "frigo" };
-    if (PZ && estDans(o, PZ.g)) return { ...base, type: "douche", cle: "douche" };
-    if (MECA && estDans(o, MECA.g)) return u.role === "table" ? { ...base, type: "tablek", cle: "tablek" } : u.role === "four" ? { ...base, type: "four", cle: "four" } : { ...base, type: "info", cle: "" };
+    if (u.porte) return { ...base, type: "porte", porte: u.porte, cle: "porte:" + u.porte.o.nom, fiche: u.porte.objet ? F("porte") : null };
+    if (u.frigo) return { ...base, type: "frigo", cle: "frigo", fiche: F("frigo") };
+    if (PZ && estDans(o, PZ.g)) return { ...base, type: "douche", cle: "douche", fiche: F("douche") };
+    if (MECA && estDans(o, MECA.g)) return u.role === "table" ? { ...base, type: "tablek", cle: "tablek", fiche: F("tablek") } : u.role === "four" ? { ...base, type: "four", cle: "four", fiche: F("four") } : fiche(base, u.role === "panneau" ? F("panneau") : null);
     if (u.groupeAnim === "mur") return { ...base, type: "info", cle: "" };   // le rail au mur : on ne l'attrape pas, il ne propose rien
-    if (u.groupeAnim) { const t = u.groupeAnim === "table" ? "table" : u.groupeAnim.startsWith("bureau") ? "bureau" : "armoire"; return { ...base, type: t, cle: t }; }
-    if (u.agencement) { const a = AG.find(x => x.cle === u.agencement); return a && a.glisse ? { ...base, type: "glisse", u: a, cle: "ag:" + a.cle } : { ...base, type: "info", cle: "" }; }
-    if (u.option) { const g = GRZ.findIndex(x => x.choix.some(c => c.cle === u.option)); if (g >= 0) return { ...base, type: "option", groupe: g, cle: "option:" + g }; }
+    if (u.groupeAnim) { const t = u.groupeAnim === "table" ? "table" : u.groupeAnim.startsWith("bureau") ? "bureau" : "armoire";
+      return { ...base, type: t, cle: t, fiche: t === "armoire" ? F(u.groupeAnim === "canape" ? "armoire:canape" : "armoire:lit") : F(t) }; }   // le lit et le canapé ont chacun leur fiche
+    if (u.agencement) { const a = AG.find(x => x.cle === u.agencement); return a && a.glisse ? { ...base, type: "glisse", u: a, cle: "ag:" + a.cle, fiche: F("glisse") } : fiche(base, FICHE_AG.get(u.agencement)); }
+    if (u.option) { const g = GRZ.findIndex(x => x.choix.some(c => c.cle === u.option)); if (g >= 0) return { ...base, type: "option", groupe: g, cle: "option:" + g, fiche: F("option") }; }
     if (u.id) return { ...base, type: "meuble", id: u.id, cle: "meuble:" + u.id };
-    return { ...base, type: "info", cle: "" };
+    return fiche(base, FICHE_NOM.get(u.nom));
   }
   return null;
 }
 // La fiche d'un objet : { titre, direct: { t, f } (porte, chauffage : l'action se fait tout de suite), actions: [{ t, actif, f, sous }], info }
 function ficheDe(c) {
   if (!c) return null;
+  if (c.type === "fiche") return c.fiche && c.fiche.viser !== false ? { titre: c.fiche.titre, info: true } : null;   // volume fixe : seulement sa fiche
+  const F = ficheBase(c); if (F) F.info = !!c.fiche;
+  return F;
+}
+function ficheBase(c) {
   const clic = id => () => $(id).click();
   if (c.type === "config") return { titre: "Configuration", actions: CONFIGS.map(k => ({ t: k.nom, actif: configEnPlace(k), f: () => { appliquerConfig(k); setTimeout(fermerManip, 0); } })) };
   if (c.type === "porte") { const p = c.porte; return { titre: p.o.nom, direct: { t: p.cible ? "Fermer" : "Ouvrir", f: () => basculerPorte(p) } }; }
@@ -7413,7 +7424,7 @@ function etiquetteDe(c, mode, x, y) {   // mode : "survol" | "epingle" | "viseur
   const F = ficheDe(c);
   if (!UI.etiq) { UI.etiq = Object.assign(document.createElement("div"), { id: "etiq" }); document.querySelector(".vue").append(UI.etiq); }
   const el = UI.etiq;
-  if (!F || fige()) { el.hidden = true; UI.cible = F ? c : null; if (!F) UI.epingle = false; return; }
+  if (!F || fige() || !F.direct && !(F.actions && F.actions.length) && !(F.info && interieur)) { el.hidden = true; UI.cible = F ? c : null; if (!F) UI.epingle = false; return; }
   const cle = c.cle + "|" + mode + "|" + (F.direct ? F.direct.t : "");
   if (el.dataset.cle !== cle) {
     el.dataset.cle = cle; el.innerHTML = ""; el.className = mode;
@@ -7455,17 +7466,17 @@ function ouvrirManip(c, x, y, sous, sel) {
 // --- la fenêtre d'information : elle bloque la maquette jusqu'à sa croix
 function fermerInfo() { if (UI.info) { UI.info.remove(); UI.info = null; majGel(); } }
 function ouvrirInfo(c) {
-  const F = ficheDe(c); if (!F) return;
+  const f = c && c.fiche; if (!f) return;
   retirerManip(); cacherEtiquette(); if (UI.info) UI.info.remove();
   const voile = Object.assign(document.createElement("div"), { id: "info-voile" }), carte = Object.assign(document.createElement("div"), { id: "info" });
-  carte.setAttribute("role", "dialog"); carte.setAttribute("aria-modal", "true"); carte.setAttribute("aria-label", "Informations : " + F.titre);
-  const h = document.createElement("h4"); h.append(Object.assign(document.createElement("span"), { textContent: F.titre }), croix(fermerInfo));
-  carte.append(h, Object.assign(document.createElement("div"), { className: "info-corps", textContent: "" }));
+  carte.setAttribute("role", "dialog"); carte.setAttribute("aria-modal", "true"); carte.setAttribute("aria-label", "Informations : " + f.titre);
+  const h = document.createElement("h4"); h.append(Object.assign(document.createElement("span"), { textContent: f.titre }), croix(fermerInfo));
+  carte.append(h, Object.assign(document.createElement("div"), { className: "info-corps", textContent: f.texte || "" }));
   voile.append(carte); document.querySelector(".vue").append(voile); UI.info = voile; majGel();
 }
 // --- la pause (Échap) : un menu de jeu. « Reprendre », « Informations » (une liste qui défile, puis le texte de la ligne choisie).
 // La liste et les textes viendront de D.page.informations ([{ titre, texte }]) ; en attendant, des lignes « X » sans texte.
-const INFOS_PAUSE = (D.page && D.page.informations) || Array.from({ length: 14 }, () => ({ titre: "X", texte: "" }));
+const INFOS_PAUSE = FICHES.length ? FICHES : Array.from({ length: 14 }, () => ({ titre: "X", texte: "" }));
 function fermerPause() { if (UI.pause) { UI.pause.el.remove(); UI.pause = null; majGel(); } }
 function ouvrirPause(parVerrou) {
   if (UI.pause) return;
@@ -7584,16 +7595,28 @@ try { OUT.etiq = localStorage.getItem("pro-etiquettes") !== "non"; } catch (e) {
 const vueCourante = () => interieur ? "visite" : camera === ortho ? "2d" : "3d";
 function etiquettesActives() { return vueCourante() === "3d" && OUT.etiq && !OUT.info; }   // en vue 2D, rien ne s'affiche sur les objets
 const INFO3D = { el: null, points: [], t: -1e9 };
-function ciblesInfo() {   // les objets qui ont une fiche, avec les pièces qui les dessinent
-  const L = [], ajoute = (c, objets) => { const F = ficheDe(c); if (F && F.info && objets.length) L.push({ c, titre: F.titre, objets }); };
-  if (ANIM && gAnim.visible) { const g = { armoire: [], table: [], bureau: [] };
-    gAnim.traverse(o => { const n = o.userData.groupeAnim; if (o.isMesh && n && visibleDansScene(o)) g[n === "table" ? "table" : n.startsWith("bureau") ? "bureau" : "armoire"].push(o); });
-    for (const k in g) ajoute({ type: k, cle: k }, g[k]); }
-  for (const u of AG) if (u.glisse && montre(u)) ajoute({ type: "glisse", u, cle: "ag:" + u.cle }, gAg.children.filter(m => m.userData.agencement === u.cle));
-  if (MECA && MECA.pret && MECA.g.visible) { const g = { four: [], table: [] }; MECA.g.traverse(o => { if (o.isMesh && g[o.userData.role] && visibleDansScene(o)) g[o.userData.role].push(o); });
-    ajoute({ type: "four", cle: "four" }, g.four); ajoute({ type: "tablek", cle: "tablek" }, g.table); }
-  if (OBJ.frigo && OBJ.frigo.pret) { const o = []; gFrigo.traverse(m => { if (m.isMesh) o.push(m); }); ajoute({ type: "frigo", cle: "frigo" }, o); }
-  GRZ.forEach((gr, i) => { const o = []; gFixe.traverse(m => { if (m.isMesh && m.userData.option && gr.choix.some(c => c.cle === m.userData.option)) o.push(m); }); ajoute({ type: "option", groupe: i, cle: "option:" + i }, o); });
+function ciblesInfo() {   // un point par fiche et par objet qui la porte (les deux portes, chaque rangement, chaque pièce pour le sol)
+  const L = [], mailles = g => { const o = []; g.traverse(m => { if (m.isMesh) o.push(m); }); return o; };
+  const pousse = (f, i, objets) => { if (objets.length) L.push({ c: { type: "fiche", cle: "fiche:" + f.cle + ":" + i, fiche: f }, titre: f.titre, objets }); };
+  const anim = {}, meca = {};
+  if (ANIM && gAnim.visible) gAnim.traverse(o => { const n = o.userData.groupeAnim; if (!o.isMesh || !n || n === "mur" || !visibleDansScene(o)) return;
+    const k = n === "table" ? "table" : n.startsWith("bureau") ? "bureau" : n === "canape" ? "armoire:canape" : "armoire:lit"; (anim[k] = anim[k] || []).push(o); });
+  if (MECA && MECA.pret) MECA.g.traverse(o => { const k = { table: "tablek", four: "four", panneau: "panneau" }[o.userData.role]; if (o.isMesh && k && visibleDansScene(o)) (meca[k] = meca[k] || []).push(o); });
+  for (const f of FICHES) {
+    let i = 0;
+    for (const k of f.cibles || []) {
+      if (anim[k]) pousse(f, i++, anim[k]); else if (meca[k]) pousse(f, i++, meca[k]);
+      else if (k === "frigo" && OBJ.frigo && OBJ.frigo.pret) pousse(f, i++, mailles(gFrigo));
+      else if (k === "douche" && PZ) pousse(f, i++, mailles(PZ.g));
+      else if (k === "porte") { for (const q of PORTES) if (q.objet && q.objet.visible) pousse(f, i++, mailles(q.objet)); }
+      else if (k === "option") GRZ.forEach(gr => pousse(f, i++, gFixe.children.filter(m => m.isMesh && m.userData.option && gr.choix.some(c => c.cle === m.userData.option))));
+    }
+    if (!i && (f.noms || []).length) {
+      for (const sol of f.sols || []) pousse(f, i++, gFixe.children.filter(m => m.isMesh && m.userData.nom === sol && !m.userData.option));
+      pousse(f, i++, gFixe.children.filter(m => m.isMesh && !m.userData.option && FICHE_NOM.get(m.userData.nom) === f && !(f.sols || []).includes(m.userData.nom)));
+    }
+    for (const a of f.agencement || []) pousse(f, i++, gAg.children.filter(m => m.userData.agencement === a));
+  }
   return L;
 }
 function majPointsInfo(t) {

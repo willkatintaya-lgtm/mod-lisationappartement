@@ -1097,6 +1097,14 @@ def vue_3d(data):
                 d["hauteur"] = round(min(dessus + [v["z1"]]), 1)
     if data.get("page") and data["page"].get("rendu") == "realiste" and (SORTIES / "occlusion" / "jeux.json").exists():
         data["page"]["occlusion"] = dict(json.loads((SORTIES / "occlusion" / "jeux.json").read_text()), dossier="occlusion")   # modele/rendu_blender.py --occlusion
+    fiches = ICI / "variantes" / f"{VARIANTE}_informations.yaml"
+    if VARIANTE and data.get("page") and fiches.exists():   # fiches d'information : leurs volumes fixes sont retrouvés par leur nom
+        data["page"]["informations"] = []
+        for f in yaml.safe_load(fiches.read_text()):
+            noms = {o["nom"] for o in data["solides"] if f.get("noms") and re.search(f["noms"], o["nom"]) and not o.get("option") and ("zone" not in f or (o.get("zone") or "") == f["zone"])}
+            noms |= {o["nom"] for o in data["solides"] if o["cat"] == "sol" and o["nom"] in (f.get("sols") or [])}
+            data["page"]["informations"].append({"cle": f["cle"], "titre": f["titre"], "texte": f["texte"], "cibles": f.get("cibles") or [], "noms": sorted(noms),
+                                                 "agencement": f.get("agencement") or [], "sols": f.get("sols") or [], "viser": f.get("viser", True)})
     modele = modele.replace("/*__MOTEUR__*/", moteur)
     (SORTIES / "vue3d.html").write_text(modele.replace("/*__DONNEES__*/null", json.dumps(data, ensure_ascii=False)))
 
