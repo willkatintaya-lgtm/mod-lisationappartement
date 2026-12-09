@@ -163,9 +163,9 @@
   #manip button[aria-pressed="true"]::after { content: ""; margin-left: auto; width: 7px; height: 7px; border-radius: 50%; background: currentColor; flex: 0 0 auto; }   /* l'état en place */
   #manip kbd { margin-right: 9px; }
   #info-voile { position: absolute; inset: 0; z-index: 60; background: rgba(10, 12, 14, .55); display: flex; align-items: center; justify-content: center; animation: voile .18s ease; }
-  #info { width: min(360px, 86%); height: min(560px, 86%); background: #1a1f24; color: #e7ebee; border: 1px solid #36404a; border-radius: 8px; box-shadow: 0 24px 60px rgba(0, 0, 0, .5); padding: 16px; display: flex; flex-direction: column; gap: 12px; animation: panneau .28s cubic-bezier(.2, .8, .2, 1); }
+  #info { width: min(360px, 86%); max-height: min(560px, 86%); background: #1a1f24; color: #e7ebee; border: 1px solid #36404a; border-radius: 8px; box-shadow: 0 24px 60px rgba(0, 0, 0, .5); padding: 16px; display: flex; flex-direction: column; gap: 12px; animation: panneau .28s cubic-bezier(.2, .8, .2, 1); }
   #info h4, #pause h4 { margin: 0; font-size: 16px; font-weight: 600; padding-bottom: 10px; border-bottom: 1px solid #2c343b; display: flex; justify-content: space-between; align-items: center; gap: 12px; color: #ffffff; }
-  .info-corps { flex: 1 1 auto; overflow-y: auto; font-size: 14px; line-height: 1.5; color: #cfd6dc; white-space: pre-wrap; }
+  .info-corps { flex: 0 1 auto; min-height: 0; overflow-y: auto; font-size: 14px; line-height: 1.5; color: #cfd6dc; white-space: pre-wrap; }
   /* la petite croix encadrée de toutes les fenêtres */
   #manip .croix, #info .croix, #pause .croix, .barre .croix { flex: 0 0 auto; width: 22px; height: 22px; padding: 0; display: inline-flex; align-items: center; justify-content: center; background: transparent; color: #e7ebee; border: 1px solid #56626e; border-radius: 4px; cursor: pointer; }
   #manip .croix:hover, #info .croix:hover, #pause .croix:hover, .barre .croix:hover { background: rgba(255, 255, 255, .16); }
@@ -186,7 +186,7 @@
   /* menu pause (Échap) : comme un jeu, aux couleurs de la barre d'outils */
   #pause { position: absolute; inset: 0; z-index: 70; background: rgba(10, 12, 14, .74); display: flex; align-items: center; justify-content: center; animation: voile .18s ease; }
   #pause .pause-carte { width: min(340px, 88%); max-height: 86%; background: #1a1f24; color: #e7ebee; border: 1px solid #36404a; border-radius: 8px; box-shadow: 0 24px 60px rgba(0, 0, 0, .55); padding: 18px; display: flex; flex-direction: column; gap: 10px; animation: panneau .22s cubic-bezier(.2, .8, .2, 1); }
-  #pause .pause-carte.haut { height: min(560px, 86%); }
+  #pause .pause-carte.haut { max-height: min(560px, 86%); }   /* à la taille du texte ; la liste, plus longue, défile */
   #pause .pause-titre { font: 600 13px var(--mono); letter-spacing: .32em; text-transform: uppercase; text-align: center; color: #aab4bd; padding: 2px 0 8px; }
   #pause .pause-liste { display: flex; flex-direction: column; gap: 8px; overflow-y: auto; min-height: 0; padding: 2px; scrollbar-color: #56626e transparent; }
   #pause .pause-liste button { flex: 0 0 auto; background: #242b32; color: #e7ebee; border: 1px solid #36404a; border-radius: 4px; padding: 12px 14px; font: 500 14px var(--sans); text-align: center; cursor: pointer; }
@@ -7423,14 +7423,15 @@ function cibleSous(dmax) {   // l'objet sous le rayon courant, classé par natur
     if (u.agencement) { const a = AG.find(x => x.cle === u.agencement); return a && a.glisse ? { ...base, type: "glisse", u: a, cle: "ag:" + a.cle, fiche: F("glisse") } : fiche(base, FICHE_AG.get(u.agencement)); }
     if (u.option) { const g = GRZ.findIndex(x => x.choix.some(c => c.cle === u.option)); if (g >= 0) return { ...base, type: "option", groupe: g, cle: "option:" + g, fiche: F("option") }; }
     if (u.id) return { ...base, type: "meuble", id: u.id, cle: "meuble:" + u.id };
-    return fiche(base, FICHE_NOM.get(u.nom));
+    const fs = FICHE_NOM.get(u.nom);
+    return fiche(base, fs && fs.viser === false && !(interieur && h.distance < 2.3) ? null : fs);   // un sol : seulement quand on le regarde de près, à ses pieds
   }
   return null;
 }
 // La fiche d'un objet : { titre, direct: { t, f } (porte, chauffage : l'action se fait tout de suite), actions: [{ t, actif, f, sous }], info }
 function ficheDe(c) {
   if (!c) return null;
-  if (c.type === "fiche") return c.fiche && c.fiche.viser !== false ? { titre: c.fiche.titre, info: true } : null;   // volume fixe : seulement sa fiche
+  if (c.type === "fiche") return c.fiche ? { titre: c.fiche.titre, info: true } : null;   // volume fixe : seulement sa fiche
   const F = ficheBase(c); if (F) F.info = !!c.fiche;
   return F;
 }
@@ -7441,7 +7442,7 @@ function ficheBase(c) {
   if (c.type === "frigo") return { titre: OBJ.frigo.nom, info: true, direct: { t: FRIGO.cible ? "Fermer" : "Ouvrir", f: () => { FRIGO.cible = FRIGO.cible ? 0 : 1; } } };
   if (c.type === "douche") return { titre: "Porte de douche", direct: { t: PZ.cible ? "Fermer" : "Ouvrir", f: () => PZ.bouton.click() } };
   if (c.type === "option") { const g = GRZ[c.groupe], i = c.groupe, cles = g.choix.map(x => x.cle), suivant = cles[(cles.indexOf(OPTZ[i]) + 1) % cles.length];
-    return { titre: g.titre, info: true, direct: { t: "Changer", f: () => { const b = (BOUTONS_OPT[i] || []).find(([k]) => k === suivant); if (b) b[1].click(); } } }; }
+    return { titre: (c.fiche && c.fiche.titre) || g.titre, info: true, direct: { t: "Changer", f: () => { const b = (BOUTONS_OPT[i] || []).find(([k]) => k === suivant); if (b) b[1].click(); } } }; }
   if (c.type === "four" && MECA) return { titre: "Meuble du four", info: true, actions: [{ t: MECA.cible.capot ? "Refermer le capot" : "Ouvrir le capot", f: clic("meca-capot") }] };
   if (c.type === "tablek" && MECA) return { titre: "Table de la kitchenette", info: true, actions: [{ t: MECA.cible.table ? "Replier la table" : "Ouvrir la table", f: clic("meca-table") }] };
   if (c.type === "armoire" && ANIM) return { titre: "Armoire-lit et canapé", info: true, actions: [
@@ -7450,7 +7451,7 @@ function ficheBase(c) {
   if (c.type === "bureau" && ANIM) { const pas = d => () => { ANIM.decBureau = Math.max(DEC_BUREAU[0], Math.min(DEC_BUREAU[1], ANIM.decBureau + d)); ANIM.sale = true; setTimeout(finAnim, 60); };
     return { titre: "Bureau rabattable", info: true, actions: [{ t: ANIM.bureauCible ? "Refermer l'abattant" : "Ouvrir l'abattant", f: clic("mob-ouvert") }].concat(interieur ? [] : [{ t: "5 cm à gauche", f: pas(5) }, { t: "5 cm à droite", f: pas(-5) }]) }; }   // on le déplace en vue 3D, pas en visite
   if (c.type === "table" && ANIM) { const regler = o => () => { Object.assign(TABLE, o); ANIM.sale = true; };
-    return { titre: "Table basse", info: true, actions: [
+    return { titre: "Table modulable", info: true, actions: [
       { t: "Hauteur", sous: { titre: "Hauteur", actions: [{ t: "Basse", actif: TABLE.H === 36, f: regler({ H: 36 }) }, { t: "Moyenne", actif: TABLE.H === 56, f: regler({ H: 56 }) }, { t: "Haute", actif: TABLE.H === 75, f: regler({ H: 75 }) }] } },
       { t: "Rallonges", sous: { titre: "Rallonges", actions: [{ t: "Fermée", actif: TABLE.len === 95, f: regler({ len: 95 }) }, { t: "1 rallonge", actif: TABLE.len === 145, f: regler({ len: 145 }) }, { t: "2 rallonges", actif: TABLE.len === 195, f: regler({ len: 195 }) }] } }]
       .concat(interieur ? [] : [{ t: "Tourner de 90°", f: () => regler({ yaw: (TABLE.yaw + 90) % 360 })() }]) }; }
