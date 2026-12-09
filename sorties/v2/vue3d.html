@@ -2794,10 +2794,10 @@ function chargerOcclusion() {
       if (!m) { o.material = Mat({ color: a.color, transparent: true, opacity: 0.32, roughness: 0.06, depthWrite: false }); return; }   // vitrages
       const grp = m[1]; (OCC.groupes[grp] = OCC.groupes[grp] || []).push(o);
       if (a.name === "dessus des murs") { o.material = matChape; return; }
-      const metal = a.metalness > 0.5;   // miroir, robinetterie : un peu de poli
+      const metal = a.metalness > 0.5;   // miroir, robinetterie : un peu de poli ; métal clair en gris bleuté, les poignées sombres gardent leur teinte
       // Les couleurs de la page sont données telles quelles à la bibliothèque ; celles qui reviennent de Blender sont converties
       // pour retrouver exactement la même teinte (un meuble cuit a la couleur de son voisin dessiné par la page).
-      o.material = new THREE.MeshStandardMaterial({ color: metal && a.color.g > 0.6 ? new THREE.Color("#cdd6da") : a.map ? a.color : a.color.clone().convertLinearToSRGB(),   // métal clair (miroir, inox) : gris bleuté ; les poignées sombres gardent leur teinte map: a.map, metalness: metal ? 0.2 : 0, roughness: metal ? 0.3 : grp === "murs" || grp === "plafond" ? 0.94 : grp === "sols" ? 0.5 : 0.68,
+      o.material = new THREE.MeshStandardMaterial({ color: metal && a.color.g > 0.6 ? new THREE.Color("#cdd6da") : a.map ? a.color : a.color.clone().convertLinearToSRGB(), map: a.map, metalness: metal ? 0.2 : 0, roughness: metal ? 0.3 : grp === "murs" || grp === "plafond" ? 0.94 : grp === "sols" ? 0.5 : 0.68,
         aoMap: texOcc("vide", grp), aoMapIntensity: { murs: 0.9, sols: 0.9, plafond: 0.8, agencement: 0.7, equipements: 0.7 }[grp] });   // meubles : occlusion un peu adoucie
       if (grp === "sols" && a.map && OCC.relief) { o.material.bumpMap = OCC.relief; o.material.bumpScale = RELIEF_SOL; }
       o.castShadow = grp !== "plafond"; o.receiveShadow = true;
