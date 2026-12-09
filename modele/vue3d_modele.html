@@ -2933,7 +2933,12 @@ function ciblesInfo() {   // un point par fiche et par objet qui la porte (les d
     }
     if (!i && (f.noms || []).length) {
       for (const sol of f.sols || []) pousse(f, i++, gFixe.children.filter(m => m.isMesh && m.userData.nom === sol && !m.userData.option));
-      pousse(f, i++, gFixe.children.filter(m => m.isMesh && !m.userData.option && FICHE_NOM.get(m.userData.nom) === f && !(f.sols || []).includes(m.userData.nom)));
+      // volumes fixes : séparés en paquets quand ils sont loin l'un au-dessus de l'autre (placards du haut et du bas), un point par paquet
+      const fixes = gFixe.children.filter(m => m.isMesh && !m.userData.option && FICHE_NOM.get(m.userData.nom) === f && !(f.sols || []).includes(m.userData.nom))
+        .map(m => { const bx = new THREE.Box3().setFromObject(m); return { m, bas: bx.min.y, haut: bx.max.y }; }).sort((u, v) => u.bas - v.bas);
+      let paquet = [], sommet = -Infinity;
+      for (const e of fixes) { if (paquet.length && e.bas - sommet > 0.3) { pousse(f, i++, paquet); paquet = []; sommet = -Infinity; } paquet.push(e.m); sommet = Math.max(sommet, e.haut); }
+      pousse(f, i++, paquet);
     }
     for (const a of f.agencement || []) pousse(f, i++, gAg.children.filter(m => m.userData.agencement === a));
   }

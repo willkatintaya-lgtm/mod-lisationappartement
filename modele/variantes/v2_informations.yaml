@@ -1,6 +1,6 @@
 # Fiches d'information de la page de v2 : une par objet, affichée par « Plus d'informations » (visite à pied), par les points rouges
 # (vue 3D, bouton « Informations ») et dans la liste du menu pause. Le texte est repris tel quel du document « Objets » du propriétaire
-# (quelques coquilles sans ambiguïté corrigées) ; trois fiches qui n'y étaient pas ont été rédigées d'après le projet (voir « source »).
+# (quelques coquilles sans ambiguïté corrigées) ; cinq fiches qui n'y étaient pas ont été rédigées avec lui ensuite (voir « source »).
 # Rattachement à la maquette — cibles : objets manipulables (types de la page) ; noms : expression sur le nom des volumes fixes,
 # limitée à une zone ; agencement : rangements du projet ; sols : pièces. viser: false = pas d'étiquette en visant (les sols).
 - cle: douche
@@ -10,12 +10,12 @@
   noms: ^Porte de douche
   zone: douche
   texte: |-
-    La douche se trouve entre deux petits murets, qui ne sont pas face à face. Pour fermer cet espace, la porte doit donc être posée en biais, et elle arrive un peu de travers contre chacun des deux murets où elle s’accroche. Le choix envisagé est une porte pliante à deux volets, qui se replie à l’intérieur de la douche. Une fois repliée, elle laisse presque toute l’entrée libre, et ne gêne pas les WC ou le lavabo. Elle a aussi l’avantage de ne s’accrocher qu’aux murets, sans rien visser dans le sol.
+    L'entrée de la douche se trouve entre deux murets qui ne sont pas face à face : l'un est plus en avant que l'autre. La porte doit donc être posée en biais et arrive de travers contre chacun d'eux. Pour rattraper cet angle, la solution envisagée est de fixer sur chaque muret une petite pièce taillée en biais, qui fait le lien entre le mur et la porte.
 
-    L'entrée de la douche n'est pas une ouverture droite comme une porte de placard. Elle se trouve entre deux petits murs, ou murets, qui ne sont pas face à face : l'un est plus en avant que l'autre. Pour fermer cet espace, la porte doit donc être posée en biais, et elle arrive un peu de travers contre chacun des deux murets où elle s'accroche. Pour corriger l’ouverture de travers, la solution envisagée est de fixer une petite pièce taillée en biais sur chaque muret pour faire le lien entre le mur et la porte.
+    Le choix envisagé est une porte pliante à deux volets qui se replie vers l'intérieur. Repliée, elle libère presque toute l'entrée sans gêner les WC ni le lavabo. Elle ne s'accroche qu'aux murets, sans rien visser dans le sol.
 
-    Comme le sol est en pente, l'espace sous la porte n'est pas tout à fait le même d'un bout à l'autre. Pour éviter que l'eau ne s'échappe par là, la solution envisagée est une bande souple clipsée sous chaque volet, qui frotte le sol et renvoie l'eau vers l'intérieur. Si, malgré cela, un peu d'eau finit par sortir, on pourra ajouter côté pièce un petit rebord souple collé au sol, juste devant la porte.
-  source: document « Objets » du propriétaire (9 décembre 2026)
+    Le sol étant en pente, l'espace sous la porte varie d'un bout à l'autre. Pour retenir l'eau, on envisage une bande souple clipsée sous chaque volet, qui frotte le sol et renvoie l'eau vers l'intérieur. Si un peu d'eau s'échappe malgré tout, on pourra coller au sol, côté pièce, un petit rebord souple devant la porte.
+  source: texte arrêté par le propriétaire le 9 décembre 2026
 - cle: sol-douche
   titre: Le sol de la douche
   noms: ^Douche \(
@@ -143,26 +143,36 @@
   - entree_long
   - entree_sdb
   - entree_cles
-  source: rédigée par Claude d'après le projet — à relire par le propriétaire
+  source: texte arrêté par le propriétaire le 9 décembre 2026 (première rédaction de Claude)
   texte: |-
-    L’entrée est étroite et sert surtout de passage, si bien que les rangements y sont plaqués contre les murs et montent presque jusqu’au plafond pour ne rien perdre en hauteur. Le choix envisagé est de trois meubles sur mesure. Le premier longe le mur long, en face de la salle de bain ; il est peu profond pour laisser le passage, et s’arrête avant la porte d’entrée afin qu’elle puisse s’ouvrir en grand. Le deuxième s’adosse au mur de la salle de bain, plus profond, à fleur de la façade du placard existant, ce qui donne une ligne continue. Le troisième, tout petit, se glisse entre la porte de la salle de bain et la porte d’entrée ; il garde une niche ouverte pour poser les clés en arrivant. Tous reposent sur un socle en retrait, ont des portes à poignée verticale et la même teinte de bois clair que le reste du mobilier.
-
-    Dans la pièce principale, le grand rangement mural prévu au départ a été abandonné au profit d’un simple meuble bas sous la télévision, pour dégager le mur.
+    Le choix envisagé est trois meubles. Le premier longe le mur long, en face de la salle de bain. Il est peu profond pour laisser le passage, et s’arrête avant la porte d’entrée pour qu’elle puisse s’ouvrir correctement. Le deuxième s’adosse au mur de la salle de bain, et est un peu plus profond. Le troisième, le moins profond des trois, se glisse entre la porte de la salle de bain et la porte d’entrée pour les petits objets (clés, etc.).
 - cle: chauffage-sdb
-  titre: Chauffage de la salle de bain
+  titre: Sèche-serviette / Radiateur
   cibles:
   - option
-  source: rédigée par Claude d'après le projet — à relire par le propriétaire
+  source: texte arrêté par le propriétaire le 9 décembre 2026 (première rédaction de Claude)
   texte: |-
-    Dans la salle de bain, l’ancien radiateur se trouve sur le petit mur, juste à côté de la porte, et le nouvel appareil prendra sa place pour réutiliser l’arrivée électrique. Le choix n’est pas encore arrêté entre deux solutions. La première est un sèche-serviettes, haut et étroit, qui chauffe la pièce tout en séchant le linge de toilette ; il prend peu de place en largeur mais occupe le mur sur une bonne hauteur. La seconde est un radiateur à inertie, du même modèle que celui envisagé pour la pièce principale, plus bas et plus puissant, qui garde la chaleur plus longtemps mais ne sèche pas les serviettes, pour lesquelles il faudrait alors une simple barre ou des patères.
-
-    Dans les deux cas l’emplacement est serré, car la porte ouverte arrive à quelques centimètres de l’appareil, alors que la notice du radiateur demande davantage d’espace libre sur les côtés. C’est un point à vérifier avec l’installateur avant de trancher. Dans la maquette, on peut passer de l’un à l’autre pour comparer.
+    Le choix envisagé est un sèche-serviette, suffisamment puissant pour chauffer la salle de bain. En théorie, un radiateur à inertie peut aussi être installé, du même modèle que celui envisagé pour la pièce principale.
 - cle: rangements-kitchenette
-  titre: Rangements de la kitchenette
+  titre: Rangements kitchenette
   noms: ^(Étagère haute|Meuble haut|Meuble sous évier|Poignée barre \(meuble)
   zone: kitchenette
   agencement:
   - rangement_haut
-  source: rédigée par Claude d'après le projet, corrigée par le propriétaire (9 décembre 2026)
+  source: texte arrêté par le propriétaire le 9 décembre 2026 (première rédaction de Claude)
   texte: |-
-    Le choix envisagé est de refaire toutes les façades dans le même bois clair que le reste du mobilier, avec des poignées en barre verticale, pour que la cuisine se fonde dans la pièce. Le plan de travail, usé et daté, serait lui aussi remplacé par un plan neuf, plus solide et plus agréable à l’œil. Sous l’évier, le meuble reste un rangement classique à porte. Il est aussi envisagé d’ajouter un rangement supplémentaire du côté droit. Le côté gauche reste libre du fait de la bouche d’aération.
+    Le choix envisagé est de refaire toutes les façades dans le même bois clair que le reste du mobilier proposé, pour que la cuisine se fonde dans la pièce. Le plan de travail serait lui aussi remplacé par un plan neuf, plus solide et plus agréable à l'œil. Sous l'évier, le meuble reste un rangement classique à porte. Il est aussi envisagé d'ajouter un rangement supplémentaire du côté droit. Le côté gauche reste libre du fait de la bouche d'aération.
+- cle: plaque
+  titre: Plaque de cuisson
+  noms: ^(Vitrocéramique|Plaque)
+  zone: kitchenette
+  source: texte arrêté par le propriétaire le 9 décembre 2026 (première rédaction de Claude)
+  texte: |-
+    L'ancienne plaque peut être remplacée par un modèle plus récent. Le choix envisagé est une petite plaque à deux foyers, en verre noir, commandée par des touches tactiles.
+- cle: evier
+  titre: Évier
+  noms: ^(Évier Stylo|Bonde évier|Siphon évier|Robinet Minta)
+  zone: kitchenette
+  source: texte arrêté par le propriétaire le 9 décembre 2026 (première rédaction de Claude)
+  texte: |-
+    L'évier actuel peut rester en place, mais pourrait aussi être remplacé par un modèle plus moderne. Le choix envisagé est un évier à une seule cuve encastré dans le plan de travail, avec un robinet mitigeur à bec haut, plus pratique pour remplir une casserole.
