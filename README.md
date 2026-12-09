@@ -266,6 +266,32 @@ table de la kitchenette est en bois foncé. `poignees: barres` pose des barres v
 `entree_long_niche: 0` remplace la niche du rangement du mur long par une porte (la niche du rangement à clés reste).
 Les rendus Blender et l'éclairage calculé de la visite n'ont pas été refaits depuis : ils montrent encore les anciennes couleurs.
 
+### Rendu réaliste (`page.rendu: realiste`)
+
+Trois couches, aucune ne demande de calcul lourd au navigateur et aucune ne touche à l'interactivité :
+
+1. **Dans la page** : matières physiques (`Mat()`), ambiance d'intérieur fournie avec la bibliothèque (`RoomEnvironment`,
+   calculée une fois au chargement), soleil et ciel réglés pour garder les couleurs choisies (pas de courbe « filmique » :
+   essayée, elle les délave), ombres recalculées seulement quand quelque chose a pu bouger (`ombres()`), léger
+   assombrissement des coins de l'image en visite à pied (un simple calque).
+2. **Relief du sol** : `modele/sols.py` écrit `sols/sols_relief.jpg` (le fil du bois et les joints, tirés de l'image du
+   sol) ; la page s'en sert pour accrocher la lumière sur le parquet et le carrelage.
+3. **Occlusion cuite par Blender** : `python3 modele/rendu_blender.py --variante v2 --option entree_long_court --occlusion`
+   (environ 10 minutes) écrit `sorties/v2/occlusion/` : `scene.json` (murs, sols, équipements et rangements fixes, avec
+   leurs coordonnées de cuisson) et `ao_<jeu>_<groupe>.jpg`. La page affiche cette géométrie à la place de la sienne quand
+   les murs sont entiers (`montrerOcclusion`) : coins, dessous et arrière des meubles assombris. L'occlusion ne dépend que
+   des formes — un changement de couleur ne la périme pas — et n'agit que sur la lumière d'ambiance ; le soleil, ses ombres
+   et tout ce qui bouge restent calculés par la page.
+   - **Un jeu par configuration** (Salon, Salle à manger, Chambre) pour les murs et les sols, plus un jeu « vide » sans les
+     meubles mobiles, affiché dès qu'un meuble quitte sa place. L'encombrement des meubles mobiles est relevé dans la page
+     elle-même : `node modele/occulteurs.js` → `modele/occulteurs_v2.json` (à refaire si une configuration change).
+   - Ce que la page dessine ou anime elle-même n'est pas cuit : options encore ouvertes (chauffage), portes, meuble du four,
+     objets 3D fournis (lampes, réfrigérateur).
+   - Quand la coupe des murs descend, la page redessine les murs elle-même, sans occlusion.
+   - À refaire quand une **forme** change (un mur, un rangement, une configuration) ; pas pour une couleur.
+
+L'ancien éclairage complet cuit (`--cuisson`, dossier `visite_court/`) n'est plus chargé par cette page.
+
 ### Objets 3D fournis (`objets/`)
 
 Deux modèles reçus du propriétaire, posés par la page de `v2` à la place des volumes du modèle (clé `objets` de la variante) :

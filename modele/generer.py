@@ -1095,6 +1095,8 @@ def vue_3d(data):
                           and bb(x)[0] < n[2] - 1 and bb(x)[2] > n[0] + 1 and bb(x)[1] < n[3] - 1 and bb(x)[3] > n[1] + 1 and not re.search(o.get("remplace") or "^$", x["nom"])]
                 d["niche"] = [round(t, 1) for t in n] + [v["z0"], v["z1"]]
                 d["hauteur"] = round(min(dessus + [v["z1"]]), 1)
+    if data.get("page") and data["page"].get("rendu") == "realiste" and (SORTIES / "occlusion" / "jeux.json").exists():
+        data["page"]["occlusion"] = dict(json.loads((SORTIES / "occlusion" / "jeux.json").read_text()), dossier="occlusion")   # modele/rendu_blender.py --occlusion
     modele = modele.replace("/*__MOTEUR__*/", moteur)
     (SORTIES / "vue3d.html").write_text(modele.replace("/*__DONNEES__*/null", json.dumps(data, ensure_ascii=False)))
 
@@ -1155,7 +1157,7 @@ def main():
         fini = sols.generer(data, SORTIES / "sols")
         for o in data["solides"]:
             if o["cat"] == "sol" and o["nom"] != "Placard":
-                o["tex"] = {"image": fini["image"], "lx": fini["lx"], "ly": fini["ly"]}
+                o["tex"] = {"image": fini["image"], "relief": fini.get("relief"), "lx": fini["lx"], "ly": fini["ly"]}
         data["sols"] = fini
     plan_2d(geo, table)
     if not VARIANTE:   # les fiches de détail ne changent pas d'une variante à l'autre

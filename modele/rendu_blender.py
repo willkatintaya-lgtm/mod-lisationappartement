@@ -44,6 +44,7 @@ H = D["H"]
 ESSAI = "--essai" in sys.argv
 EXPORT_SEUL = "--export" in sys.argv   # ne refait que les fichiers 3D (.blend et .glb), sans calculer d'image
 CUISSON = "--cuisson" in sys.argv       # calcule l'éclairage une fois pour toutes, pour la visite à pied de la page
+OCCLUSION = "--occlusion" in sys.argv   # calcule l'occlusion (coins, dessous et arrière des meubles assombris), un jeu par configuration du mobilier
 OPTION = sys.argv[sys.argv.index("--option") + 1] if "--option" in sys.argv else None
 PORTES_OUVERTES = "--portes-ouvertes" in sys.argv   # portes au choix ouvertes, pour les images (les fichiers 3D gardent les portes fermées)
 PORTES = sys.argv[sys.argv.index("--portes") + 1] if "--portes" in sys.argv else None   # battante, pliante ou sans : remplace le type retenu, pour les images
@@ -62,6 +63,26 @@ CHOIX_ZONE = {next((c for c in _DEMANDE if any(x["cle"] == c for x in g["choix"]
 if _DEMANDE:
     SUF = "_" + "_".join(_DEMANDE)
 NOM_3D = ZONE or "appartement"   # nom des fichiers .blend et .glb
+# Occlusion : ce que la page dessine ou anime elle-même n'est pas cuit — options encore ouvertes, portes, meubles à mécanisme,
+# volumes remplacés par un objet 3D (lampes, réfrigérateur). Le volume du réfrigérateur reste comme écran.
+_MECA = {u["cle"] for u in _UNITES if u.get("mecanisme")}
+_OBJETS = {}
+if OCCLUSION and VARIANTE:
+    import re
+    import yaml
+    _OBJETS = yaml.safe_load((Path(__file__).parent / "variantes" / f"{VARIANTE}.yaml").read_text()).get("objets") or {}
+
+
+def hors_occlusion(o):
+    """None : cuit comme le reste ; "sans" : pas construit ; "ecran" : construit seulement pour faire de l'ombre."""
+    for ob in _OBJETS.values():
+        if ob.get("remplace") and re.search(ob["remplace"], o["nom"]):
+            return "ecran" if ob.get("niche") and re.search(ob["niche"], o["nom"]) else "sans"
+    if o.get("option") or o.get("volet") or o["cat"] == "porte" or (o["cat"] == "agencement" and o.get("groupe") in _MECA):
+        return "sans"
+    return None
+
+
 # rangements construits : ceux proposés par défaut, sauf dans la famille de l'option demandée
 RANGEMENTS = {u["cle"] for u in _UNITES if (u["cle"] == OPTION if _OPT and u.get("famille") == _OPT.get("famille") else u.get("defaut") is not False)}
 
@@ -524,8 +545,16 @@ def construire():
     portes = [o for o in D["solides"] if o["cat"] == "porte" and (not o.get("choix") or type_porte(o["choix"]) == "battante")]
     if PORTES_OUVERTES:
         portes = [porte_battante_ouverte(o) if o.get("choix") else o for o in portes]
+    if OCCLUSION:
+        portes = []
     for o in [o for o in D["solides"] if o["cat"] != "porte"] + portes:
         if o["cat"] == "debattement" or (o["cat"] == "agencement" and o["groupe"] not in RANGEMENTS):
+            continue
+        ecran = hors_occlusion(o) if OCCLUSION else None
+        if ecran == "sans":
+            continue
+        if ecran == "ecran":
+            prisme(o["nom"], o["poly"], o["z0"], o["z1"], materiau(o), cat="occulteur")
             continue
         if o.get("option") and o["option"] not in CHOIX_ZONE:   # zone à options : seule l'option choisie est posée
             continue
@@ -547,8 +576,9 @@ def construire():
             poignees(o)
     if ZONE:
         return decor_zone()
-    importer_mobilier()
-    importer_portes_pliantes()
+    if not OCCLUSION:   # occlusion : le mobilier et les portes sont ceux de la page (modele/occulteurs.js), posés comme écrans
+        importer_mobilier()
+        importer_portes_pliantes()
     for p in D["pieces"]:
         if p["nom"] in ("Pièce principale", "Entrée"):
             plinthes(p, portes + [{"poly": q} for q in D.get("passages") or []])
@@ -977,8 +1007,161 @@ def cuire(tailles, echantillons):
     print("exposition k =", round(k, 3), flush=True)
 
 
+def occlusion(tailles, echantillons):
+    """Occlusion ambiante cuite : dans des images plaquées sur les murs, les sols, les équipements et les rangements, la part
+    de lumière d'ambiance que chaque point reçoit (les coins, les dessous et l'arrière des meubles sont plus sombres).
+    Elle ne dépend que des formes : un changement de couleur ne la périme pas. Un jeu d'images par configuration du mobilier
+    (modele/occulteurs_<variante>.json : l'encombrement des meubles mobiles relevé dans la page), et un jeu « vide » sans eux.
+
+    Sorties dans sorties/<variante>/occlusion/ : scene.json (géométrie, couleurs, deux jeux de coordonnées) et ao_<jeu>_<groupe>.jpg.
+    """
+    sc = bpy.context.scene
+    sortie = BASE / "occlusion"
+    sortie.mkdir(parents=True, exist_ok=True)
+    ecrans = json.loads((Path(__file__).parent / f"occulteurs_{VARIANTE}.json").read_text())
+    sc.render.engine = "CYCLES"
+    sc.cycles.device = "CPU"
+    sc.cycles.use_adaptive_sampling = False
+    sc.world.light_settings.distance = 0.9    # portée de l'occlusion : au-delà de 90 cm, un obstacle ne compte plus
+    for ob in sc.objects:   # ni les vitrages ni les lampes ne font écran
+        if ob.type == "MESH" and (ob.get("cat") == "vitre" or (ob.active_material and ob.active_material.name == "lampe allumée")):
+            ob.hide_render = True
+    hors = ("decor", "occulteur", "vitre")
+    cibles = [ob for ob in sc.objects if ob.type == "MESH" and ob.get("cat") not in hors and len(ob.data.polygons)
+              and not (ob.active_material and ob.active_material.name == "lampe allumée")]
+    regles = {"lino beige": ("xy", 1.0), "sol gris moucheté": ("xy", 0.5), "faïence fond": ("yz", 0.15), "faïence côté": ("xz", 0.15)}
+    cal = next((o["tex"] for o in D["solides"] if isinstance(o.get("tex"), dict)), None)
+    if cal:
+        regles["sols calepinés"] = ("xy", (cal["lx"] / 100, cal["ly"] / 100))
+    for ob in cibles:
+        ob.modifiers.clear()
+        uv = ob.data.uv_layers.new(name="albedo")
+        regle = regles.get(ob.active_material.name)
+        if regle:
+            (a, b), t = regle
+            ia, ib = "xyz".index(a), "xyz".index(b)
+            ta, tb = t if isinstance(t, tuple) else (t, t)
+            for boucle in ob.data.loops:
+                co = ob.data.vertices[boucle.vertex_index].co
+                uv.data[boucle.index].uv = (co[ia] / ta, co[ib] / tb)
+    groupes = {"murs": [o for o in cibles if o["cat"] == "mur" and o.name != "Plafond"], "plafond": [o for o in cibles if o.name == "Plafond"],
+               "sols": [o for o in cibles if o["cat"] in ("sol", "dalle")], "agencement": [o for o in cibles if o.get("cat") == "agencement"]}
+    groupes["equipements"] = [o for o in cibles if not any(o in g for g in groupes.values())]
+    groupes = {k: v for k, v in groupes.items() if v}
+    cuits = {}
+    for nom, obs in groupes.items():
+        bpy.ops.object.select_all(action="DESELECT")
+        for ob in obs:
+            ob.select_set(True)
+        bpy.context.view_layer.objects.active = obs[0]
+        bpy.ops.object.join()
+        g = bpy.context.view_layer.objects.active
+        g.name = "cuit_" + nom
+        g.data.uv_layers["albedo"].active_render = True
+        lm = g.data.uv_layers.new(name="lumiere")
+        g.data.uv_layers.active = lm
+        bpy.ops.object.mode_set(mode="EDIT")
+        bpy.ops.mesh.select_all(action="SELECT")
+        bpy.ops.uv.smart_project(angle_limit=math.radians(66), island_margin=0.006)
+        bpy.ops.object.mode_set(mode="OBJECT")
+        cuits[nom] = g
+    lissage = {"murs": 3.0, "plafond": 4.0, "sols": 4.0, "equipements": 2.5, "agencement": 2.5}
+
+    def poser_ecrans(boites):
+        for ob in [o for o in sc.objects if o.name.startswith("ecran_")]:
+            bpy.data.objects.remove(ob, do_unlink=True)
+        bm = bmesh.new()
+        for x0, y0, z0, x1, y1, z1 in boites:
+            if min(x1 - x0, y1 - y0, z1 - z0) < 0.05:
+                continue
+            res = bmesh.ops.create_cube(bm, size=1.0)
+            bmesh.ops.scale(bm, vec=((x1 - x0) / 100, (y1 - y0) / 100, (z1 - z0) / 100), verts=res["verts"])
+            bmesh.ops.translate(bm, vec=((x0 + x1) / 200, (y0 + y1) / 200, (z0 + z1) / 200), verts=res["verts"])
+        me = bpy.data.meshes.new("ecran_mobilier")
+        bm.to_mesh(me)
+        bm.free()
+        ob = bpy.data.objects.new("ecran_mobilier", me)
+        ob["cat"] = "occulteur"
+        sc.collection.objects.link(ob)
+
+    for jeu in ["vide"] + list(ecrans["jeux"]):
+        poser_ecrans(ecrans["fixes"] + ecrans["jeux"].get(jeu, []))
+        for nom, g in cuits.items():
+            if jeu != "vide" and nom not in JEUX_PAR_CONFIG:
+                continue   # loin des meubles mobiles, le jeu « vide » sert pour toutes les configurations
+            taille = tailles.get(nom, 1024)
+            sc.cycles.samples = echantillons.get(nom, 64)
+            img = bpy.data.images.new(f"ao_{jeu}_{nom}", taille, taille, float_buffer=True, alpha=True)
+            for emplacement in g.material_slots:
+                nt = emplacement.material.node_tree
+                noeud = nt.nodes.get("cuisson") or nt.nodes.new("ShaderNodeTexImage")
+                noeud.name, noeud.image = "cuisson", img
+                for n_ in nt.nodes:
+                    n_.select = False
+                noeud.select = True
+                nt.nodes.active = noeud
+            bpy.ops.object.select_all(action="DESELECT")
+            g.select_set(True)
+            bpy.context.view_layer.objects.active = g
+            t0 = time.time()
+            bpy.ops.object.bake(type="AO", margin=1, use_clear=True, uv_layer="lumiere")
+            brut = np.array(img.pixels[:], dtype=np.float32).reshape(taille, taille, 4)[::-1]
+            px = lisser(brut[..., :3], brut[..., 3] > 0.5, taille / 2048 * 2 * lissage[nom])
+            Image.fromarray((np.clip(px[..., 0], 0, 1) * 255).astype(np.uint8), "L").save(sortie / f"ao_{jeu}_{nom}.jpg", quality=88)
+            bpy.data.images.remove(img)
+            print(f"occlusion {jeu} / {nom} : {time.time() - t0:.0f} s", flush=True)
+    # Dessus des murs et des rangements qui touchent le plafond : gris foncé uni, comme les murs coupés d'un plan
+    chape = materiau_dessus()
+    for nom, seuil in (("murs", 0.006), ("agencement", 0.035)):
+        if nom in cuits:
+            g = cuits[nom]
+            g.data.materials.append(chape)
+            i = len(g.data.materials) - 1
+            for pol in g.data.polygons:
+                if pol.normal.z > 0.9 and pol.center.z > H / 100 - seuil:
+                    pol.material_index = i
+    for g in cuits.values():
+        for uv in [u.name for u in g.data.uv_layers if u.name not in ("albedo", "lumiere")]:
+            g.data.uv_layers.remove(g.data.uv_layers[uv])
+        for emplacement in g.material_slots:   # le nœud de cuisson ne doit pas partir dans l'export
+            n_ = emplacement.material.node_tree.nodes.get("cuisson") if emplacement.material.use_nodes else None
+            if n_:
+                emplacement.material.node_tree.nodes.remove(n_)
+    m = bpy.data.materials.get("verre")
+    if m:
+        m.node_tree.nodes.clear()
+        so = m.node_tree.nodes.new("ShaderNodeOutputMaterial")
+        b = m.node_tree.nodes.new("ShaderNodeBsdfPrincipled")
+        b.inputs["Base Color"].default_value = lin("#bcd9ea")
+        b.inputs["Alpha"].default_value = 0.3
+        m.node_tree.links.new(b.outputs[0], so.inputs["Surface"])
+        for attr, val in (("surface_render_method", "BLENDED"), ("blend_method", "BLEND")):
+            try:
+                setattr(m, attr, val)
+            except (AttributeError, TypeError):
+                pass
+    bpy.ops.object.select_all(action="DESELECT")
+    for ob in sc.objects:
+        if ob.type == "MESH" and (ob.name.startswith("cuit_") or ob.get("cat") == "vitre"):
+            ob.hide_render = False
+            ob.select_set(True)
+    bpy.ops.export_scene.gltf(filepath=str(sortie / "scene.glb"), export_format="GLB", use_selection=True, export_apply=True, export_image_format="JPEG")
+    glb_vers_json(sortie / "scene.glb", sortie / "scene.json")
+    (sortie / "scene.glb").unlink()
+    (sortie / "jeux.json").write_text(json.dumps({"jeux": ["vide"] + list(ecrans["jeux"]), "par_jeu": sorted(JEUX_PAR_CONFIG), "groupes": sorted(cuits)}))
+
+
+JEUX_PAR_CONFIG = {"murs", "sols"}   # groupes recuits pour chaque configuration ; les autres gardent le jeu « vide »
+
+
 def main():
     construire()
+    if OCCLUSION:
+        if ESSAI:
+            occlusion(dict(murs=1024, sols=512, plafond=256, equipements=512, agencement=512), dict(murs=16, sols=16, plafond=8, equipements=16, agencement=16))
+        else:
+            occlusion(dict(murs=2048, sols=1024, plafond=512, equipements=1024, agencement=1024), dict(murs=96, sols=128, plafond=48, equipements=96, agencement=96))
+        return
     if CUISSON:
         if ESSAI:
             cuire(dict(murs=1024, sols=512, equipements=512, mobilier=1024, agencement=512), dict(murs=48, sols=48, equipements=48, mobilier=48, agencement=48))

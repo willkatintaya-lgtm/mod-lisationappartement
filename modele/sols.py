@@ -101,8 +101,13 @@ def generer(D, dossier):
     im, cal = dessiner(D, fonds)
     dossier.mkdir(parents=True, exist_ok=True)
     im.save(dossier / "sols.jpg", quality=88)
+    # Relief : le fil du bois, les joints des lames et des carreaux, tirés de l'image elle-même (plus sombre = plus creux).
+    # La page s'en sert pour accrocher la lumière sur le sol (rendu réaliste) ; demi-taille, en gris.
+    from PIL import ImageOps
+    relief = ImageOps.autocontrast(im.convert("L").filter(ImageFilter.GaussianBlur(0.8)), cutoff=1).resize((im.size[0] // 2, im.size[1] // 2), Image.LANCZOS)
+    relief.save(dossier / "sols_relief.jpg", quality=85)
     q = cal["quantites"]
-    return {"image": "sols/sols.jpg", "lx": im.size[0] / PX, "ly": im.size[1] / PX,
+    return {"image": "sols/sols.jpg", "relief": "sols/sols_relief.jpg", "lx": im.size[0] / PX, "ly": im.size[1] / PX,
             "titre": cal["meta"]["titre"], "parquet": cal["produits"]["parquet"], "carrelage": cal["produits"]["carrelage"],
             "quantites": {"parquet_m2": q["parquet"]["surface_posee_m2"], "lames": q["parquet"]["lames_consommees"], "bottes": q["bottes"],
                           "carrelage_m2": q["carrelage"]["surface_posee_m2"], "carreaux": q["carrelage"]["carreaux_consommes"], "cartons": q["cartons"]}}

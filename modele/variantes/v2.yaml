@@ -57,6 +57,7 @@ page:   # la page de la variante, une fois les choix validés (8 décembre 2026)
   fige: [rangements, portes]   # validé : posé tel quel, plus de réglage dans la page (rangements à leur profondeur et dans l'option retenues, portes battantes)
   # Emplacements arrêtés dans la page le 8 décembre 2026 et devenus les positions de base (modele/mobilier_place.json, tele_debut).
   # Un état enregistré avant ce report était compté depuis les anciennes positions : la page le recale de ces écarts.
+  rendu: realiste   # matières physiques, ambiance d'intérieur, couleurs réglées comme une photo, ombres recalculées à la demande (9 décembre 2026)
   interface: pro   # interface « logiciel » : maquette en plein écran, actions sur l'objet cliqué, touches dans la visite à pied
   reference: 2
   recalage: {tele: -2, bureau: -18, table: [-46, 6]}
